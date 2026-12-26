@@ -1,0 +1,59 @@
+{
+  "asset": "T3_GYM_BenchDumbbell_v01",
+  "iteration": "iter_001",
+  "judge_role": "asset-judge (blind fresh subagent)",
+  "judge_index": 1,
+  "judged_at": "2026-12-25",
+  "evidence": "qa/assets/T3_GYM_BenchDumbbell_v01/iter_001/renders/ + pack.json",
+  "scores": {
+    "silhouette_and_proportions": 18,
+    "parts_and_detail_completeness": 14,
+    "materials_and_texture_realism": 12,
+    "lighting_response": 7,
+    "scale_and_fit_in_scene": 7,
+    "web_version_fidelity_and_cleanliness": 7
+  },
+  "total": 65,
+  "hard_fails": [],
+  "flaws": [
+    {
+      "where": "dumbbell set (both tiers)",
+      "problem": "All dumbbells identical size/shape; no weight progression or molded markings; hex ends flat dark blobs.",
+      "fix": "Vary diameters/widths per pair, add embossed numerals and slight rubber sheen variation.",
+      "priority": "high"
+    },
+    {
+      "where": "materials on frame, pads and shelf",
+      "problem": "Uniform matte black paint/flat rubber, near-zero roughness variation, visible speckle noise on shelf/base.",
+      "fix": "Add roughness breakup, edge wear, micro-grain leather pads, clean render noise.",
+      "priority": "high"
+    },
+    {
+      "where": "bench assembly",
+      "problem": "Squat chunky bench proportions, odd split-pad gap with lime strip, decorative orange handles.",
+      "fix": "Narrow/lengthen pad, realistic seams/stitching, mechanically plausible handles/pins.",
+      "priority": "medium"
+    },
+    {
+      "where": "top-centre nameplate",
+      "problem": "Floating dark plate with lime stripe reads as unexplained prop.",
+      "fix": "Remove or replace with bolted gym plaque.",
+      "priority": "medium"
+    },
+    {
+      "where": "studio floor and lighting",
+      "problem": "Heavy speckle noise, strong vignette, upper dumbbells sink into shadow; soft contact shadows.",
+      "fix": "Denoise floor reflections, add rim/fill light, tighten contact shadows.",
+      "priority": "medium"
+    },
+    {
+      "where": "scene context",
+      "problem": "Floating black studio void unlike wood-floor gym refs.",
+      "fix": "Render in wood-floor studio set with warm practicals.",
+      "priority": "low"
+    }
+  ],
+  "pass": false,
+  "pass_rule": "total >= 86 and hard_fails empty; requires second fresh judge confirmation",
+  "verdict": "NOT PASSED - below 86"
+}

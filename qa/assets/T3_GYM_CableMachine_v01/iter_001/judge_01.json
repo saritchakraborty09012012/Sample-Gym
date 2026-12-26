@@ -1,0 +1,79 @@
+{
+  "asset": "T3_GYM_CableMachine_v01",
+  "iteration": "iter_001",
+  "judge_role": "asset-judge (blind, fresh subagent; images + rubric only)",
+  "judge_index": 1,
+  "judged_at": "2026-12-25",
+  "evidence": "qa/assets/T3_GYM_CableMachine_v01/iter_001/renders/ + pack.json",
+  "scores": {
+    "silhouette_and_proportions": 17,
+    "parts_and_detail_completeness": 13,
+    "materials_and_texture_realism": 15,
+    "lighting_response": 7,
+    "scale_and_fit_in_scene": 6,
+    "web_version_fidelity_and_cleanliness": 5
+  },
+  "total": 63,
+  "hard_fails": [
+    "floating geometry: the console/tablet panel in the centre of the frame is suspended in mid-air with no bracket, arm or attachment (visible in matched, front and three_quarter)"
+  ],
+  "flaws": [
+    {
+      "where": "centre of frame, console panel",
+      "problem": "Display panel floats between the uprights with zero supporting geometry.",
+      "fix": "Add a real stalk/bracket from an upright or top crossbeam, or remove the panel.",
+      "priority": "high"
+    },
+    {
+      "where": "whole machine silhouette / proportions",
+      "problem": "Too tall and narrow for a commercial cable station; stacks hang outside uprights.",
+      "fix": "Widen frame/stance, recess stacks in shrouds, add adjustable pulley trolleys.",
+      "priority": "high"
+    },
+    {
+      "where": "cable and handle attachments",
+      "problem": "Stubby orange cylinder attachments; no visible cable path, carabiners or D-handles.",
+      "fix": "Model visible cable paths over pulleys to proper handles/carabiners.",
+      "priority": "high"
+    },
+    {
+      "where": "weight stacks",
+      "problem": "Plain black rounded boxes with no labels/bevels; ambiguous selector pin.",
+      "fix": "Add plate bevels, weight markings, cast-iron roughness, bushing collars, T-handle pin.",
+      "priority": "medium"
+    },
+    {
+      "where": "top crossbeam",
+      "problem": "Chrome tubes with unexplained lime-green block read as decorative pipes.",
+      "fix": "Replace with proper top beam/pulley housing or knurled pull-up bar; drop green block.",
+      "priority": "medium"
+    },
+    {
+      "where": "materials overall",
+      "problem": "Smooth semigloss everywhere, plasticky; little roughness variation.",
+      "fix": "Increase roughness contrast, add wear and normal/detail maps.",
+      "priority": "medium"
+    },
+    {
+      "where": "lighting / dark-on-dark read",
+      "problem": "Black frame on black background kills silhouette legibility.",
+      "fix": "Add rim/edge light and lighter floor bounce.",
+      "priority": "medium"
+    },
+    {
+      "where": "feet and base",
+      "problem": "Base feet thin and generic; weak contact shadows.",
+      "fix": "Thicken base, add bolt heads/leveling feet, strengthen AO.",
+      "priority": "low"
+    },
+    {
+      "where": "scene context / scale reference",
+      "problem": "No scale reference or gym context.",
+      "fix": "Test in actual gym scene lighting with person-size scale check.",
+      "priority": "low"
+    }
+  ],
+  "pass": false,
+  "pass_rule": "total >= 86 and hard_fails empty; requires second fresh judge confirmation",
+  "verdict": "NOT PASSED - below 86 / hard fail"
+}

@@ -1,0 +1,487 @@
+{
+  "startedAt": "2026-12-26T06:15:07.974Z",
+  "base": "http://127.0.0.1:56744",
+  "desktop": [
+    {
+      "prefix": "desktop",
+      "path": "/",
+      "status": 200,
+      "expected": 200,
+      "ok": true,
+      "screenshot": "qa/website/desktop-home.png",
+      "consoleErrors": [],
+      "ignoredExpectedConsole": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "info": {
+        "title": "Club T3 GYM — Sector 4, Bokaro | Gym & Fitness Centre",
+        "h1": "CLUB T3 GYM",
+        "overflowX": 0,
+        "canvas": {
+          "w": 1440,
+          "h": 900,
+          "css": "1"
+        },
+        "brokenImgs": [],
+        "textLen": 6317,
+        "hasFallbackText": true,
+        "bodyText": "Skip to content CLUB T3 GYM Home Programs Membership Gallery Free Trial Contact 086034 26251 Free Trial EXPLORE SKIP 01 / 12 NIGHT SKY CLUB T3 GYM Sector 4, Bokaro. Night flight above the clouds. SCROLL TO DIVE DRAG TO LOOK AROUND STRENGTH & FREE WEIGHTS CARDIO STRIP FUNCTIONAL TURF LANE STUDIO & YOGA ENQUIRIES PERSONAL TRAINING ENQUIRIES SECTOR 4, BOKARO OPEN MON–SAT · 6 AM – 9:30 PM STRENGTH & FREE WEIGHTS CARDIO STRIP FUNCTIONAL TURF LANE STUDIO & YOGA ENQUIRIES PERSONAL TRAINING ENQUIRIES SECTOR 4, BOKARO OPEN MON–SAT · 6 AM – 9:30 PM 2ND FLOOR · SHREE MANSION · SECTOR 4 NOT JUST A GYM. A "
+      }
+    },
+    {
+      "prefix": "desktop",
+      "path": "/join",
+      "status": 200,
+      "expected": 200,
+      "ok": true,
+      "screenshot": "qa/website/desktop-join.png",
+      "consoleErrors": [],
+      "ignoredExpectedConsole": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "info": {
+        "title": "Join Club T3 GYM — Sector 4, Bokaro | Membership Enquiry | Club T3 GYM, Sector 4 Bokaro",
+        "h1": "A NEW PREMIUM GYM IN SECTOR 4.",
+        "overflowX": 0,
+        "canvas": null,
+        "brokenImgs": [],
+        "textLen": 2925,
+        "hasFallbackText": true,
+        "bodyText": "Skip to content CLUB T3 GYM Home Programs Membership Gallery Free Trial Contact 086034 26251 Free Trial SECTOR 4 · BOKARO STEEL CITY A NEW PREMIUM GYM IN SECTOR 4. Strength, functional training, cardio and a studio floor — all on one level at Shree Mansion, City Centre. Send your details and the gym team will share current membership plans, timings and trial slots. 2nd floor, Shree Mansion — above Kisna Jewellers Strength · Cardio · Turf lane · Studio Unisex & air-conditioned Mon–Sat · 6:00 AM – 9:30 PM 086034 26251 WhatsApp Take the 3D tour MEMBERSHIP ENQUIRY TELL US HOW TO REACH YOU. Name, m"
+      }
+    },
+    {
+      "prefix": "desktop",
+      "path": "/programs",
+      "status": 200,
+      "expected": 200,
+      "ok": true,
+      "screenshot": "qa/website/desktop-programs.png",
+      "consoleErrors": [],
+      "ignoredExpectedConsole": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "info": {
+        "title": "Programs & Training Zones | Club T3 GYM, Sector 4 Bokaro",
+        "h1": "TRAIN WITH PURPOSE.",
+        "overflowX": 0,
+        "canvas": null,
+        "brokenImgs": [],
+        "textLen": 4099,
+        "hasFallbackText": true,
+        "bodyText": "Skip to content CLUB T3 GYM Home Programs Membership Gallery Free Trial Contact 086034 26251 Free Trial PROGRAMS TRAIN WITH PURPOSE. Club T3 GYM, Sector 4 Branch is laid out as distinct training zones on one floor. Here is what each zone is for and how to ask about timings and coaching. Book a free trial Ask about timings STRENGTH LISTED BY THE GYM STRENGTH TRAINING Free weights and strength equipment for structured, progressive training. The Sector 4 gym lists strength training and shows strength equipment in its public walkthrough. Ask the gym about equipment induction and current floor guid"
+      }
+    },
+    {
+      "prefix": "desktop",
+      "path": "/membership",
+      "status": 200,
+      "expected": 200,
+      "ok": true,
+      "screenshot": "qa/website/desktop-membership.png",
+      "consoleErrors": [],
+      "ignoredExpectedConsole": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "info": {
+        "title": "Gym Membership & Plans | Club T3 GYM, Sector 4 Bokaro",
+        "h1": "TRAIN. TRANSFORM. THRIVE.",
+        "overflowX": 0,
+        "canvas": null,
+        "brokenImgs": [],
+        "textLen": 2946,
+        "hasFallbackText": true,
+        "bodyText": "Skip to content CLUB T3 GYM Home Programs Membership Gallery Free Trial Contact 086034 26251 Free Trial MEMBERSHIP TRAIN. TRANSFORM. THRIVE. A clear, honest membership process: the gym confirms the plan and price, you decide, and payment is collected only through verified channels. Call for current plans WhatsApp the gym PLANS BEING FINALISED CURRENT PLANS & PRICES ARE SHARED DIRECTLY BY THE GYM. Membership tiers, durations and any launch offers are being confirmed right now. Rather than publish numbers that may change, we keep this page honest: call, WhatsApp or leave your number and you will"
+      }
+    },
+    {
+      "prefix": "desktop",
+      "path": "/trainers",
+      "status": 200,
+      "expected": 200,
+      "ok": true,
+      "screenshot": "qa/website/desktop-trainers.png",
+      "consoleErrors": [],
+      "ignoredExpectedConsole": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "info": {
+        "title": "Trainers & Coaching | Club T3 GYM, Sector 4 Bokaro",
+        "h1": "REAL COACHES. REAL PROFILES.",
+        "overflowX": 0,
+        "canvas": null,
+        "brokenImgs": [],
+        "textLen": 2170,
+        "hasFallbackText": true,
+        "bodyText": "Skip to content CLUB T3 GYM Home Programs Membership Gallery Free Trial Contact 086034 26251 Free Trial TRAINERS & COACHING REAL COACHES. REAL PROFILES. We only publish a trainer profile once the gym has verified the person's role, experience and consent. Until then, coaching is an enquiry with the gym directly. PROFILES COMING SOON VERIFIED TRAINER PROFILES ARE ON THE WAY. Good coaches are worth introducing properly. We are collecting verified names, roles and consent before publishing anyone here — no stock photos, no invented credentials. In the meantime, personal training and yoga are offe"
+      }
+    },
+    {
+      "prefix": "desktop",
+      "path": "/gallery",
+      "status": 200,
+      "expected": 200,
+      "ok": true,
+      "screenshot": "qa/website/desktop-gallery.png",
+      "consoleErrors": [],
+      "ignoredExpectedConsole": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "info": {
+        "title": "Gallery — 3D Reconstructions & Stills | Club T3 GYM, Sector 4 Bokaro",
+        "h1": "A LOOK INSIDE.",
+        "overflowX": 0,
+        "canvas": null,
+        "brokenImgs": [],
+        "textLen": 2340,
+        "hasFallbackText": true,
+        "bodyText": "Skip to content CLUB T3 GYM Home Programs Membership Gallery Free Trial Contact 086034 26251 Free Trial GALLERY A LOOK INSIDE. In-house 3D reconstructions and reference stills from the owner-supplied walkthrough. Renders are approximate illustrations of the real floor — not photographs. Play the 3D journey Book a free trial 3D RECONSTRUCTION TURF LANE & CEILING — 3D RECONSTRUCTION In-house render (APPROXIMATE reconstruction) 3D RECONSTRUCTION STUDIO & CHANDELIER — 3D RECONSTRUCTION In-house render (APPROXIMATE reconstruction) 3D RECONSTRUCTION SPIN BIKE — 3D RECONSTRUCTION In-house render (APP"
+      }
+    },
+    {
+      "prefix": "desktop",
+      "path": "/contact",
+      "status": 200,
+      "expected": 200,
+      "ok": true,
+      "screenshot": "qa/website/desktop-contact.png",
+      "consoleErrors": [],
+      "ignoredExpectedConsole": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "info": {
+        "title": "Contact, Location & Map | Club T3 GYM, Sector 4 Bokaro",
+        "h1": "COME SAY HELLO.",
+        "overflowX": 0,
+        "canvas": null,
+        "brokenImgs": [],
+        "textLen": 2212,
+        "hasFallbackText": true,
+        "bodyText": "Skip to content CLUB T3 GYM Home Programs Membership Gallery Free Trial Contact 086034 26251 Free Trial CONTACT & LOCATION COME SAY HELLO. On the 2nd floor of Shree Mansion at City Centre, Sector 4 — above Kisna Jewellers. Call, WhatsApp, or leave a message and the gym team will get back to you. 086034 26251 WhatsApp Directions Map data © OpenStreetMap contributors (ODbL). Marker is approximate to the building. Open larger map ADDRESS 2nd Floor, Shree Mansion, Plot no. A/17 City Centre, Sector 4, Bokaro Steel City Jharkhand 827004, India Above Kisna Jewellers Plus code: M49R+8W Bokaro Steel Ci"
+      }
+    },
+    {
+      "prefix": "desktop",
+      "path": "/trial",
+      "status": 200,
+      "expected": 200,
+      "ok": true,
+      "screenshot": "qa/website/desktop-trial.png",
+      "consoleErrors": [],
+      "ignoredExpectedConsole": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "info": {
+        "title": "Book a Free Trial | Club T3 GYM, Sector 4 Bokaro",
+        "h1": "TRY THE FLOOR FIRST.",
+        "overflowX": 0,
+        "canvas": null,
+        "brokenImgs": [],
+        "textLen": 2338,
+        "hasFallbackText": true,
+        "bodyText": "Skip to content CLUB T3 GYM Home Programs Membership Gallery Free Trial Contact 086034 26251 Free Trial FREE TRIAL TRY THE FLOOR FIRST. Send a trial request with the day and time that suits you. The gym team will call you to confirm availability and the exact slot — no payment is collected here. HOW A TRIAL WORKS THREE STEPS. ZERO PRESSURE. 01 SEND A REQUEST Share your name, mobile number and preferred date/time on the form. 02 THE GYM CONFIRMS The team calls you to confirm the slot and answer any questions about plans or timings. 03 WALK IN AND TRAIN Visit during your confirmed slot, meet the"
+      }
+    },
+    {
+      "prefix": "desktop",
+      "path": "/checkout",
+      "status": 200,
+      "expected": 200,
+      "ok": true,
+      "screenshot": "qa/website/desktop-checkout.png",
+      "consoleErrors": [],
+      "ignoredExpectedConsole": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "info": {
+        "title": "Membership Checkout | Club T3 GYM, Sector 4 Bokaro",
+        "h1": "JOIN CLUB T3 GYM.",
+        "overflowX": 0,
+        "canvas": null,
+        "brokenImgs": [],
+        "textLen": 1484,
+        "hasFallbackText": true,
+        "bodyText": "Skip to content CLUB T3 GYM Home Programs Membership Gallery Free Trial Contact 086034 26251 Free Trial MEMBERSHIP CHECKOUT JOIN CLUB T3 GYM. Choose a verified plan and complete the details. Payment is processed securely by the configured gateway; memberships activate only after the payment is verified. ONLINE CHECKOUT IS CLOSED NO VERIFIED PLANS ARE OPEN FOR ONLINE PURCHASE YET. Membership plans, prices and offer terms are shared only after the gym confirms them. Call, WhatsApp or send an enquiry and the team will guide you through the current options. Please do not send money to any link tha"
+      }
+    },
+    {
+      "prefix": "desktop",
+      "path": "/account",
+      "status": 200,
+      "expected": 200,
+      "ok": true,
+      "screenshot": "qa/website/desktop-account.png",
+      "consoleErrors": [],
+      "ignoredExpectedConsole": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "info": {
+        "title": "Member Account | Club T3 GYM, Sector 4 Bokaro",
+        "h1": "YOUR MEMBERSHIP, IN ONE PLACE.",
+        "overflowX": 0,
+        "canvas": null,
+        "brokenImgs": [],
+        "textLen": 1224,
+        "hasFallbackText": true,
+        "bodyText": "Skip to content CLUB T3 GYM Home Programs Membership Gallery Free Trial Contact 086034 26251 Free Trial MEMBER ACCOUNT YOUR MEMBERSHIP, IN ONE PLACE. Sign in with your email and password to see your plan, expiry date, payment history and renewal or cancellation options. Sign in Create account EMAIL PASSWORD Sign in to your account No account yet? You can still see membership options or send an enquiry. CLUB T3 GYM Train. Transform. Thrive.. Sector 4 Branch — strength, cardio, functional training, studio and yoga on the 2nd floor of Shree Mansion, City Centre, Bokaro Steel City. Mon–Sat: 6:00 A"
+      }
+    },
+    {
+      "prefix": "desktop",
+      "path": "/admin",
+      "status": 200,
+      "expected": 200,
+      "ok": true,
+      "screenshot": "qa/website/desktop-admin.png",
+      "consoleErrors": [],
+      "ignoredExpectedConsole": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "info": {
+        "title": "Admin Panel | Club T3 GYM, Sector 4 Bokaro",
+        "h1": "GYM ADMIN.",
+        "overflowX": 0,
+        "canvas": null,
+        "brokenImgs": [],
+        "textLen": 1265,
+        "hasFallbackText": true,
+        "bodyText": "Skip to content CLUB T3 GYM Home Programs Membership Gallery Free Trial Contact 086034 26251 Free Trial STAFF ONLY GYM ADMIN. Manage leads, trials, enquiries, memberships, payments, plans, offers, trainers, gallery and exports. Access is restricted to admin accounts, and every change is logged. ADMIN PANEL STAFF SIGN IN. Use the admin account created for the gym. Every change is logged in the audit trail. ADMIN EMAIL PASSWORD Sign in to admin CLUB T3 GYM Train. Transform. Thrive.. Sector 4 Branch — strength, cardio, functional training, studio and yoga on the 2nd floor of Shree Mansion, City C"
+      }
+    },
+    {
+      "prefix": "desktop",
+      "path": "/privacy",
+      "status": 200,
+      "expected": 200,
+      "ok": true,
+      "screenshot": "qa/website/desktop-privacy.png",
+      "consoleErrors": [],
+      "ignoredExpectedConsole": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "info": {
+        "title": "Privacy Policy | Club T3 GYM, Sector 4 Bokaro",
+        "h1": "PRIVACY POLICY.",
+        "overflowX": 0,
+        "canvas": null,
+        "brokenImgs": [],
+        "textLen": 5897,
+        "hasFallbackText": true,
+        "bodyText": "Skip to content CLUB T3 GYM Home Programs Membership Gallery Free Trial Contact 086034 26251 Free Trial LEGAL PRIVACY POLICY. How Club T3 GYM, Sector 4 Branch handles the information you share on this website. Last updated: 25 December 2026. 1. WHO WE ARE This website belongs to and is operated for Club T3 GYM, Sector 4 Branch, 2nd Floor, Shree Mansion, Plot no. A/17, City Centre, Sector 4, Bokaro Steel City, Jharkhand 827004, India (above Kisna Jewellers). For any privacy request, call us on 086034 26251 during gym hours, or visit the gym in person. 2. WHAT WE COLLECT Enquiry, trial and conta"
+      }
+    },
+    {
+      "prefix": "desktop",
+      "path": "/terms",
+      "status": 200,
+      "expected": 200,
+      "ok": true,
+      "screenshot": "qa/website/desktop-terms.png",
+      "consoleErrors": [],
+      "ignoredExpectedConsole": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "info": {
+        "title": "Terms of Use | Club T3 GYM, Sector 4 Bokaro",
+        "h1": "TERMS OF USE.",
+        "overflowX": 0,
+        "canvas": null,
+        "brokenImgs": [],
+        "textLen": 4754,
+        "hasFallbackText": true,
+        "bodyText": "Skip to content CLUB T3 GYM Home Programs Membership Gallery Free Trial Contact 086034 26251 Free Trial LEGAL TERMS OF USE. The rules for using this website and enquiring or joining online. Last updated: 25 December 2026. 1. ACCEPTING THESE TERMS By using this website you agree to these Terms of Use and our Privacy Policy. If you do not agree, please do not use the site or submit the forms. These terms apply to Club T3 GYM, Sector 4 Branch (“the gym”, “we”, “us”), located at 2nd Floor, Shree Mansion, Plot no. A/17, City Centre, Sector 4, Bokaro Steel City, Jharkhand 827004, India. 2. INFORMATI"
+      }
+    },
+    {
+      "prefix": "desktop",
+      "path": "/refunds",
+      "status": 200,
+      "expected": 200,
+      "ok": true,
+      "screenshot": "qa/website/desktop-refunds.png",
+      "consoleErrors": [],
+      "ignoredExpectedConsole": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "info": {
+        "title": "Refund & Cancellation Policy | Club T3 GYM, Sector 4 Bokaro",
+        "h1": "REFUND & CANCELLATION POLICY.",
+        "overflowX": 0,
+        "canvas": null,
+        "brokenImgs": [],
+        "textLen": 1795,
+        "hasFallbackText": true,
+        "bodyText": "Skip to content CLUB T3 GYM Home Programs Membership Gallery Free Trial Contact 086034 26251 Free Trial LEGAL REFUND & CANCELLATION POLICY. The gym’s approved refund and cancellation policy is being finalised and will be published here once confirmed. POLICY PENDING APPROVAL THE APPROVED REFUND POLICY IS NOT PUBLISHED YET. Club T3 GYM has not yet provided its final refund and cancellation terms, so this page does not state any entitlement or timeline. It will be replaced with the full approved policy before online payments are promoted to customers. If you have a payment question right now Cal"
+      }
+    },
+    {
+      "prefix": "desktop",
+      "path": "/payment/success",
+      "status": 200,
+      "expected": 200,
+      "ok": true,
+      "screenshot": "qa/website/desktop-payment-success.png",
+      "consoleErrors": [],
+      "ignoredExpectedConsole": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "info": {
+        "title": "Payment Status | Club T3 GYM, Sector 4 Bokaro",
+        "h1": "YOU'RE IN. LET'S TRAIN.",
+        "overflowX": 0,
+        "canvas": null,
+        "brokenImgs": [],
+        "textLen": 1164,
+        "hasFallbackText": true,
+        "bodyText": "Skip to content CLUB T3 GYM Home Programs Membership Gallery Free Trial Contact 086034 26251 Free Trial PAYMENT STATUS YOU'RE IN. LET'S TRAIN. NO ORDER REFERENCE WE COULD NOT FIND AN ORDER TO SHOW. If money was deducted, please call the gym with your payment reference and the team will check it for you. Membership details 086034 26251 WhatsApp CLUB T3 GYM Train. Transform. Thrive.. Sector 4 Branch — strength, cardio, functional training, studio and yoga on the 2nd floor of Shree Mansion, City Centre, Bokaro Steel City. Mon–Sat: 6:00 AM – 9:30 PM · Sunday: Closed EXPLORE Programs Membership Tra"
+      }
+    },
+    {
+      "prefix": "desktop",
+      "path": "/payment/failed",
+      "status": 200,
+      "expected": 200,
+      "ok": true,
+      "screenshot": "qa/website/desktop-payment-failed.png",
+      "consoleErrors": [],
+      "ignoredExpectedConsole": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "info": {
+        "title": "Payment Not Completed | Club T3 GYM, Sector 4 Bokaro",
+        "h1": "THAT DIDN'T GO THROUGH.",
+        "overflowX": 0,
+        "canvas": null,
+        "brokenImgs": [],
+        "textLen": 1164,
+        "hasFallbackText": true,
+        "bodyText": "Skip to content CLUB T3 GYM Home Programs Membership Gallery Free Trial Contact 086034 26251 Free Trial PAYMENT STATUS THAT DIDN'T GO THROUGH. NO ORDER REFERENCE WE COULD NOT FIND AN ORDER TO SHOW. If money was deducted, please call the gym with your payment reference and the team will check it for you. Membership details 086034 26251 WhatsApp CLUB T3 GYM Train. Transform. Thrive.. Sector 4 Branch — strength, cardio, functional training, studio and yoga on the 2nd floor of Shree Mansion, City Centre, Bokaro Steel City. Mon–Sat: 6:00 AM – 9:30 PM · Sunday: Closed EXPLORE Programs Membership Tra"
+      }
+    },
+    {
+      "prefix": "desktop",
+      "path": "/__qa_missing_page__",
+      "status": 404,
+      "expected": 404,
+      "ok": true,
+      "screenshot": "qa/website/desktop-not-found.png",
+      "consoleErrors": [],
+      "ignoredExpectedConsole": 1,
+      "pageErrors": [],
+      "failedRequests": [],
+      "info": {
+        "title": "Club T3 GYM — Sector 4, Bokaro | Gym & Fitness Centre",
+        "h1": "THIS PAGE SKIPPED LEG DAY.",
+        "overflowX": 0,
+        "canvas": null,
+        "brokenImgs": [],
+        "textLen": 244,
+        "hasFallbackText": true,
+        "bodyText": "Skip to content 404 THIS PAGE SKIPPED LEG DAY. The page you were looking for does not exist or has moved. Head back to the home page, or call the gym if you need help finding membership or timing details. Back to home 086034 26251 Contact & map"
+      }
+    }
+  ],
+  "mobile": [
+    {
+      "prefix": "mobile",
+      "path": "/",
+      "status": 200,
+      "expected": 200,
+      "ok": true,
+      "screenshot": "qa/website/mobile-home.png",
+      "consoleErrors": [],
+      "ignoredExpectedConsole": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "info": {
+        "title": "Club T3 GYM — Sector 4, Bokaro | Gym & Fitness Centre",
+        "h1": "CLUB T3 GYM",
+        "overflowX": 0,
+        "canvas": null,
+        "brokenImgs": [],
+        "textLen": 7835,
+        "hasFallbackText": true,
+        "bodyText": "Skip to content CLUB T3 GYM SECTOR 4, BOKARO · NIGHT LIGHTS ABOVE THE CLOUDS CLUB T3 GYM Train. Transform. Thrive.. 2nd floor, Shree Mansion, City Centre — above Kisna Jewellers. Explore the story below, or jump straight to the gym details. Explore the gym Book a free trial 086034 26251 Showing the static story because 3D graphics are not available in this browser. THE 12-CHAPTER STORY Static story view — the interactive 3D flight plays on devices that support it. 01 NIGHT SKY CLUB T3 GYM Sector 4, Bokaro. Night flight above the clouds. 02 CLOUD DIVE Down through the clouds toward the lights o"
+      }
+    },
+    {
+      "prefix": "mobile",
+      "path": "/join",
+      "status": 200,
+      "expected": 200,
+      "ok": true,
+      "screenshot": "qa/website/mobile-join.png",
+      "consoleErrors": [],
+      "ignoredExpectedConsole": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "info": {
+        "title": "Join Club T3 GYM — Sector 4, Bokaro | Membership Enquiry | Club T3 GYM, Sector 4 Bokaro",
+        "h1": "A NEW PREMIUM GYM IN SECTOR 4.",
+        "overflowX": 0,
+        "canvas": null,
+        "brokenImgs": [],
+        "textLen": 2874,
+        "hasFallbackText": true,
+        "bodyText": "Skip to content CLUB T3 GYM SECTOR 4 · BOKARO STEEL CITY A NEW PREMIUM GYM IN SECTOR 4. Strength, functional training, cardio and a studio floor — all on one level at Shree Mansion, City Centre. Send your details and the gym team will share current membership plans, timings and trial slots. 2nd floor, Shree Mansion — above Kisna Jewellers Strength · Cardio · Turf lane · Studio Unisex & air-conditioned Mon–Sat · 6:00 AM – 9:30 PM 086034 26251 WhatsApp Take the 3D tour MEMBERSHIP ENQUIRY TELL US HOW TO REACH YOU. Name, mobile number and (optionally) your goal. The gym will call you with current "
+      }
+    },
+    {
+      "prefix": "mobile",
+      "path": "/gallery",
+      "status": 200,
+      "expected": 200,
+      "ok": true,
+      "screenshot": "qa/website/mobile-gallery.png",
+      "consoleErrors": [],
+      "ignoredExpectedConsole": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "info": {
+        "title": "Gallery — 3D Reconstructions & Stills | Club T3 GYM, Sector 4 Bokaro",
+        "h1": "A LOOK INSIDE.",
+        "overflowX": 0,
+        "canvas": null,
+        "brokenImgs": [],
+        "textLen": 2289,
+        "hasFallbackText": true,
+        "bodyText": "Skip to content CLUB T3 GYM GALLERY A LOOK INSIDE. In-house 3D reconstructions and reference stills from the owner-supplied walkthrough. Renders are approximate illustrations of the real floor — not photographs. Play the 3D journey Book a free trial 3D RECONSTRUCTION TURF LANE & CEILING — 3D RECONSTRUCTION In-house render (APPROXIMATE reconstruction) 3D RECONSTRUCTION STUDIO & CHANDELIER — 3D RECONSTRUCTION In-house render (APPROXIMATE reconstruction) 3D RECONSTRUCTION SPIN BIKE — 3D RECONSTRUCTION In-house render (APPROXIMATE reconstruction) 3D RECONSTRUCTION SHREE MANSION — 3D RECONSTRUCTION"
+      }
+    },
+    {
+      "prefix": "mobile",
+      "path": "/membership",
+      "status": 200,
+      "expected": 200,
+      "ok": true,
+      "screenshot": "qa/website/mobile-membership.png",
+      "consoleErrors": [],
+      "ignoredExpectedConsole": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "info": {
+        "title": "Gym Membership & Plans | Club T3 GYM, Sector 4 Bokaro",
+        "h1": "TRAIN. TRANSFORM. THRIVE.",
+        "overflowX": 0,
+        "canvas": null,
+        "brokenImgs": [],
+        "textLen": 2895,
+        "hasFallbackText": true,
+        "bodyText": "Skip to content CLUB T3 GYM MEMBERSHIP TRAIN. TRANSFORM. THRIVE. A clear, honest membership process: the gym confirms the plan and price, you decide, and payment is collected only through verified channels. Call for current plans WhatsApp the gym PLANS BEING FINALISED CURRENT PLANS & PRICES ARE SHARED DIRECTLY BY THE GYM. Membership tiers, durations and any launch offers are being confirmed right now. Rather than publish numbers that may change, we keep this page honest: call, WhatsApp or leave your number and you will get the current plan details straight from the team. Get plan details on Wh"
+      }
+    }
+  ],
+  "serverErrors": [],
+  "mobileMenu": {
+    "ok": true,
+    "pageErrors": []
+  },
+  "finishedAt": "2026-12-26T06:16:22.778Z",
+  "summary": {
+    "desktopPass": 17,
+    "desktopTotal": 17,
+    "mobilePass": 4,
+    "mobileTotal": 4,
+    "serverErrors": 0
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "asset": "T3_GYM_WallSignage_v01",
+  "iteration": "iter_001",
+  "created_at": "2026-12-25T10:46:41Z",
+  "renders": [
+    {
+      "file": "qa/assets/T3_GYM_WallSignage_v01/iter_001/renders/front.png",
+      "view": "front",
+      "bytes": 551427,
+      "sha256_16": "c87779c6f85c2287"
+    },
+    {
+      "file": "qa/assets/T3_GYM_WallSignage_v01/iter_001/renders/matched.png",
+      "view": "matched",
+      "bytes": 578582,
+      "sha256_16": "9171fc34d95e664a"
+    },
+    {
+      "file": "qa/assets/T3_GYM_WallSignage_v01/iter_001/renders/side.png",
+      "view": "side",
+      "bytes": 594470,
+      "sha256_16": "86939764f619c05b"
+    },
+    {
+      "file": "qa/assets/T3_GYM_WallSignage_v01/iter_001/renders/three_quarter.png",
+      "view": "three_quarter",
+      "bytes": 432143,
+      "sha256_16": "a03f23454c8a5642"
+    }
+  ],
+  "reference": {
+    "primary": "refs/gym_video/selected/03_entry_turf_lighting_f0256.jpg",
+    "extra": [
+      "refs/gym_video/selected/10_studio_wide_wood_floor_chandelier_f0790.jpg"
+    ],
+    "note": "Text wall / logo wall from supplied video."
+  },
+  "rubric": {
+    "silhouette_and_proportions": 25,
+    "parts_and_detail_completeness": 20,
+    "materials_and_texture_realism": 25,
+    "lighting_response": 10,
+    "scale_and_fit_in_scene": 10,
+    "web_version_fidelity_and_cleanliness": 10
+  },
+  "hard_fails": [
+    "wrong object",
+    "floating or intersecting geometry",
+    "missing textures",
+    "stretched UVs",
+    "wrong brand colours",
+    "GLB over budget",
+    "copyrighted character or unconsented real person"
+  ],
+  "pass_rule": "total >= 86 and hard_fails empty; confirmed by a second fresh judge",
+  "judge_prompt": "You are a brutally honest, impartial 3D art critic. Compare each render with its reference. Do not be kind. Score each rubric line with visible evidence. 90+ means a viewer could mistake it for a photo at web size; 70 means clearly CG; below 50 means wrong object. Return JSON: {scores:{}, total, hard_fails:[], flaws:[{where, problem, fix, priority}]}."
+}

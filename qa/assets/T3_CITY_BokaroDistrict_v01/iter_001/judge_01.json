@@ -1,0 +1,91 @@
+{
+  "asset": "T3_CITY_BokaroDistrict_v01",
+  "iteration": "iter_001",
+  "judge_role": "asset-judge (blind, fresh subagent; images + rubric only)",
+  "judge_index": 1,
+  "judged_at": "2026-12-25",
+  "evidence": "qa/assets/T3_CITY_BokaroDistrict_v01/iter_001/renders/ + pack.json",
+  "scores": {
+    "silhouette_and_proportions": 11,
+    "parts_and_detail_completeness": 8,
+    "materials_and_texture_realism": 4,
+    "lighting_response": 4,
+    "scale_and_fit_in_scene": 4,
+    "web_version_fidelity_and_cleanliness": 4
+  },
+  "total": 35,
+  "hard_fails": [
+    "intersecting geometry: buildings sit on and overlap road ribbons in multiple views, and a large green ground slab clips through the terrain at hard angles in side.png"
+  ],
+  "flaws": [
+    {
+      "where": "entire scene (all renders)",
+      "problem": "Rendered as a bright daytime scene, not a night city kit: no emissive windows, lit streets or night sky.",
+      "fix": "Add emissive window patterns, streetlight pools, dark blue night ambient; verify night renders.",
+      "priority": "high"
+    },
+    {
+      "where": "ground plane, centre/left",
+      "problem": "Huge hard-edged beige circular zone and arbitrary green polygon slab read as debug map.",
+      "fix": "Remove circular dirt patch; assign materials per block/park aligned to roads.",
+      "priority": "high"
+    },
+    {
+      "where": "building rows vs road network",
+      "problem": "Buildings rotated arbitrarily unrelated to adjacent street, sitting on road ribbons.",
+      "fix": "Snap building yaw to nearest road segment, enforce setbacks, add automated overlap checks.",
+      "priority": "high"
+    },
+    {
+      "where": "whole district massing",
+      "problem": "Almost all identical 2-5 storey cubes; no skyline variety.",
+      "fix": "Add height/size range: 6-12 storey blocks, a few 15+ towers, low sheds, landmark plaza.",
+      "priority": "high"
+    },
+    {
+      "where": "road network",
+      "problem": "Roads far too narrow relative to buildings; messy triangle junctions.",
+      "fix": "Widen roads with hierarchy, clean kerbed junctions.",
+      "priority": "high"
+    },
+    {
+      "where": "all building surfaces and ground",
+      "problem": "Flat matte colour fills with no roughness/normal/texture variation.",
+      "fix": "Add textured PBR facades, asphalt with sheen variation, roof materials, atlases/trim sheets.",
+      "priority": "high"
+    },
+    {
+      "where": "facades and roofs",
+      "problem": "One repeated low-res window stamp on every box; bare roofs, no parapets/tanks/shopfronts.",
+      "fix": "Roof clutter/parapets, varied facades by type, ground-floor shopfronts.",
+      "priority": "medium"
+    },
+    {
+      "where": "terrain edge and horizon",
+      "problem": "District sits on circular disc reading as tiny toy diorama.",
+      "fix": "Square/rectangular tile with flat edges, or hide boundary with fog/low-detail filler.",
+      "priority": "high"
+    },
+    {
+      "where": "vegetation and street furniture",
+      "problem": "Tiny dark tree specks, no streetlights/poles/signs/cars/kerbs.",
+      "fix": "Realistic trees, streetlight poles with emissive heads, vehicle silhouettes, kerbs.",
+      "priority": "medium"
+    },
+    {
+      "where": "palette distribution",
+      "problem": "Random orange/cream/grey scatter with no zoning logic.",
+      "fix": "Group colours by typology/zone; unify ground and road palette.",
+      "priority": "low"
+    },
+    {
+      "where": "front.png shadow coverage",
+      "problem": "Hard directional shadows black out half the buildings in top-down view.",
+      "fix": "Use higher ambient/AO-only for QA plan renders.",
+      "priority": "low"
+    }
+  ],
+  "pass": false,
+  "pass_rule": "total >= 86 and hard_fails empty; requires second fresh judge confirmation",
+  "verdict": "NOT PASSED - below 86 / hard fail"
+}

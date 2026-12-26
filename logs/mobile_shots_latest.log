@@ -1,0 +1,2 @@
+ROUTE / status=200 h1="CLUB T3 GYM" overflowX=0 height=10624 broken=0 wide=4 errs=9 failReq=0
+ROUTE /join status=200 h1="A NEW PREMIUM GYM IN SECTOR 4." overflowX=0 height=5239 broken=0 wide=0 errs=0 failReq=0

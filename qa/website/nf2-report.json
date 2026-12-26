@@ -1,0 +1,104 @@
+{
+  "base": "http://127.0.0.1:51274",
+  "shots": [
+    {
+      "p": 0.33,
+      "file": "qa/website/nf2-p033.png",
+      "info": {
+        "y": 3415.5,
+        "top": 0,
+        "dist": 10350,
+        "height": 11250
+      },
+      "canvas": {
+        "w": 1440,
+        "h": 900,
+        "top": 0,
+        "visible": "1"
+      }
+    },
+    {
+      "p": 0.36,
+      "file": "qa/website/nf2-p036.png",
+      "info": {
+        "y": 3726,
+        "top": 0,
+        "dist": 10350,
+        "height": 11250
+      },
+      "canvas": {
+        "w": 1440,
+        "h": 900,
+        "top": 0,
+        "visible": "1"
+      }
+    },
+    {
+      "p": 0.375,
+      "file": "qa/website/nf2-p038.png",
+      "info": {
+        "y": 3881.25,
+        "top": 0,
+        "dist": 10350,
+        "height": 11250
+      },
+      "canvas": {
+        "w": 1440,
+        "h": 900,
+        "top": 0,
+        "visible": "1"
+      }
+    },
+    {
+      "p": 0.39,
+      "file": "qa/website/nf2-p039.png",
+      "info": {
+        "y": 4036.5,
+        "top": 0,
+        "dist": 10350,
+        "height": 11250
+      },
+      "canvas": {
+        "w": 1440,
+        "h": 900,
+        "top": 0,
+        "visible": "1"
+      }
+    },
+    {
+      "p": 0.4,
+      "file": "qa/website/nf2-p040.png",
+      "info": {
+        "y": 4140,
+        "top": 0,
+        "dist": 10350,
+        "height": 11250
+      },
+      "canvas": {
+        "w": 1440,
+        "h": 900,
+        "top": 0,
+        "visible": "1"
+      }
+    },
+    {
+      "p": 0.42,
+      "file": "qa/website/nf2-p042.png",
+      "info": {
+        "y": 4347,
+        "top": 0,
+        "dist": 10350,
+        "height": 11250
+      },
+      "canvas": {
+        "w": 1440,
+        "h": 900,
+        "top": 0,
+        "visible": "1"
+      }
+    }
+  ],
+  "errors": [],
+  "failedRequests": [],
+  "serverTail": "▲ Next.js 16.5.3 (Turbopack)\n- Local:         http://127.0.0.1:51274\n- Network:       http://127.0.0.1:51274\n- Environments: .env.local\n✓ Ready in 923ms\n✓ Running next.config.ts took 73ms\n\n GET /api/health 200 in 4.3s (next.js: 87ms, application-code: 4.2s)\n GET / 200 in 4.7s (next.js: 152ms, application-code: 4.5s)\n[browser] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.\n"
+}

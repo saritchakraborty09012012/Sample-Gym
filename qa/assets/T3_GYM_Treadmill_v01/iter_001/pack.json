@@ -1,0 +1,57 @@
+{
+  "asset": "T3_GYM_Treadmill_v01",
+  "iteration": "iter_001",
+  "created_at": "2026-12-25T10:46:40Z",
+  "renders": [
+    {
+      "file": "qa/assets/T3_GYM_Treadmill_v01/iter_001/renders/front.png",
+      "view": "front",
+      "bytes": 506497,
+      "sha256_16": "f6a9a71bd5d0fe2d"
+    },
+    {
+      "file": "qa/assets/T3_GYM_Treadmill_v01/iter_001/renders/matched.png",
+      "view": "matched",
+      "bytes": 556609,
+      "sha256_16": "99a283982c199f44"
+    },
+    {
+      "file": "qa/assets/T3_GYM_Treadmill_v01/iter_001/renders/side.png",
+      "view": "side",
+      "bytes": 512783,
+      "sha256_16": "0bf6c091c6f45b62"
+    },
+    {
+      "file": "qa/assets/T3_GYM_Treadmill_v01/iter_001/renders/three_quarter.png",
+      "view": "three_quarter",
+      "bytes": 597377,
+      "sha256_16": "7c8f49b35321fab4"
+    }
+  ],
+  "reference": {
+    "primary": "refs/gym_video/selected/06_cardio_spin_bikes_treadmills_f0520.jpg",
+    "extra": [
+      "refs/gym_video/selected/07_cardio_spin_bikes_f0535.jpg"
+    ],
+    "note": "Generic treadmill approximation from video."
+  },
+  "rubric": {
+    "silhouette_and_proportions": 25,
+    "parts_and_detail_completeness": 20,
+    "materials_and_texture_realism": 25,
+    "lighting_response": 10,
+    "scale_and_fit_in_scene": 10,
+    "web_version_fidelity_and_cleanliness": 10
+  },
+  "hard_fails": [
+    "wrong object",
+    "floating or intersecting geometry",
+    "missing textures",
+    "stretched UVs",
+    "wrong brand colours",
+    "GLB over budget",
+    "copyrighted character or unconsented real person"
+  ],
+  "pass_rule": "total >= 86 and hard_fails empty; confirmed by a second fresh judge",
+  "judge_prompt": "You are a brutally honest, impartial 3D art critic. Compare each render with its reference. Do not be kind. Score each rubric line with visible evidence. 90+ means a viewer could mistake it for a photo at web size; 70 means clearly CG; below 50 means wrong object. Return JSON: {scores:{}, total, hard_fails:[], flaws:[{where, problem, fix, priority}]}."
+}

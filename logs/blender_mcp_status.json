@@ -1,0 +1,17 @@
+{
+  "transport": "background Blender MCP-compatible socket server (inside installed blender.exe)",
+  "state": "ready",
+  "updated_at_epoch": 1798223760.48605,
+  "host": "127.0.0.1",
+  "port": 9877,
+  "pid": 5604,
+  "blender_version": "5.3.0",
+  "blender_version_tuple": [
+    5,
+    3,
+    0
+  ],
+  "build_hash": "b'02f0899d78e3'",
+  "background": true,
+  "workspace": "D:\\SARIT\\NOVEXA- NoirDemons\\club t3 gym"
+}

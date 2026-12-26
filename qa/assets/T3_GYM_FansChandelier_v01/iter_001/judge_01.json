@@ -1,0 +1,83 @@
+{
+  "asset": "T3_GYM_FansChandelier_v01",
+  "iteration": "iter_001",
+  "judge_role": "asset-judge (blind, fresh subagent; images + rubric only)",
+  "judge_index": 1,
+  "judged_at": "2026-12-25",
+  "evidence": "qa/assets/T3_GYM_FansChandelier_v01/iter_001/renders/ + pack.json",
+  "scores": {
+    "silhouette_and_proportions": 14,
+    "parts_and_detail_completeness": 13,
+    "materials_and_texture_realism": 10,
+    "lighting_response": 4,
+    "scale_and_fit_in_scene": 6,
+    "web_version_fidelity_and_cleanliness": 5
+  },
+  "total": 52,
+  "hard_fails": [],
+  "flaws": [
+    {
+      "where": "Chandelier arms",
+      "problem": "Tubes clip to pure white/cyan blobs; loses warm+blue gradient identity of reference.",
+      "fix": "Multiple emitter materials (amber/blue/white core) with UV gradient, smaller tubes, lower bloom, rose canopy.",
+      "priority": "high"
+    },
+    {
+      "where": "Chandelier lighting pool",
+      "problem": "Fixture lights only a small blue rectangle; no warm spill onto ceiling/mirror/slat wall/floor.",
+      "fix": "Add real point/area lights at hub plus warm bounce fill.",
+      "priority": "high"
+    },
+    {
+      "where": "Wood floor",
+      "problem": "Saturated uniform orange with repeated planks and no gloss variation.",
+      "fix": "Darker warm-brown albedo, plank variation, grain, AO at seams, low roughness clearcoat.",
+      "priority": "high"
+    },
+    {
+      "where": "Columns and walls",
+      "problem": "Flat near-black boxes with hard orange strips; untextured grey placeholder slab.",
+      "fix": "Texture columns, replace/texture grey slab with real partition/mirror, remove blanks.",
+      "priority": "high"
+    },
+    {
+      "where": "Ceiling",
+      "problem": "Vast pure-black with no detail or bounce.",
+      "fix": "Very dark charcoal with subtle noise/roughness and bounce fill.",
+      "priority": "medium"
+    },
+    {
+      "where": "Ceiling fans",
+      "problem": "Simple white 3-blade primitives with minimal hub/downrod detail.",
+      "fix": "Refine motor housing, blade shape/pitch, downrod, canopy, painted-metal roughness.",
+      "priority": "medium"
+    },
+    {
+      "where": "Turf lane and grey rubber floor",
+      "problem": "Flat tiling textures, missing trim/AO at transitions.",
+      "fix": "Turf blade normal noise, rubber roughness variation, edge trim/AO.",
+      "priority": "medium"
+    },
+    {
+      "where": "Slat wall and mirror",
+      "problem": "Flat striped texture slats; plain mirror edge.",
+      "fix": "Real depth/AO slats or strong normal depth; dark mirror frame with slight tint.",
+      "priority": "medium"
+    },
+    {
+      "where": "Floor/ceiling light response overall",
+      "problem": "Little grounded contact shadowing; objects feel floaty.",
+      "fix": "Enable AO/contact shadows and soft shadows from fixtures.",
+      "priority": "medium"
+    },
+    {
+      "where": "Thin wires / emissive tubes at web size",
+      "problem": "Aliasing/shimmer on wires and blown-out emissive bars plus visible texture repetition.",
+      "fix": "Thicker minimum wire diameter, clamp emission, break tiling.",
+      "priority": "low"
+    }
+  ],
+  "pass": false,
+  "pass_rule": "total >= 86 and hard_fails empty; requires second fresh judge confirmation",
+  "verdict": "NOT PASSED - below 86 / hard fail"
+}

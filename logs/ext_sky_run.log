@@ -1,0 +1,13 @@
+{
+  "ok": true,
+  "error": null,
+  "result": {
+    "success": true,
+    "return_value": null,
+    "output": "14:33:43 | INFO: Starting glTF 2.0 export\n14:33:43 | INFO: Extracting primitive: T3_SkyAtmosphere_mesh\n14:33:43 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.\n14:33:43 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.\n14:33:43 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.\n14:33:43 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.\n14:33:43 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.\n14:33:43 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.\n14:33:43 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.\n14:33:43 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.\n14:33:43 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.\n14:33:43 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.\n14:33:43 | INFO: Primitives created: 12\n14:33:43 | INFO: Finished glTF 2.0 export in 0.21069884300231934 s\n\nInfo: Saved as \"T3_CITY_SkyAtmosphere_v01.blend\"\nT3_BUILD_RESULT {\"asset_id\": \"T3_CITY_SkyAtmosphere_v01\", \"glb\": \"blender/exports/T3_CITY_SkyAtmosphere_v01.glb\", \"glb_bytes\": 4827488, \"stats\": {\"objects\": 1, \"vertices\": 2292, \"triangles\": 4516, \"polygons\": 2346, \"materials\": [\"T3_Cloud_0_cloud_bank_b_mat\", \"T3_Cloud_1_cloud_wisp_mat\", \"T3_Cloud_2_cloud_wisp_flip_mat\", \"T3_Cloud_3_cloud_bank_a_mat\", \"T3_Cloud_4_cloud_bank_a_flip_mat\", \"T3_Cloud_5_cloud_bank_b_flip_mat\", \"T3_Cloud_6_cloud_bank_b_mat\", \"T3_Cloud_7_cloud_bank_a_flip_mat\", \"T3_Cloud_8_cloud_bank_a_mat\", \"T3_Sky_Gradient\", \"T3_Sun_Disc\", \"T3_Sun_Halo\"]}, \"total_seconds\": 12.83}\n",
+    "execution_time_ms": 13147.82
+  },
+  "timing_ms": 13147.84
+}
+[elapsed 13.16s]
+

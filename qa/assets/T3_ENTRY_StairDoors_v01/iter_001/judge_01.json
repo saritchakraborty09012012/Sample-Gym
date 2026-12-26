@@ -1,0 +1,77 @@
+{
+  "asset": "T3_ENTRY_StairDoors_v01",
+  "iteration": "iter_001",
+  "judge_role": "asset-judge (blind, fresh subagent; images + rubric only)",
+  "judge_index": 1,
+  "judged_at": "2026-12-25",
+  "evidence": "qa/assets/T3_ENTRY_StairDoors_v01/iter_001/renders/ + pack.json",
+  "scores": {
+    "silhouette_and_proportions": 20,
+    "parts_and_detail_completeness": 16,
+    "materials_and_texture_realism": 12,
+    "lighting_response": 5,
+    "scale_and_fit_in_scene": 7,
+    "web_version_fidelity_and_cleanliness": 7
+  },
+  "total": 67,
+  "hard_fails": [],
+  "flaws": [
+    {
+      "where": "side.png - glass doors",
+      "problem": "Glass shading breaks down: opaque teal block with blotchy patch, right leaf flat cream; no consistent transparency/reflection.",
+      "fix": "Rebuild leaves with consistent glass material and remove backing/split geometry.",
+      "priority": "high"
+    },
+    {
+      "where": "matched/three_quarter - staircase",
+      "problem": "Treads/risers washed-out beige with olive cast and weak nosing definition.",
+      "fix": "Warmer neutral material, fix UV scale, dark nosing lines, roughness variation.",
+      "priority": "high"
+    },
+    {
+      "where": "matched/front/three_quarter - lighting",
+      "problem": "Flat evenly bright lighting, clipped sconces, little warm pool or contact shadow.",
+      "fix": "Lower ambient, warm practicals ~2700-3000K, contact shadows, soft bloom.",
+      "priority": "high"
+    },
+    {
+      "where": "matched top / three_quarter - black portal soffit",
+      "problem": "Oversized awkward stepped black soffit crowds portal.",
+      "fix": "Simplify bulkhead into one coherent mass with believable headroom.",
+      "priority": "medium"
+    },
+    {
+      "where": "front.png right wall - timber slats",
+      "problem": "Slats floating on blank wall without backing or trim (only in one view).",
+      "fix": "Make a finished slat wall or remove it.",
+      "priority": "medium"
+    },
+    {
+      "where": "matched/front - signage",
+      "problem": "Blocky soft low-res 'CLUB T3 GYM' lettering with crude underline.",
+      "fix": "Higher-res extruded channel letters, correct kerning, subtle halo.",
+      "priority": "medium"
+    },
+    {
+      "where": "side.png - door hardware",
+      "problem": "Four vertical bars plus stray mid-height bar; handles poorly attached.",
+      "fix": "Standardise on one pair of pull handles with proper standoffs.",
+      "priority": "medium"
+    },
+    {
+      "where": "front/three_quarter - railings",
+      "problem": "Glass panels nearly invisible; sparse rails without brackets.",
+      "fix": "Add visible clamps, wall brackets, faint glass edge tint, thicker top rail.",
+      "priority": "low"
+    },
+    {
+      "where": "side/matched - door threshold",
+      "problem": "Flat black base without threshold, mat, hinges or plaque.",
+      "fix": "Add threshold strip, entrance mat, hinge detail, small plaque.",
+      "priority": "low"
+    }
+  ],
+  "pass": false,
+  "pass_rule": "total >= 86 and hard_fails empty; requires second fresh judge confirmation",
+  "verdict": "NOT PASSED - below 86 / hard fail"
+}

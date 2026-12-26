@@ -1,0 +1,2670 @@
+{
+  "base": "http://127.0.0.1:55950",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "routes": [
+    {
+      "route": "/",
+      "slug": "home",
+      "status": 200,
+      "info": {
+        "title": "Club T3 GYM — Sector 4, Bokaro | Gym & Fitness Centre",
+        "h1": "",
+        "overflowX": 0,
+        "pageHeight": 15468,
+        "textLen": 6246,
+        "brokenImgs": [],
+        "wide": [
+          "img.h-full w-full object-cover right=421",
+          "div.marquee-track right=2134",
+          "div.flex shrink-0 items-center right=622",
+          "span.flex items-center gap-5 whitespace-nowrap px-5 font-display  right=622"
+        ],
+        "hasFallbackText": true,
+        "bodyStart": "Skip to content CLUB T3 GYM EXPLORE SKIP 06 / 12 DOORS TRAIN. TRANSFORM. THRIVE. Glass doors open into the training floor. STRENGTH & FREE WEIGHTS CARDIO STRIP "
+      },
+      "vpFile": "qa/website/mobile/vp-home.png",
+      "fullFile": "qa/website/mobile/full-home.png",
+      "consoleErrors": [],
+      "failedRequests": []
+    },
+    {
+      "route": "/join",
+      "slug": "join",
+      "status": 200,
+      "info": {
+        "title": "Join Club T3 GYM — Sector 4, Bokaro | Membership Enquiry | Club T3 GYM, Sector 4 Bokaro",
+        "h1": "A NEW PREMIUM GYM IN SECTOR 4.",
+        "overflowX": 0,
+        "pageHeight": 5239,
+        "textLen": 2874,
+        "brokenImgs": [],
+        "wide": [],
+        "hasFallbackText": true,
+        "bodyStart": "Skip to content CLUB T3 GYM SECTOR 4 · BOKARO STEEL CITY A NEW PREMIUM GYM IN SECTOR 4. Strength, functional training, cardio and a studio floor — all on one le"
+      },
+      "vpFile": "qa/website/mobile/vp-join.png",
+      "fullFile": "qa/website/mobile/full-join.png",
+      "consoleErrors": [],
+      "failedRequests": []
+    },
+    {
+      "route": "/programs",
+      "slug": "programs",
+      "status": 200,
+      "info": {
+        "title": "Programs & Training Zones | Club T3 GYM, Sector 4 Bokaro",
+        "h1": "TRAIN WITH PURPOSE.",
+        "overflowX": 0,
+        "pageHeight": 5497,
+        "textLen": 4048,
+        "brokenImgs": [],
+        "wide": [],
+        "hasFallbackText": true,
+        "bodyStart": "Skip to content CLUB T3 GYM PROGRAMS TRAIN WITH PURPOSE. Club T3 GYM, Sector 4 Branch is laid out as distinct training zones on one floor. Here is what each zon"
+      },
+      "vpFile": "qa/website/mobile/vp-programs.png",
+      "fullFile": "qa/website/mobile/full-programs.png",
+      "consoleErrors": [],
+      "failedRequests": []
+    },
+    {
+      "route": "/membership",
+      "slug": "membership",
+      "status": 200,
+      "info": {
+        "title": "Gym Membership & Plans | Club T3 GYM, Sector 4 Bokaro",
+        "h1": "TRAIN. TRANSFORM. THRIVE.",
+        "overflowX": 0,
+        "pageHeight": 4811,
+        "textLen": 2895,
+        "brokenImgs": [],
+        "wide": [],
+        "hasFallbackText": true,
+        "bodyStart": "Skip to content CLUB T3 GYM MEMBERSHIP TRAIN. TRANSFORM. THRIVE. A clear, honest membership process: the gym confirms the plan and price, you decide, and paymen"
+      },
+      "vpFile": "qa/website/mobile/vp-membership.png",
+      "fullFile": "qa/website/mobile/full-membership.png",
+      "consoleErrors": [],
+      "failedRequests": []
+    },
+    {
+      "route": "/trainers",
+      "slug": "trainers",
+      "status": 200,
+      "info": {
+        "title": "Trainers & Coaching | Club T3 GYM, Sector 4 Bokaro",
+        "h1": "REAL COACHES. REAL PROFILES.",
+        "overflowX": 0,
+        "pageHeight": 3313,
+        "textLen": 2119,
+        "brokenImgs": [],
+        "wide": [],
+        "hasFallbackText": true,
+        "bodyStart": "Skip to content CLUB T3 GYM TRAINERS & COACHING REAL COACHES. REAL PROFILES. We only publish a trainer profile once the gym has verified the person's role, expe"
+      },
+      "vpFile": "qa/website/mobile/vp-trainers.png",
+      "fullFile": "qa/website/mobile/full-trainers.png",
+      "consoleErrors": [],
+      "failedRequests": []
+    },
+    {
+      "route": "/gallery",
+      "slug": "gallery",
+      "status": 200,
+      "info": {
+        "title": "Gallery — 3D Reconstructions & Stills | Club T3 GYM, Sector 4 Bokaro",
+        "h1": "A LOOK INSIDE.",
+        "overflowX": 0,
+        "pageHeight": 3909,
+        "textLen": 2462,
+        "brokenImgs": [],
+        "wide": [],
+        "hasFallbackText": true,
+        "bodyStart": "Skip to content CLUB T3 GYM GALLERY A LOOK INSIDE. In-house 3D reconstructions, original artwork and reference stills from the owner-supplied walkthrough. Rende"
+      },
+      "vpFile": "qa/website/mobile/vp-gallery.png",
+      "fullFile": "qa/website/mobile/full-gallery.png",
+      "consoleErrors": [],
+      "failedRequests": []
+    },
+    {
+      "route": "/contact",
+      "slug": "contact",
+      "status": 200,
+      "info": {
+        "title": "Contact, Location & Map | Club T3 GYM, Sector 4 Bokaro",
+        "h1": "COME SAY HELLO.",
+        "overflowX": 0,
+        "pageHeight": 3894,
+        "textLen": 2161,
+        "brokenImgs": [],
+        "wide": [],
+        "hasFallbackText": true,
+        "bodyStart": "Skip to content CLUB T3 GYM CONTACT & LOCATION COME SAY HELLO. On the 2nd floor of Shree Mansion at City Centre, Sector 4 — above Kisna Jewellers. Call, WhatsAp"
+      },
+      "vpFile": "qa/website/mobile/vp-contact.png",
+      "fullFile": "qa/website/mobile/full-contact.png",
+      "consoleErrors": [],
+      "failedRequests": []
+    },
+    {
+      "route": "/trial",
+      "slug": "trial",
+      "status": 200,
+      "info": {
+        "title": "Book a Free Trial | Club T3 GYM, Sector 4 Bokaro",
+        "h1": "TRY THE FLOOR FIRST.",
+        "overflowX": 0,
+        "pageHeight": 3569,
+        "textLen": 2287,
+        "brokenImgs": [],
+        "wide": [],
+        "hasFallbackText": true,
+        "bodyStart": "Skip to content CLUB T3 GYM FREE TRIAL TRY THE FLOOR FIRST. Send a trial request with the day and time that suits you. The gym team will call you to confirm ava"
+      },
+      "vpFile": "qa/website/mobile/vp-trial.png",
+      "fullFile": "qa/website/mobile/full-trial.png",
+      "consoleErrors": [],
+      "failedRequests": []
+    },
+    {
+      "route": "/checkout",
+      "slug": "checkout",
+      "status": 200,
+      "info": {
+        "title": "Membership Checkout | Club T3 GYM, Sector 4 Bokaro",
+        "h1": "JOIN CLUB T3 GYM.",
+        "overflowX": 0,
+        "pageHeight": 2175,
+        "textLen": 1433,
+        "brokenImgs": [],
+        "wide": [],
+        "hasFallbackText": true,
+        "bodyStart": "Skip to content CLUB T3 GYM MEMBERSHIP CHECKOUT JOIN CLUB T3 GYM. Choose a verified plan and complete the details. Payment is processed securely by the configur"
+      },
+      "vpFile": "qa/website/mobile/vp-checkout.png",
+      "fullFile": "qa/website/mobile/full-checkout.png",
+      "consoleErrors": [],
+      "failedRequests": []
+    },
+    {
+      "route": "/account",
+      "slug": "account",
+      "status": 200,
+      "info": {
+        "title": "Member Account | Club T3 GYM, Sector 4 Bokaro",
+        "h1": "YOUR MEMBERSHIP, IN ONE PLACE.",
+        "overflowX": 0,
+        "pageHeight": 2062,
+        "textLen": 1173,
+        "brokenImgs": [],
+        "wide": [],
+        "hasFallbackText": true,
+        "bodyStart": "Skip to content CLUB T3 GYM MEMBER ACCOUNT YOUR MEMBERSHIP, IN ONE PLACE. Sign in with your email and password to see your plan, expiry date, payment history an"
+      },
+      "vpFile": "qa/website/mobile/vp-account.png",
+      "fullFile": "qa/website/mobile/full-account.png",
+      "consoleErrors": [],
+      "failedRequests": []
+    },
+    {
+      "route": "/admin",
+      "slug": "admin",
+      "status": 200,
+      "info": {
+        "title": "Admin Panel | Club T3 GYM, Sector 4 Bokaro",
+        "h1": "GYM ADMIN.",
+        "overflowX": 0,
+        "pageHeight": 2100,
+        "textLen": 1189,
+        "brokenImgs": [],
+        "wide": [],
+        "hasFallbackText": true,
+        "bodyStart": "Skip to content CLUB T3 GYM STAFF ONLY GYM ADMIN. Manage leads, trials, enquiries, memberships, payments, plans, offers, trainers, gallery and exports. Access i"
+      },
+      "vpFile": "qa/website/mobile/vp-admin.png",
+      "fullFile": "qa/website/mobile/full-admin.png",
+      "consoleErrors": [],
+      "failedRequests": []
+    },
+    {
+      "route": "/privacy",
+      "slug": "privacy",
+      "status": 200,
+      "info": {
+        "title": "Privacy Policy | Club T3 GYM, Sector 4 Bokaro",
+        "h1": "PRIVACY POLICY.",
+        "overflowX": 0,
+        "pageHeight": 4889,
+        "textLen": 5846,
+        "brokenImgs": [],
+        "wide": [],
+        "hasFallbackText": true,
+        "bodyStart": "Skip to content CLUB T3 GYM LEGAL PRIVACY POLICY. How Club T3 GYM, Sector 4 Branch handles the information you share on this website. Last updated: 25 December "
+      },
+      "vpFile": "qa/website/mobile/vp-privacy.png",
+      "fullFile": "qa/website/mobile/full-privacy.png",
+      "consoleErrors": [],
+      "failedRequests": []
+    },
+    {
+      "route": "/terms",
+      "slug": "terms",
+      "status": 200,
+      "info": {
+        "title": "Terms of Use | Club T3 GYM, Sector 4 Bokaro",
+        "h1": "TERMS OF USE.",
+        "overflowX": 0,
+        "pageHeight": 4183,
+        "textLen": 4721,
+        "brokenImgs": [],
+        "wide": [],
+        "hasFallbackText": true,
+        "bodyStart": "Skip to content CLUB T3 GYM LEGAL TERMS OF USE. The rules for using this website and enquiring or joining online. Last updated: 25 December 2026. 1. ACCEPTING T"
+      },
+      "vpFile": "qa/website/mobile/vp-terms.png",
+      "fullFile": "qa/website/mobile/full-terms.png",
+      "consoleErrors": [],
+      "failedRequests": []
+    },
+    {
+      "route": "/refunds",
+      "slug": "refunds",
+      "status": 200,
+      "info": {
+        "title": "Refund & Cancellation Policy | Club T3 GYM, Sector 4 Bokaro",
+        "h1": "REFUND & CANCELLATION POLICY.",
+        "overflowX": 0,
+        "pageHeight": 2546,
+        "textLen": 1744,
+        "brokenImgs": [],
+        "wide": [],
+        "hasFallbackText": true,
+        "bodyStart": "Skip to content CLUB T3 GYM LEGAL REFUND & CANCELLATION POLICY. The gym’s approved refund and cancellation policy is being finalised and will be published here "
+      },
+      "vpFile": "qa/website/mobile/vp-refunds.png",
+      "fullFile": "qa/website/mobile/full-refunds.png",
+      "consoleErrors": [
+        "%c%s%c (node:18780) TimeoutNegativeWarning: -77654.15330862362 is a negative number.\nTimeout duration was set to 1.\n(Use `node --trace-warnings ...` to show where the warning was created) background: #e6e6e6;background: light-dark(rgba(0,0,0,0.1), rgba(255,255,255,0.25));color: #000000;color: light-"
+      ],
+      "failedRequests": []
+    },
+    {
+      "route": "/payment/success",
+      "slug": "payment-success",
+      "status": 200,
+      "info": {
+        "title": "Payment Status | Club T3 GYM, Sector 4 Bokaro",
+        "h1": "YOU'RE IN. LET'S TRAIN.",
+        "overflowX": 0,
+        "pageHeight": 1874,
+        "textLen": 1113,
+        "brokenImgs": [],
+        "wide": [],
+        "hasFallbackText": true,
+        "bodyStart": "Skip to content CLUB T3 GYM PAYMENT STATUS YOU'RE IN. LET'S TRAIN. NO ORDER REFERENCE WE COULD NOT FIND AN ORDER TO SHOW. If money was deducted, please call the"
+      },
+      "vpFile": "qa/website/mobile/vp-payment-success.png",
+      "fullFile": "qa/website/mobile/full-payment-success.png",
+      "consoleErrors": [],
+      "failedRequests": []
+    },
+    {
+      "route": "/payment/failed",
+      "slug": "payment-failed",
+      "status": 200,
+      "info": {
+        "title": "Payment Not Completed | Club T3 GYM, Sector 4 Bokaro",
+        "h1": "THAT DIDN'T GO THROUGH.",
+        "overflowX": 0,
+        "pageHeight": 1874,
+        "textLen": 1113,
+        "brokenImgs": [],
+        "wide": [],
+        "hasFallbackText": true,
+        "bodyStart": "Skip to content CLUB T3 GYM PAYMENT STATUS THAT DIDN'T GO THROUGH. NO ORDER REFERENCE WE COULD NOT FIND AN ORDER TO SHOW. If money was deducted, please call the"
+      },
+      "vpFile": "qa/website/mobile/vp-payment-failed.png",
+      "fullFile": "qa/website/mobile/full-payment-failed.png",
+      "consoleErrors": [],
+      "failedRequests": []
+    }
+  ],
+  "journey": [
+    {
+      "p": 0.3,
+      "info": {
+        "y": 2156.2,
+        "dist": 7174,
+        "height": 8018
+      },
+      "state": {
+        "canvas": {
+          "w": 390,
+          "h": 844
+        },
+        "title": "SECTOR 4, BOKARO",
+        "headingTag": "H2",
+        "kicker": "03 / 12 BOKARO",
+        "exploreOpen": false,
+        "ctrl": [
+          {
+            "label": "Switch to brighter evening lighting",
+            "x": 120,
+            "y": 72,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "label": "Play wind sound (off by default)",
+            "x": 162,
+            "y": 72,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "label": "Explore the floor",
+            "x": 204,
+            "y": 72,
+            "w": 99,
+            "h": 36
+          },
+          {
+            "label": "Skip the 3D journey and go to the main content",
+            "x": 309,
+            "y": 72,
+            "w": 71,
+            "h": 36
+          },
+          {
+            "label": "Chapter 1: Night sky",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 2: Cloud dive",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 3: Bokaro",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 4: Shree Mansion",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 5: Stairs",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 6: Doors",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 7: Turf lane",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 8: Strength",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 9: Cardio",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 10: Studio & yoga",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 11: Membership",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 12: Join",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          }
+        ]
+      },
+      "file": "qa/website/mobile/journey-030.png",
+      "consoleErrors": []
+    },
+    {
+      "p": 0.345,
+      "info": {
+        "y": 2479.0299999999997,
+        "dist": 7174,
+        "height": 8018
+      },
+      "state": {
+        "canvas": {
+          "w": 390,
+          "h": 844
+        },
+        "title": "2ND FLOOR. ABOVE KISNA JEWELLERS.",
+        "headingTag": "H2",
+        "kicker": "04 / 12 SHREE MANSION",
+        "exploreOpen": false,
+        "ctrl": [
+          {
+            "label": "Switch to brighter evening lighting",
+            "x": 120,
+            "y": 72,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "label": "Play wind sound (off by default)",
+            "x": 162,
+            "y": 72,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "label": "Explore the floor",
+            "x": 204,
+            "y": 72,
+            "w": 99,
+            "h": 36
+          },
+          {
+            "label": "Skip the 3D journey and go to the main content",
+            "x": 309,
+            "y": 72,
+            "w": 71,
+            "h": 36
+          },
+          {
+            "label": "Chapter 1: Night sky",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 2: Cloud dive",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 3: Bokaro",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 4: Shree Mansion",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 5: Stairs",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 6: Doors",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 7: Turf lane",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 8: Strength",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 9: Cardio",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 10: Studio & yoga",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 11: Membership",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 12: Join",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          }
+        ]
+      },
+      "file": "qa/website/mobile/journey-035.png",
+      "consoleErrors": []
+    },
+    {
+      "p": 0.375,
+      "info": {
+        "y": 2694.25,
+        "dist": 7174,
+        "height": 8018
+      },
+      "state": {
+        "canvas": {
+          "w": 390,
+          "h": 844
+        },
+        "title": "2ND FLOOR. ABOVE KISNA JEWELLERS.",
+        "headingTag": "H2",
+        "kicker": "04 / 12 SHREE MANSION",
+        "exploreOpen": false,
+        "ctrl": [
+          {
+            "label": "Switch to brighter evening lighting",
+            "x": 120,
+            "y": 72,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "label": "Play wind sound (off by default)",
+            "x": 162,
+            "y": 72,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "label": "Explore the floor",
+            "x": 204,
+            "y": 72,
+            "w": 99,
+            "h": 36
+          },
+          {
+            "label": "Skip the 3D journey and go to the main content",
+            "x": 309,
+            "y": 72,
+            "w": 71,
+            "h": 36
+          },
+          {
+            "label": "Chapter 1: Night sky",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 2: Cloud dive",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 3: Bokaro",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 4: Shree Mansion",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 5: Stairs",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 6: Doors",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 7: Turf lane",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 8: Strength",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 9: Cardio",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 10: Studio & yoga",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 11: Membership",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 12: Join",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          }
+        ]
+      },
+      "file": "qa/website/mobile/journey-038.png",
+      "consoleErrors": []
+    },
+    {
+      "p": 0.405,
+      "info": {
+        "y": 2909.4700000000003,
+        "dist": 7174,
+        "height": 8018
+      },
+      "state": {
+        "canvas": {
+          "w": 390,
+          "h": 844
+        },
+        "title": "2ND FLOOR. ABOVE KISNA JEWELLERS.",
+        "headingTag": "H2",
+        "kicker": "04 / 12 SHREE MANSION",
+        "exploreOpen": false,
+        "ctrl": [
+          {
+            "label": "Switch to brighter evening lighting",
+            "x": 120,
+            "y": 72,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "label": "Play wind sound (off by default)",
+            "x": 162,
+            "y": 72,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "label": "Explore the floor",
+            "x": 204,
+            "y": 72,
+            "w": 99,
+            "h": 36
+          },
+          {
+            "label": "Skip the 3D journey and go to the main content",
+            "x": 309,
+            "y": 72,
+            "w": 71,
+            "h": 36
+          },
+          {
+            "label": "Chapter 1: Night sky",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 2: Cloud dive",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 3: Bokaro",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 4: Shree Mansion",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 5: Stairs",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 6: Doors",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 7: Turf lane",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 8: Strength",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 9: Cardio",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 10: Studio & yoga",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 11: Membership",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 12: Join",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          }
+        ]
+      },
+      "file": "qa/website/mobile/journey-041.png",
+      "consoleErrors": []
+    },
+    {
+      "p": 0.42,
+      "info": {
+        "y": 3017.08,
+        "dist": 7174,
+        "height": 8018
+      },
+      "state": {
+        "canvas": {
+          "w": 390,
+          "h": 844
+        },
+        "title": "2ND FLOOR. ABOVE KISNA JEWELLERS.",
+        "headingTag": "H2",
+        "kicker": "04 / 12 SHREE MANSION",
+        "exploreOpen": false,
+        "ctrl": [
+          {
+            "label": "Switch to brighter evening lighting",
+            "x": 120,
+            "y": 72,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "label": "Play wind sound (off by default)",
+            "x": 162,
+            "y": 72,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "label": "Explore the floor",
+            "x": 204,
+            "y": 72,
+            "w": 99,
+            "h": 36
+          },
+          {
+            "label": "Skip the 3D journey and go to the main content",
+            "x": 309,
+            "y": 72,
+            "w": 71,
+            "h": 36
+          },
+          {
+            "label": "Chapter 1: Night sky",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 2: Cloud dive",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 3: Bokaro",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 4: Shree Mansion",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 5: Stairs",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 6: Doors",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 7: Turf lane",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 8: Strength",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 9: Cardio",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 10: Studio & yoga",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 11: Membership",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 12: Join",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          }
+        ]
+      },
+      "file": "qa/website/mobile/journey-042.png",
+      "consoleErrors": []
+    },
+    {
+      "p": 0.5,
+      "info": {
+        "y": 3591,
+        "dist": 7174,
+        "height": 8018
+      },
+      "state": {
+        "canvas": {
+          "w": 390,
+          "h": 844
+        },
+        "title": "TWO FLOORS UP",
+        "headingTag": "H2",
+        "kicker": "05 / 12 STAIRS",
+        "exploreOpen": false,
+        "ctrl": [
+          {
+            "label": "Switch to brighter evening lighting",
+            "x": 120,
+            "y": 72,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "label": "Play wind sound (off by default)",
+            "x": 162,
+            "y": 72,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "label": "Explore the floor",
+            "x": 204,
+            "y": 72,
+            "w": 99,
+            "h": 36
+          },
+          {
+            "label": "Skip the 3D journey and go to the main content",
+            "x": 309,
+            "y": 72,
+            "w": 71,
+            "h": 36
+          },
+          {
+            "label": "Chapter 1: Night sky",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 2: Cloud dive",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 3: Bokaro",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 4: Shree Mansion",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 5: Stairs",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 6: Doors",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 7: Turf lane",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 8: Strength",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 9: Cardio",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 10: Studio & yoga",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 11: Membership",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 12: Join",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          }
+        ]
+      },
+      "file": "qa/website/mobile/journey-050.png",
+      "consoleErrors": []
+    },
+    {
+      "p": 0.56,
+      "info": {
+        "y": 4021.4400000000005,
+        "dist": 7174,
+        "height": 8018
+      },
+      "state": {
+        "canvas": {
+          "w": 390,
+          "h": 844
+        },
+        "title": "TRAIN. TRANSFORM. THRIVE.",
+        "headingTag": "H2",
+        "kicker": "06 / 12 DOORS",
+        "exploreOpen": false,
+        "ctrl": [
+          {
+            "label": "Switch to brighter evening lighting",
+            "x": 120,
+            "y": 72,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "label": "Play wind sound (off by default)",
+            "x": 162,
+            "y": 72,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "label": "Explore the floor",
+            "x": 204,
+            "y": 72,
+            "w": 99,
+            "h": 36
+          },
+          {
+            "label": "Skip the 3D journey and go to the main content",
+            "x": 309,
+            "y": 72,
+            "w": 71,
+            "h": 36
+          },
+          {
+            "label": "Chapter 1: Night sky",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 2: Cloud dive",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 3: Bokaro",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 4: Shree Mansion",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 5: Stairs",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 6: Doors",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 7: Turf lane",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 8: Strength",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 9: Cardio",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 10: Studio & yoga",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 11: Membership",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 12: Join",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          }
+        ]
+      },
+      "file": "qa/website/mobile/journey-056.png",
+      "consoleErrors": []
+    },
+    {
+      "p": 0.63,
+      "info": {
+        "y": 4523.62,
+        "dist": 7174,
+        "height": 8018
+      },
+      "state": {
+        "canvas": {
+          "w": 390,
+          "h": 844
+        },
+        "title": "FUNCTIONAL TRAINING",
+        "headingTag": "H2",
+        "kicker": "07 / 12 TURF LANE",
+        "exploreOpen": false,
+        "ctrl": [
+          {
+            "label": "Switch to brighter evening lighting",
+            "x": 120,
+            "y": 72,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "label": "Play wind sound (off by default)",
+            "x": 162,
+            "y": 72,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "label": "Explore the floor",
+            "x": 204,
+            "y": 72,
+            "w": 99,
+            "h": 36
+          },
+          {
+            "label": "Skip the 3D journey and go to the main content",
+            "x": 309,
+            "y": 72,
+            "w": 71,
+            "h": 36
+          },
+          {
+            "label": "Chapter 1: Night sky",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 2: Cloud dive",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 3: Bokaro",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 4: Shree Mansion",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 5: Stairs",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 6: Doors",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 7: Turf lane",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 8: Strength",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 9: Cardio",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 10: Studio & yoga",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 11: Membership",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 12: Join",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          }
+        ]
+      },
+      "file": "qa/website/mobile/journey-063.png",
+      "consoleErrors": []
+    },
+    {
+      "p": 0.7,
+      "info": {
+        "y": 5025.799999999999,
+        "dist": 7174,
+        "height": 8018
+      },
+      "state": {
+        "canvas": {
+          "w": 390,
+          "h": 844
+        },
+        "title": "STRENGTH",
+        "headingTag": "H2",
+        "kicker": "08 / 12 STRENGTH",
+        "exploreOpen": false,
+        "ctrl": [
+          {
+            "label": "Switch to brighter evening lighting",
+            "x": 120,
+            "y": 72,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "label": "Play wind sound (off by default)",
+            "x": 162,
+            "y": 72,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "label": "Explore the floor",
+            "x": 204,
+            "y": 72,
+            "w": 99,
+            "h": 36
+          },
+          {
+            "label": "Skip the 3D journey and go to the main content",
+            "x": 309,
+            "y": 72,
+            "w": 71,
+            "h": 36
+          },
+          {
+            "label": "Chapter 1: Night sky",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 2: Cloud dive",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 3: Bokaro",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 4: Shree Mansion",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 5: Stairs",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 6: Doors",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 7: Turf lane",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 8: Strength",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 9: Cardio",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 10: Studio & yoga",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 11: Membership",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 12: Join",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          }
+        ]
+      },
+      "file": "qa/website/mobile/journey-070.png",
+      "consoleErrors": []
+    },
+    {
+      "p": 0.765,
+      "info": {
+        "y": 5492.11,
+        "dist": 7174,
+        "height": 8018
+      },
+      "state": {
+        "canvas": {
+          "w": 390,
+          "h": 844
+        },
+        "title": "STRENGTH",
+        "headingTag": "H2",
+        "kicker": "08 / 12 STRENGTH",
+        "exploreOpen": false,
+        "ctrl": [
+          {
+            "label": "Switch to brighter evening lighting",
+            "x": 120,
+            "y": 72,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "label": "Play wind sound (off by default)",
+            "x": 162,
+            "y": 72,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "label": "Explore the floor",
+            "x": 204,
+            "y": 72,
+            "w": 99,
+            "h": 36
+          },
+          {
+            "label": "Skip the 3D journey and go to the main content",
+            "x": 309,
+            "y": 72,
+            "w": 71,
+            "h": 36
+          },
+          {
+            "label": "Chapter 1: Night sky",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 2: Cloud dive",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 3: Bokaro",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 4: Shree Mansion",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 5: Stairs",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 6: Doors",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 7: Turf lane",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 8: Strength",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 9: Cardio",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 10: Studio & yoga",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 11: Membership",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 12: Join",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          }
+        ]
+      },
+      "file": "qa/website/mobile/journey-077.png",
+      "consoleErrors": []
+    },
+    {
+      "p": 0.81,
+      "info": {
+        "y": 5814.9400000000005,
+        "dist": 7174,
+        "height": 8018
+      },
+      "state": {
+        "canvas": {
+          "w": 390,
+          "h": 844
+        },
+        "title": "CARDIO",
+        "headingTag": "H2",
+        "kicker": "09 / 12 CARDIO",
+        "exploreOpen": false,
+        "ctrl": [
+          {
+            "label": "Switch to brighter evening lighting",
+            "x": 120,
+            "y": 72,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "label": "Play wind sound (off by default)",
+            "x": 162,
+            "y": 72,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "label": "Explore the floor",
+            "x": 204,
+            "y": 72,
+            "w": 99,
+            "h": 36
+          },
+          {
+            "label": "Skip the 3D journey and go to the main content",
+            "x": 309,
+            "y": 72,
+            "w": 71,
+            "h": 36
+          },
+          {
+            "label": "Chapter 1: Night sky",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 2: Cloud dive",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 3: Bokaro",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 4: Shree Mansion",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 5: Stairs",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 6: Doors",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 7: Turf lane",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 8: Strength",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 9: Cardio",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 10: Studio & yoga",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 11: Membership",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 12: Join",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          }
+        ]
+      },
+      "file": "qa/website/mobile/journey-081.png",
+      "consoleErrors": []
+    },
+    {
+      "p": 0.865,
+      "info": {
+        "y": 6209.51,
+        "dist": 7174,
+        "height": 8018
+      },
+      "state": {
+        "canvas": {
+          "w": 390,
+          "h": 844
+        },
+        "title": "STUDIO, YOGA & COACHING",
+        "headingTag": "H2",
+        "kicker": "10 / 12 STUDIO & YOGA",
+        "exploreOpen": false,
+        "ctrl": [
+          {
+            "label": "Switch to brighter evening lighting",
+            "x": 120,
+            "y": 72,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "label": "Play wind sound (off by default)",
+            "x": 162,
+            "y": 72,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "label": "Explore the floor",
+            "x": 204,
+            "y": 72,
+            "w": 99,
+            "h": 36
+          },
+          {
+            "label": "Skip the 3D journey and go to the main content",
+            "x": 309,
+            "y": 72,
+            "w": 71,
+            "h": 36
+          },
+          {
+            "label": "Chapter 1: Night sky",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 2: Cloud dive",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 3: Bokaro",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 4: Shree Mansion",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 5: Stairs",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 6: Doors",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 7: Turf lane",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 8: Strength",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 9: Cardio",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 10: Studio & yoga",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 11: Membership",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 12: Join",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          }
+        ]
+      },
+      "file": "qa/website/mobile/journey-087.png",
+      "consoleErrors": []
+    },
+    {
+      "p": 0.89,
+      "info": {
+        "y": 6388.86,
+        "dist": 7174,
+        "height": 8018
+      },
+      "state": {
+        "canvas": {
+          "w": 390,
+          "h": 844
+        },
+        "title": "MEMBERSHIP",
+        "headingTag": "H2",
+        "kicker": "11 / 12 MEMBERSHIP",
+        "exploreOpen": false,
+        "ctrl": [
+          {
+            "label": "Switch to brighter evening lighting",
+            "x": 120,
+            "y": 72,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "label": "Play wind sound (off by default)",
+            "x": 162,
+            "y": 72,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "label": "Explore the floor",
+            "x": 204,
+            "y": 72,
+            "w": 99,
+            "h": 36
+          },
+          {
+            "label": "Skip the 3D journey and go to the main content",
+            "x": 309,
+            "y": 72,
+            "w": 71,
+            "h": 36
+          },
+          {
+            "label": "Chapter 1: Night sky",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 2: Cloud dive",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 3: Bokaro",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 4: Shree Mansion",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 5: Stairs",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 6: Doors",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 7: Turf lane",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 8: Strength",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 9: Cardio",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 10: Studio & yoga",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 11: Membership",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 12: Join",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          }
+        ]
+      },
+      "file": "qa/website/mobile/journey-089.png",
+      "consoleErrors": []
+    },
+    {
+      "p": 0.92,
+      "info": {
+        "y": 6604.08,
+        "dist": 7174,
+        "height": 8018
+      },
+      "state": {
+        "canvas": {
+          "w": 390,
+          "h": 844
+        },
+        "title": "MEMBERSHIP",
+        "headingTag": "H2",
+        "kicker": "11 / 12 MEMBERSHIP",
+        "exploreOpen": false,
+        "ctrl": [
+          {
+            "label": "Switch to brighter evening lighting",
+            "x": 120,
+            "y": 72,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "label": "Play wind sound (off by default)",
+            "x": 162,
+            "y": 72,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "label": "Explore the floor",
+            "x": 204,
+            "y": 72,
+            "w": 99,
+            "h": 36
+          },
+          {
+            "label": "Skip the 3D journey and go to the main content",
+            "x": 309,
+            "y": 72,
+            "w": 71,
+            "h": 36
+          },
+          {
+            "label": "Chapter 1: Night sky",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 2: Cloud dive",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 3: Bokaro",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 4: Shree Mansion",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 5: Stairs",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 6: Doors",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 7: Turf lane",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 8: Strength",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 9: Cardio",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 10: Studio & yoga",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 11: Membership",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 12: Join",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          }
+        ]
+      },
+      "file": "qa/website/mobile/journey-092.png",
+      "consoleErrors": []
+    },
+    {
+      "p": 0.96,
+      "info": {
+        "y": 6891.04,
+        "dist": 7174,
+        "height": 8018
+      },
+      "state": {
+        "canvas": {
+          "w": 390,
+          "h": 844
+        },
+        "title": "YOUR FIRST SESSION STARTS HERE.",
+        "headingTag": "H2",
+        "kicker": "12 / 12 JOIN",
+        "exploreOpen": false,
+        "ctrl": [
+          {
+            "label": "Switch to brighter evening lighting",
+            "x": 120,
+            "y": 72,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "label": "Play wind sound (off by default)",
+            "x": 162,
+            "y": 72,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "label": "Explore the floor",
+            "x": 204,
+            "y": 72,
+            "w": 99,
+            "h": 36
+          },
+          {
+            "label": "Skip the 3D journey and go to the main content",
+            "x": 309,
+            "y": 72,
+            "w": 71,
+            "h": 36
+          },
+          {
+            "label": "Chapter 1: Night sky",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 2: Cloud dive",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 3: Bokaro",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 4: Shree Mansion",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 5: Stairs",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 6: Doors",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 7: Turf lane",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 8: Strength",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 9: Cardio",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 10: Studio & yoga",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 11: Membership",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 12: Join",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          }
+        ]
+      },
+      "file": "qa/website/mobile/journey-096.png",
+      "consoleErrors": []
+    },
+    {
+      "p": 1,
+      "info": {
+        "y": 7178,
+        "dist": 7174,
+        "height": 8018
+      },
+      "state": {
+        "canvas": {
+          "w": 390,
+          "h": 844
+        },
+        "title": "YOUR FIRST SESSION STARTS HERE.",
+        "headingTag": "H2",
+        "kicker": "12 / 12 JOIN",
+        "exploreOpen": false,
+        "ctrl": [
+          {
+            "label": "Switch to brighter evening lighting",
+            "x": 120,
+            "y": 68,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "label": "Play wind sound (off by default)",
+            "x": 162,
+            "y": 68,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "label": "Explore the floor",
+            "x": 204,
+            "y": 68,
+            "w": 99,
+            "h": 36
+          },
+          {
+            "label": "Skip the 3D journey and go to the main content",
+            "x": 309,
+            "y": 68,
+            "w": 71,
+            "h": 36
+          },
+          {
+            "label": "Chapter 1: Night sky",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 2: Cloud dive",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 3: Bokaro",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 4: Shree Mansion",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 5: Stairs",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 6: Doors",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 7: Turf lane",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 8: Strength",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 9: Cardio",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 10: Studio & yoga",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 11: Membership",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "label": "Chapter 12: Join",
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          }
+        ]
+      },
+      "file": "qa/website/mobile/journey-100.png",
+      "consoleErrors": []
+    }
+  ],
+  "home": [
+    {
+      "i": 1,
+      "tag": "script",
+      "id": "",
+      "cls": "",
+      "h": 0,
+      "vpFile": "qa/website/mobile/home-01.png",
+      "elFile": "qa/website/mobile/home-01-el.png"
+    },
+    {
+      "i": 2,
+      "tag": "section",
+      "id": "journey",
+      "cls": "relative h-[950vh] md:h-[1250vh]",
+      "h": 8018,
+      "vpFile": "qa/website/mobile/home-02.png",
+      "elFile": null
+    },
+    {
+      "i": 3,
+      "tag": "div",
+      "id": "",
+      "cls": "relative overflow-hidden border-b border-line bg-volt py-2.5 text-ink",
+      "h": 41,
+      "vpFile": "qa/website/mobile/home-03.png",
+      "elFile": "qa/website/mobile/home-03-el.png"
+    },
+    {
+      "i": 4,
+      "tag": "section",
+      "id": "explore",
+      "cls": "relative scroll-mt-20 border-b border-line bg-ink py-12 md:py-24",
+      "h": 1120,
+      "vpFile": "qa/website/mobile/home-04.png",
+      "elFile": "qa/website/mobile/home-04-el.png"
+    },
+    {
+      "i": 5,
+      "tag": "section",
+      "id": "",
+      "cls": "relative border-b border-line bg-ink-2/40 py-12 md:py-24",
+      "h": 703,
+      "vpFile": "qa/website/mobile/home-05.png",
+      "elFile": "qa/website/mobile/home-05-el.png"
+    },
+    {
+      "i": 6,
+      "tag": "section",
+      "id": "",
+      "cls": "border-b border-line bg-ink py-12 md:py-24",
+      "h": 645,
+      "vpFile": "qa/website/mobile/home-06.png",
+      "elFile": "qa/website/mobile/home-06-el.png"
+    },
+    {
+      "i": 7,
+      "tag": "section",
+      "id": "",
+      "cls": "border-b border-line bg-ink-2/40 py-12 md:py-24",
+      "h": 913,
+      "vpFile": "qa/website/mobile/home-07.png",
+      "elFile": "qa/website/mobile/home-07-el.png"
+    },
+    {
+      "i": 8,
+      "tag": "section",
+      "id": "",
+      "cls": "border-b border-line bg-ink py-12 md:py-24",
+      "h": 777,
+      "vpFile": "qa/website/mobile/home-08.png",
+      "elFile": "qa/website/mobile/home-08-el.png"
+    },
+    {
+      "i": 9,
+      "tag": "section",
+      "id": "",
+      "cls": "border-b border-line bg-ink-2/40 py-12 md:py-20",
+      "h": 742,
+      "vpFile": "qa/website/mobile/home-09.png",
+      "elFile": "qa/website/mobile/home-09-el.png"
+    },
+    {
+      "i": 10,
+      "tag": "section",
+      "id": "",
+      "cls": "bg-ink py-12 md:py-24",
+      "h": 781,
+      "vpFile": "qa/website/mobile/home-10.png",
+      "elFile": "qa/website/mobile/home-10-el.png"
+    },
+    {
+      "i": 11,
+      "tag": "section",
+      "id": "",
+      "cls": "relative overflow-hidden border-t border-line bg-ink-2 py-12 md:py-20",
+      "h": 475,
+      "vpFile": "qa/website/mobile/home-11.png",
+      "elFile": "qa/website/mobile/home-11-el.png"
+    }
+  ],
+  "explore": [
+    {
+      "label": "Entry",
+      "file": "qa/website/mobile/explore-entry.png"
+    },
+    {
+      "label": "Turf lane",
+      "file": "qa/website/mobile/explore-turf-lane.png"
+    },
+    {
+      "label": "Strength",
+      "file": "qa/website/mobile/explore-strength.png"
+    },
+    {
+      "label": "Cardio",
+      "file": "qa/website/mobile/explore-cardio.png"
+    },
+    {
+      "label": "Studio",
+      "file": "qa/website/mobile/explore-studio.png"
+    },
+    {
+      "label": "Slogan wall",
+      "file": "qa/website/mobile/explore-slogan-wall.png"
+    }
+  ],
+  "errors": [
+    "%c%s%c (node:18780) TimeoutNegativeWarning: -77654.15330862362 is a negative number.\nTimeout duration was set to 1.\n(Use `node --trace-warnings ...` to show where the warning was created) background: #e6e6e6;background: light-dark(rgba(0,0,0,0.1), rgba(255,255,255,0.25));color: #000000;color: light-"
+  ],
+  "failedRequests": [],
+  "menu": {
+    "opened": {
+      "visible": true,
+      "links": [
+        {
+          "text": "01 HOME",
+          "h": 56
+        },
+        {
+          "text": "02 PROGRAMS",
+          "h": 56
+        },
+        {
+          "text": "03 MEMBERSHIP",
+          "h": 56
+        },
+        {
+          "text": "04 GALLERY",
+          "h": 56
+        },
+        {
+          "text": "05 FREE TRIAL",
+          "h": 56
+        },
+        {
+          "text": "06 CONTACT",
+          "h": 56
+        },
+        {
+          "text": "07 MEMBERSHIP ENQUIRY",
+          "h": 56
+        },
+        {
+          "text": "Call gym",
+          "h": 46
+        },
+        {
+          "text": "Free Trial",
+          "h": 46
+        },
+        {
+          "text": "WhatsApp the gym",
+          "h": 46
+        }
+      ],
+      "headerH": 66,
+      "menuScrollH": 779,
+      "menuClientH": 779,
+      "bodyOverflow": "hidden"
+    },
+    "closed": true
+  },
+  "exploreOverlays": {
+    "skyOpacity": "0",
+    "skyVisibility": "hidden"
+  },
+  "serverTail": "ET /api/health 200 in 3.0s (next.js: 144ms, application-code: 2.9s)\n GET / 200 in 4.1s (next.js: 248ms, application-code: 3.8s)\n[browser] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.\n GET /join 200 in 209ms (next.js: 26ms, application-code: 183ms)\n GET /programs 200 in 3.5s (next.js: 32ms, application-code: 3.5s)\n GET /membership 200 in 3.0s (next.js: 35ms, application-code: 3.0s)\n GET /trainers 200 in 614ms (next.js: 30ms, application-code: 584ms)\n GET /gallery 200 in 552ms (next.js: 34ms, application-code: 518ms)\n GET /contact 200 in 181ms (next.js: 29ms, application-code: 152ms)\n GET /trial 200 in 180ms (next.js: 29ms, application-code: 151ms)\n GET /checkout 200 in 523ms (next.js: 36ms, application-code: 487ms)\n GET /account 200 in 214ms (next.js: 27ms, application-code: 187ms)\n GET /admin 200 in 91ms (next.js: 10ms, application-code: 81ms)\n GET /privacy 200 in 69ms (next.js: 12ms, application-code: 58ms)\n GET /terms 200 in 68ms (next.js: 12ms, application-code: 57ms)\n(node:18780) TimeoutNegativeWarning: -77654.15330862362 is a negative number.\nTimeout duration was set to 1.\n(Use `node --trace-warnings ...` to show where the warning was created)\n GET /refunds 200 in 3.2s (next.js: 12ms, application-code: 3.2s)\n GET /payment/success 200 in 60ms (next.js: 10ms, application-code: 50ms)\n GET /payment/failed 200 in 53ms (next.js: 8ms, application-code: 46ms)\n GET / 200 in 454ms (next.js: 2ms, application-code: 452ms)\n[browser] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.\n GET / 200 in 3.3s (next.js: 2ms, application-code: 3.3s)\n[browser] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.\n GET / 200 in 3.4s (next.js: 2ms, application-code: 3.4s)\n[browser] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.\n GET / 200 in 389ms (next.js: 2ms, application-code: 387ms)\n[browser] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.\n"
+}

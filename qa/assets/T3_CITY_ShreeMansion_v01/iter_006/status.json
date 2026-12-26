@@ -1,0 +1,12 @@
+{
+  "asset": "T3_CITY_ShreeMansion_v01",
+  "iteration": "iter_006",
+  "totals": {
+    "judge_01": 61,
+    "judge_02": 60
+  },
+  "hard_fails": [],
+  "passed": false,
+  "verdict": "NOT_PASSED",
+  "note": "Two fresh independent blind judges: 61 and 60 (gate >=86). Agreed flaws: upper storeys black/invisible; showroom bays blown-out flat; foreground road pitch black (matched bottom third dead); T3 sign box slate/too wide; IPEC too hot crimson; fascia LED dot grid moire + too bright blue; gym neon generic/no interior depth + pale-blue glass reflection domes; car boxy with white blowout; scooters too uniform; framing crops car/scooters; no lamp pools/bloom subtlety; left hoarding crude; scaffold invisible. All fixed/targeted in next iteration."
+}

@@ -1,0 +1,64 @@
+{
+  "asset": "T3_GYM_SpinBike_v01",
+  "scores": {
+    "silhouette_and_proportions": 19,
+    "parts_and_detail_completeness": 13,
+    "materials_and_texture_realism": 9,
+    "lighting_response": 6,
+    "scale_and_fit_in_scene": 8,
+    "web_version_fidelity_and_cleanliness": 6
+  },
+  "total": 61,
+  "hard_fails": [],
+  "flaws": [
+    {
+      "where": "Whole asset (frame, red shroud, flywheel, seat)",
+      "problem": "Every surface is a flat single-colour material with zero texture maps or decals. The black frame is uniform piano-gloss, the red is candy-gloss plastic and the orange knobs are flat saturated plastic. It reads as a toy model, not gym equipment. No roughness variation, grip texture, saddle grain, scuffs or metal response anywhere.",
+      "fix": "Add PBR texture set: satin powder-coat black with subtle roughness breakup/normal noise, matte rubber for saddle/grips/pedal straps, brushed metal for crank/knobs. Approximate the reference's white brand decal on the red shroud and add micro-scratch/wear variation.",
+      "priority": "high"
+    },
+    {
+      "where": "Pedals and crank area",
+      "problem": "Pedals are oversized red cubes with no cage bars, strap, ridges or spindle detail, floating on the ends of thin black arms. They are the most toy-like, out-of-scale element in every view.",
+      "fix": "Rebuild pedals at real scale (~10 cm long): slim platform/cage outline, black strap, ridges, metal spindle, proper crank arm length and attachment to the bottom bracket.",
+      "priority": "high"
+    },
+    {
+      "where": "Flywheel / red shroud (side and three-quarter)",
+      "problem": "Flywheel is a smooth disc with concentric rings and a neon yellow-green centre cap, no vents, bolts or hub hardware. The reference flywheel sits inside a red cut-out guard with visible pulley hardware.",
+      "fix": "Add flywheel hub bolts, vent/slot cutouts, a proper CRANK/pulley cover, and tone the yellow-green accent to a realistic resistance-knob colour only.",
+      "priority": "medium"
+    },
+    {
+      "where": "Console / head unit",
+      "problem": "Console is a plain rounded box with three tiny coloured bars; no screen, bezel, buttons or readable layout.",
+      "fix": "Model a recessed screen with bezel, 2-4 buttons, and a simple emissive UI texture.",
+      "priority": "medium"
+    },
+    {
+      "where": "Adjustment knobs (seat and handlebar posts)",
+      "problem": "Knobs are smooth untextured cylinders in flat orange, with no knurling or grip shape.",
+      "fix": "Add knurled/ribbed geometry or normal map, rounded chamfered profile and a slightly less saturated material.",
+      "priority": "medium"
+    },
+    {
+      "where": "Frame junctions and stabilizer bases",
+      "problem": "Tube joints show ball-like overlapping ends (top tube/head tube, seat tube junction) and the stabilizer caps read as smooth blobs. The reference has a red arrow/chevron graphic on the base that is absent here.",
+      "fix": "Clean up tube-to-tube junctions into welded mitres with fillets, add chamfered end caps and the red chevron accent decal on the frame/base.",
+      "priority": "medium"
+    },
+    {
+      "where": "Lighting and ground contact",
+      "problem": "Contact shadow is soft, blobby and slightly detached under the stabilizers in matched/three-quarter views, so the bike reads as hovering. The flat blue-grey gradient studio gives no gym context.",
+      "fix": "Add contact AO/grounding shadow under both stabilizer bars and a neutral floor with realistic light falloff; render at least one view on a gym-like floor to check fit.",
+      "priority": "medium"
+    },
+    {
+      "where": "Seat (side/front views)",
+      "problem": "Saddle is a thin flat cushion with a dark gap under the nose and little side shaping; it looks like an ironing board rather than a padded spin saddle.",
+      "fix": "Give the saddle pinch-shaped side profile, thicker tapered padding and a visible seat clamp; add matte leather/vinyl texture with stitched edge.",
+      "priority": "low"
+    }
+  ],
+  "judge_role": "judge_01 (single independent blind review; failing first judge is sufficient to mark NOT_PASSED for legacy assets)"
+}

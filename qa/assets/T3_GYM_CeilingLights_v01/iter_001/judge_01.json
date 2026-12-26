@@ -1,0 +1,71 @@
+{
+  "asset": "T3_GYM_CeilingLights_v01",
+  "iteration": "iter_001",
+  "judge_role": "asset-judge (blind, fresh subagent; images + rubric only)",
+  "judge_index": 1,
+  "judged_at": "2026-12-25",
+  "evidence": "qa/assets/T3_GYM_CeilingLights_v01/iter_001/renders/ + pack.json",
+  "scores": {
+    "silhouette_and_proportions": 15,
+    "parts_and_detail_completeness": 12,
+    "materials_and_texture_realism": 11,
+    "lighting_response": 5,
+    "scale_and_fit_in_scene": 7,
+    "web_version_fidelity_and_cleanliness": 5
+  },
+  "total": 55,
+  "hard_fails": [],
+  "flaws": [
+    {
+      "where": "matched/front - central pendant chevrons",
+      "problem": "Warm pendants render near-white instead of saturated amber; warm/blue alternation lost.",
+      "fix": "Drive warm pendant emission to strong amber (#FF9A2E) and verify against reference frames.",
+      "priority": "high"
+    },
+    {
+      "where": "matched top chevron and fixture close-ups",
+      "problem": "Steep A-frame gables with thick black housing; reference fixtures are slim shallow open LED chevrons on thin wires.",
+      "fix": "Rebuild pendant as slim rectangular LED profile at shallow angle on slim wires.",
+      "priority": "high"
+    },
+    {
+      "where": "black ceiling plane",
+      "problem": "Single featureless flat black plane.",
+      "fix": "Add painted conduit, cable runs, fan downrods, beams, subtle roughness/normal variation.",
+      "priority": "medium"
+    },
+    {
+      "where": "matched/three_quarter floor and columns",
+      "problem": "Tiled floor and column cladding repeat visibly.",
+      "fix": "Offset UVs/atlas variation, AO at seams, vary column tint.",
+      "priority": "medium"
+    },
+    {
+      "where": "emissive bars",
+      "problem": "No glow spill/bloom on adjacent ceiling and columns.",
+      "fix": "Add soft glow cards, colored fill lights, contact AO.",
+      "priority": "medium"
+    },
+    {
+      "where": "side upper blue cove and front blue bars",
+      "problem": "Dithering/speckle banding along blue cove gradient; clipped bright blob at mirror.",
+      "fix": "Fix gradient banding, smooth emissive AA, reposition fan vs mirror.",
+      "priority": "medium"
+    },
+    {
+      "where": "front/side ceiling fans",
+      "problem": "Fans small greyish with short mounts vs large white 3-blade units in ref.",
+      "fix": "Match white 3-blade fan on long downrod at reference scale.",
+      "priority": "low"
+    },
+    {
+      "where": "matched back wall",
+      "problem": "Blank white box vs reference signage/equipment.",
+      "fix": "Keep context minimal/neutral or separate.",
+      "priority": "low"
+    }
+  ],
+  "pass": false,
+  "pass_rule": "total >= 86 and hard_fails empty; requires second fresh judge confirmation",
+  "verdict": "NOT PASSED - below 86 / hard fail"
+}

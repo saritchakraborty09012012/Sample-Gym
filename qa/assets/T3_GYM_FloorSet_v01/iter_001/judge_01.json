@@ -1,0 +1,71 @@
+{
+  "asset": "T3_GYM_FloorSet_v01",
+  "iteration": "iter_001",
+  "judge_role": "asset-judge (blind fresh subagent)",
+  "judge_index": 1,
+  "judged_at": "2026-12-25",
+  "evidence": "qa/assets/T3_GYM_FloorSet_v01/iter_001/renders/ + pack.json",
+  "scores": {
+    "silhouette_and_proportions": 18,
+    "parts_and_detail_completeness": 14,
+    "materials_and_texture_realism": 11,
+    "lighting_response": 4,
+    "scale_and_fit_in_scene": 6,
+    "web_version_fidelity_and_cleanliness": 6
+  },
+  "total": 59,
+  "hard_fails": [],
+  "flaws": [
+    {
+      "where": "Wood studio floor",
+      "problem": "Pale peach flat uniform planks with weak grain, too wide (~25-30cm), hard seams like laminate.",
+      "fix": "Retune albedo to medium warm brown, narrow planks ~10-14cm, directional grain, per-plank tone, bevelled seams, grain-driven roughness.",
+      "priority": "high"
+    },
+    {
+      "where": "Wood floor black inset frames",
+      "problem": "Thin black rectangular outlines read as stray geometry.",
+      "fix": "Model a proper flush lifting platform/inset with trim or remove.",
+      "priority": "medium"
+    },
+    {
+      "where": "Rubber cardio strip",
+      "problem": "Flat charcoal with evenly repeated white speckles, no wear/scuff variation.",
+      "fix": "Roughness/scuff masks, larger-scale tonal variation, varied tile seams.",
+      "priority": "high"
+    },
+    {
+      "where": "Lighting/reflections all renders",
+      "problem": "No ceiling/fixtures; flat ambient light, no sheen/reflection on wood or rubber, noisy mirrors, weak contact shadows.",
+      "fix": "Render in closed ceiling with LED chandelier/strip lights, clearcoat sheen, real environment reflections, stronger AO.",
+      "priority": "high"
+    },
+    {
+      "where": "Black columns with orange strips",
+      "problem": "Matte black slabs terminating into void; uniform emissive-looking orange edge.",
+      "fix": "Satin finish, panel joints, base/cap, ceiling connection, recessed trim.",
+      "priority": "medium"
+    },
+    {
+      "where": "Mirror wall",
+      "problem": "Mirror frames are black holes; reflection smeared/noisy in three-quarter.",
+      "fix": "Clean planar reflection or matched env map aligned with room.",
+      "priority": "medium"
+    },
+    {
+      "where": "matched.png framing",
+      "problem": "Top-down cutaway in black void with detached slab, unlike wide interior refs.",
+      "fix": "Match eye-level studio reference camera looking across floor toward mirror/pillar wall.",
+      "priority": "medium"
+    },
+    {
+      "where": "Wall-to-floor junctions",
+      "problem": "Flat black skirting no profile; plain grey transition strip.",
+      "fix": "Profiled skirting with bevel, metal transition strip with specular lip.",
+      "priority": "low"
+    }
+  ],
+  "pass": false,
+  "pass_rule": "total >= 86 and hard_fails empty; requires second fresh judge confirmation",
+  "verdict": "NOT PASSED - below 86"
+}

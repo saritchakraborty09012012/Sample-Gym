@@ -1,0 +1,1080 @@
+{
+  "T3_GYM_Treadmill_v01": {
+    "asset_id": "T3_GYM_Treadmill_v01",
+    "approximate": true,
+    "blender_version": "5.3.0",
+    "generated_at": "2026-12-25T04:21:14Z",
+    "glb": "blender/exports/T3_GYM_Treadmill_v01.glb",
+    "public_glb": "public/models/T3_GYM_Treadmill_v01.glb",
+    "glb_bytes": 565632,
+    "blend": "blender/projects/T3_GYM_Treadmill_v01.blend",
+    "stats": {
+      "objects": 1,
+      "vertices": 3776,
+      "triangles": 7288,
+      "polygons": 3452,
+      "materials": [
+        "T3_Brushed_Steel",
+        "T3_Charcoal_Metal",
+        "T3_Cyan_LED",
+        "T3_Dark_Steel",
+        "T3_Gunmetal",
+        "T3_Ink_Black",
+        "T3_Orange_Emissive",
+        "T3_Orange_Trim",
+        "T3_Rubber_Black",
+        "T3_Screen_Glass",
+        "T3_Spin_Red",
+        "T3_Volt",
+        "T3_Volt_Emissive"
+      ]
+    },
+    "renders": [
+      {
+        "view": "matched",
+        "path": "blender/renders/T3_GYM_Treadmill_v01/matched.png",
+        "seconds": 10.89
+      },
+      {
+        "view": "front",
+        "path": "blender/renders/T3_GYM_Treadmill_v01/front.png",
+        "seconds": 2.98
+      },
+      {
+        "view": "side",
+        "path": "blender/renders/T3_GYM_Treadmill_v01/side.png",
+        "seconds": 2.09
+      },
+      {
+        "view": "three_quarter",
+        "path": "blender/renders/T3_GYM_Treadmill_v01/three_quarter.png",
+        "seconds": 2.56
+      }
+    ],
+    "total_seconds": 24.69
+  },
+  "T3_GYM_SpinBike_v01": {
+    "asset_id": "T3_GYM_SpinBike_v01",
+    "approximate": true,
+    "blender_version": "5.3.0",
+    "generated_at": "2026-12-25T04:21:41Z",
+    "glb": "blender/exports/T3_GYM_SpinBike_v01.glb",
+    "public_glb": "public/models/T3_GYM_SpinBike_v01.glb",
+    "glb_bytes": 709232,
+    "blend": "blender/projects/T3_GYM_SpinBike_v01.blend",
+    "stats": {
+      "objects": 1,
+      "vertices": 6276,
+      "triangles": 12220,
+      "polygons": 5612,
+      "materials": [
+        "T3_Brushed_Steel",
+        "T3_Dark_Steel",
+        "T3_Deep_Red",
+        "T3_Gunmetal",
+        "T3_Ink_Black",
+        "T3_Orange_Emissive",
+        "T3_Orange_Trim",
+        "T3_Pad_Black_Vinyl",
+        "T3_Rubber_Black",
+        "T3_Screen_Glass",
+        "T3_Spin_Red",
+        "T3_Volt",
+        "T3_Volt_Emissive",
+        "T3_Warm_Cream_Wall"
+      ]
+    },
+    "renders": [
+      {
+        "view": "matched",
+        "path": "blender/renders/T3_GYM_SpinBike_v01/matched.png",
+        "seconds": 3.74
+      },
+      {
+        "view": "front",
+        "path": "blender/renders/T3_GYM_SpinBike_v01/front.png",
+        "seconds": 2.93
+      },
+      {
+        "view": "side",
+        "path": "blender/renders/T3_GYM_SpinBike_v01/side.png",
+        "seconds": 2.31
+      },
+      {
+        "view": "three_quarter",
+        "path": "blender/renders/T3_GYM_SpinBike_v01/three_quarter.png",
+        "seconds": 2.98
+      }
+    ],
+    "total_seconds": 12.27
+  },
+  "T3_GYM_Rower_v01": {
+    "asset_id": "T3_GYM_Rower_v01",
+    "approximate": true,
+    "blender_version": "5.3.0",
+    "generated_at": "2026-12-25T04:21:53Z",
+    "glb": "blender/exports/T3_GYM_Rower_v01.glb",
+    "public_glb": "public/models/T3_GYM_Rower_v01.glb",
+    "glb_bytes": 654548,
+    "blend": "blender/projects/T3_GYM_Rower_v01.blend",
+    "stats": {
+      "objects": 1,
+      "vertices": 5406,
+      "triangles": 10532,
+      "polygons": 4904,
+      "materials": [
+        "T3_Brushed_Steel",
+        "T3_Charcoal_Metal",
+        "T3_Dark_Steel",
+        "T3_Gunmetal",
+        "T3_Ink_Black",
+        "T3_Offwhite_Paint",
+        "T3_Orange_Emissive",
+        "T3_Orange_Trim",
+        "T3_Pad_Black_Vinyl",
+        "T3_Rubber_Black",
+        "T3_Screen_Glass",
+        "T3_Volt",
+        "T3_Volt_Emissive",
+        "T3_White_Plastic"
+      ]
+    },
+    "renders": [
+      {
+        "view": "matched",
+        "path": "blender/renders/T3_GYM_Rower_v01/matched.png",
+        "seconds": 3.49
+      },
+      {
+        "view": "front",
+        "path": "blender/renders/T3_GYM_Rower_v01/front.png",
+        "seconds": 2.27
+      },
+      {
+        "view": "side",
+        "path": "blender/renders/T3_GYM_Rower_v01/side.png",
+        "seconds": 2.05
+      },
+      {
+        "view": "three_quarter",
+        "path": "blender/renders/T3_GYM_Rower_v01/three_quarter.png",
+        "seconds": 2.7
+      }
+    ],
+    "total_seconds": 10.86
+  },
+  "T3_GYM_BenchDumbbell_v01": {
+    "asset_id": "T3_GYM_BenchDumbbell_v01",
+    "approximate": true,
+    "blender_version": "5.3.0",
+    "generated_at": "2026-12-25T04:22:08Z",
+    "glb": "blender/exports/T3_GYM_BenchDumbbell_v01.glb",
+    "public_glb": "public/models/T3_GYM_BenchDumbbell_v01.glb",
+    "glb_bytes": 986004,
+    "blend": "blender/projects/T3_GYM_BenchDumbbell_v01.blend",
+    "stats": {
+      "objects": 1,
+      "vertices": 10264,
+      "triangles": 19952,
+      "polygons": 8860,
+      "materials": [
+        "T3_Brushed_Steel",
+        "T3_Charcoal_Metal",
+        "T3_Dark_Steel",
+        "T3_Gunmetal",
+        "T3_Ink_Black",
+        "T3_Orange_Trim",
+        "T3_Pad_Black_Vinyl",
+        "T3_Rubber_Black",
+        "T3_Volt"
+      ]
+    },
+    "renders": [
+      {
+        "view": "matched",
+        "path": "blender/renders/T3_GYM_BenchDumbbell_v01/matched.png",
+        "seconds": 3.62
+      },
+      {
+        "view": "front",
+        "path": "blender/renders/T3_GYM_BenchDumbbell_v01/front.png",
+        "seconds": 2.91
+      },
+      {
+        "view": "side",
+        "path": "blender/renders/T3_GYM_BenchDumbbell_v01/side.png",
+        "seconds": 2.09
+      },
+      {
+        "view": "three_quarter",
+        "path": "blender/renders/T3_GYM_BenchDumbbell_v01/three_quarter.png",
+        "seconds": 2.78
+      }
+    ],
+    "total_seconds": 11.63
+  },
+  "T3_GYM_SquatRack_v01": {
+    "asset_id": "T3_GYM_SquatRack_v01",
+    "approximate": true,
+    "blender_version": "5.3.0",
+    "generated_at": "2026-12-25T04:22:23Z",
+    "glb": "blender/exports/T3_GYM_SquatRack_v01.glb",
+    "public_glb": "public/models/T3_GYM_SquatRack_v01.glb",
+    "glb_bytes": 1229004,
+    "blend": "blender/projects/T3_GYM_SquatRack_v01.blend",
+    "stats": {
+      "objects": 1,
+      "vertices": 15344,
+      "triangles": 30192,
+      "polygons": 13800,
+      "materials": [
+        "T3_Brushed_Steel",
+        "T3_Charcoal_Metal",
+        "T3_Cyan_LED",
+        "T3_Dark_Steel",
+        "T3_Gunmetal",
+        "T3_Ink_Black",
+        "T3_Matte_Black",
+        "T3_Orange_Trim",
+        "T3_Pad_Black_Vinyl",
+        "T3_Rubber_Black",
+        "T3_Volt"
+      ]
+    },
+    "renders": [
+      {
+        "view": "matched",
+        "path": "blender/renders/T3_GYM_SquatRack_v01/matched.png",
+        "seconds": 3.01
+      },
+      {
+        "view": "front",
+        "path": "blender/renders/T3_GYM_SquatRack_v01/front.png",
+        "seconds": 2.73
+      },
+      {
+        "view": "side",
+        "path": "blender/renders/T3_GYM_SquatRack_v01/side.png",
+        "seconds": 2.65
+      },
+      {
+        "view": "three_quarter",
+        "path": "blender/renders/T3_GYM_SquatRack_v01/three_quarter.png",
+        "seconds": 2.97
+      }
+    ],
+    "total_seconds": 11.65
+  },
+  "T3_GYM_CableMachine_v01": {
+    "asset_id": "T3_GYM_CableMachine_v01",
+    "approximate": true,
+    "blender_version": "5.3.0",
+    "generated_at": "2026-12-25T04:22:38Z",
+    "glb": "blender/exports/T3_GYM_CableMachine_v01.glb",
+    "public_glb": "public/models/T3_GYM_CableMachine_v01.glb",
+    "glb_bytes": 746744,
+    "blend": "blender/projects/T3_GYM_CableMachine_v01.blend",
+    "stats": {
+      "objects": 1,
+      "vertices": 7552,
+      "triangles": 14548,
+      "polygons": 6606,
+      "materials": [
+        "T3_Brushed_Steel",
+        "T3_Charcoal_Metal",
+        "T3_Dark_Steel",
+        "T3_Gunmetal",
+        "T3_Ink_Black",
+        "T3_Matte_Black",
+        "T3_Orange_Trim",
+        "T3_Rubber_Black",
+        "T3_Volt"
+      ]
+    },
+    "renders": [
+      {
+        "view": "matched",
+        "path": "blender/renders/T3_GYM_CableMachine_v01/matched.png",
+        "seconds": 3.0
+      },
+      {
+        "view": "front",
+        "path": "blender/renders/T3_GYM_CableMachine_v01/front.png",
+        "seconds": 2.71
+      },
+      {
+        "view": "side",
+        "path": "blender/renders/T3_GYM_CableMachine_v01/side.png",
+        "seconds": 1.88
+      },
+      {
+        "view": "three_quarter",
+        "path": "blender/renders/T3_GYM_CableMachine_v01/three_quarter.png",
+        "seconds": 2.75
+      }
+    ],
+    "total_seconds": 10.67
+  },
+  "T3_GYM_YogaProps_v01": {
+    "asset_id": "T3_GYM_YogaProps_v01",
+    "approximate": true,
+    "blender_version": "5.3.0",
+    "generated_at": "2026-12-25T04:22:52Z",
+    "glb": "blender/exports/T3_GYM_YogaProps_v01.glb",
+    "public_glb": "public/models/T3_GYM_YogaProps_v01.glb",
+    "glb_bytes": 385268,
+    "blend": "blender/projects/T3_GYM_YogaProps_v01.blend",
+    "stats": {
+      "objects": 1,
+      "vertices": 6274,
+      "triangles": 12416,
+      "polygons": 5790,
+      "materials": [
+        "T3_Cork",
+        "T3_Dark_Steel",
+        "T3_Ink_Black",
+        "T3_Matte_Black",
+        "T3_Orange_Trim",
+        "T3_Volt",
+        "T3_Warm_Cream_Wall",
+        "T3_Yoga_Plum",
+        "T3_Yoga_Teal"
+      ]
+    },
+    "renders": [
+      {
+        "view": "matched",
+        "path": "blender/renders/T3_GYM_YogaProps_v01/matched.png",
+        "seconds": 3.75
+      },
+      {
+        "view": "front",
+        "path": "blender/renders/T3_GYM_YogaProps_v01/front.png",
+        "seconds": 2.88
+      },
+      {
+        "view": "side",
+        "path": "blender/renders/T3_GYM_YogaProps_v01/side.png",
+        "seconds": 2.86
+      },
+      {
+        "view": "three_quarter",
+        "path": "blender/renders/T3_GYM_YogaProps_v01/three_quarter.png",
+        "seconds": 3.16
+      }
+    ],
+    "total_seconds": 12.93
+  },
+  "T3_GYM_ArtworkPanel_v01": {
+    "asset_id": "T3_GYM_ArtworkPanel_v01",
+    "approximate": true,
+    "blender_version": "5.3.0",
+    "generated_at": "2026-12-26T06:11:58Z",
+    "glb": "blender/exports/T3_GYM_ArtworkPanel_v01.glb",
+    "public_glb": "public/models/T3_GYM_ArtworkPanel_v01.glb",
+    "glb_bytes": 490420,
+    "blend": "blender/projects/T3_GYM_ArtworkPanel_v01.blend",
+    "stats": {
+      "objects": 1,
+      "vertices": 632,
+      "triangles": 1180,
+      "polygons": 590,
+      "materials": [
+        "T3_Art_Frame_Black",
+        "T3_Art_Label",
+        "T3_Dark_Steel",
+        "T3_Ink_Black",
+        "T3_OwnerArt_oart_tiger",
+        "T3_OwnerArt_oart_warrior",
+        "T3_Volt",
+        "T3_Warm_LED"
+      ]
+    },
+    "renders": [
+      {
+        "view": "owner_wall",
+        "path": "blender/renders/T3_GYM_ArtworkPanel_v01/owner_wall.png",
+        "seconds": 3.01
+      },
+      {
+        "view": "owner_wall_angle",
+        "path": "blender/renders/T3_GYM_ArtworkPanel_v01/owner_wall_angle.png",
+        "seconds": 3.05
+      },
+      {
+        "view": "owner_warrior",
+        "path": "blender/renders/T3_GYM_ArtworkPanel_v01/owner_warrior.png",
+        "seconds": 3.78
+      },
+      {
+        "view": "owner_tiger",
+        "path": "blender/renders/T3_GYM_ArtworkPanel_v01/owner_tiger.png",
+        "seconds": 2.49
+      }
+    ],
+    "total_seconds": 13.0,
+    "owner_wall_art": {
+      "prints": [
+        "refs/owner_art/owner_art_warrior_896x1200.jpg",
+        "refs/owner_art/owner_art_tiger_896x1200.jpg"
+      ],
+      "placement": "back wall, left of TRAIN/TRANSFORM/THRIVE slogan, above grey wainscot",
+      "supplied_by": "gym owner (owner-supplied wall art)"
+    },
+    "entry_wall_artwork": "none - the invented sentinel panel was removed; the copyrighted anime mural in the walkthrough is not reproduced (D-029)"
+  },
+  "T3_GYM_Shell_v01": {
+    "asset_id": "T3_GYM_Shell_v01",
+    "approximate": true,
+    "blender_version": "5.3.0",
+    "generated_at": "2026-12-25T04:25:12Z",
+    "glb": "blender/exports/T3_GYM_Shell_v01.glb",
+    "public_glb": "public/models/T3_GYM_Shell_v01.glb",
+    "glb_bytes": 1811708,
+    "blend": "blender/projects/T3_GYM_Shell_v01.blend",
+    "stats": {
+      "objects": 1,
+      "vertices": 6056,
+      "triangles": 11360,
+      "polygons": 5612,
+      "materials": [
+        "T3_AC_White",
+        "T3_Backwall_Cream",
+        "T3_Brushed_Steel",
+        "T3_Charcoal_Metal",
+        "T3_Charcoal_Panel",
+        "T3_Dark_Steel",
+        "T3_Handle_Yellow",
+        "T3_Ink_Black",
+        "T3_Matte_Black",
+        "T3_Mirror",
+        "T3_Orange_Trim",
+        "T3_Rubber_Black",
+        "T3_Skirting_Black",
+        "T3_Slatted_Oak",
+        "T3_Volt_Emissive",
+        "T3_Wall_Grey_Paint",
+        "T3_Wall_Soft_White"
+      ]
+    },
+    "renders": [
+      {
+        "view": "matched",
+        "path": "blender/renders/T3_GYM_Shell_v01/matched.png",
+        "seconds": 4.3
+      },
+      {
+        "view": "front",
+        "path": "blender/renders/T3_GYM_Shell_v01/front.png",
+        "seconds": 2.72
+      },
+      {
+        "view": "side",
+        "path": "blender/renders/T3_GYM_Shell_v01/side.png",
+        "seconds": 2.51
+      },
+      {
+        "view": "three_quarter",
+        "path": "blender/renders/T3_GYM_Shell_v01/three_quarter.png",
+        "seconds": 2.4
+      }
+    ],
+    "total_seconds": 23.11,
+    "in_context_render": true
+  },
+  "T3_GYM_FloorSet_v01": {
+    "asset_id": "T3_GYM_FloorSet_v01",
+    "approximate": true,
+    "blender_version": "5.3.0",
+    "generated_at": "2026-12-25T04:31:57Z",
+    "glb": "blender/exports/T3_GYM_FloorSet_v01.glb",
+    "public_glb": "public/models/T3_GYM_FloorSet_v01.glb",
+    "glb_bytes": 1353508,
+    "blend": "blender/projects/T3_GYM_FloorSet_v01.blend",
+    "stats": {
+      "objects": 1,
+      "vertices": 280,
+      "triangles": 492,
+      "polygons": 246,
+      "materials": [
+        "T3_Charcoal_Metal",
+        "T3_Dark_Steel",
+        "T3_Ink_Black",
+        "T3_Matte_Black",
+        "T3_Rubber_Floor",
+        "T3_Transition_Aluminium",
+        "T3_Wood_Laminate"
+      ]
+    },
+    "renders": [
+      {
+        "view": "matched",
+        "path": "blender/renders/T3_GYM_FloorSet_v01/matched.png",
+        "seconds": 3.21
+      },
+      {
+        "view": "front",
+        "path": "blender/renders/T3_GYM_FloorSet_v01/front.png",
+        "seconds": 3.52
+      },
+      {
+        "view": "side",
+        "path": "blender/renders/T3_GYM_FloorSet_v01/side.png",
+        "seconds": 2.95
+      },
+      {
+        "view": "three_quarter",
+        "path": "blender/renders/T3_GYM_FloorSet_v01/three_quarter.png",
+        "seconds": 2.45
+      }
+    ],
+    "total_seconds": 16.59,
+    "in_context_render": true
+  },
+  "T3_GYM_CeilingLights_v01": {
+    "asset_id": "T3_GYM_CeilingLights_v01",
+    "approximate": true,
+    "blender_version": "5.3.0",
+    "generated_at": "2026-12-25T04:26:26Z",
+    "glb": "blender/exports/T3_GYM_CeilingLights_v01.glb",
+    "public_glb": "public/models/T3_GYM_CeilingLights_v01.glb",
+    "glb_bytes": 255032,
+    "blend": "blender/projects/T3_GYM_CeilingLights_v01.blend",
+    "stats": {
+      "objects": 1,
+      "vertices": 3196,
+      "triangles": 5980,
+      "polygons": 2698,
+      "materials": [
+        "T3_Charcoal_Metal",
+        "T3_Cool_LED",
+        "T3_Ink_Black",
+        "T3_Offwhite_Paint",
+        "T3_Warm_LED"
+      ]
+    },
+    "renders": [
+      {
+        "view": "matched",
+        "path": "blender/renders/T3_GYM_CeilingLights_v01/matched.png",
+        "seconds": 4.27
+      },
+      {
+        "view": "front",
+        "path": "blender/renders/T3_GYM_CeilingLights_v01/front.png",
+        "seconds": 3.51
+      },
+      {
+        "view": "side",
+        "path": "blender/renders/T3_GYM_CeilingLights_v01/side.png",
+        "seconds": 2.51
+      },
+      {
+        "view": "three_quarter",
+        "path": "blender/renders/T3_GYM_CeilingLights_v01/three_quarter.png",
+        "seconds": 3.26
+      }
+    ],
+    "total_seconds": 30.23,
+    "in_context_render": true
+  },
+  "T3_GYM_FansChandelier_v01": {
+    "asset_id": "T3_GYM_FansChandelier_v01",
+    "approximate": true,
+    "blender_version": "5.3.0",
+    "generated_at": "2026-12-25T04:26:55Z",
+    "glb": "blender/exports/T3_GYM_FansChandelier_v01.glb",
+    "public_glb": "public/models/T3_GYM_FansChandelier_v01.glb",
+    "glb_bytes": 1071672,
+    "blend": "blender/projects/T3_GYM_FansChandelier_v01.blend",
+    "stats": {
+      "objects": 1,
+      "vertices": 10482,
+      "triangles": 20308,
+      "polygons": 8884,
+      "materials": [
+        "T3_Brushed_Steel",
+        "T3_Cool_LED",
+        "T3_Cyan_LED",
+        "T3_Dark_Steel",
+        "T3_Ink_Black",
+        "T3_Offwhite_Paint",
+        "T3_Warm_LED",
+        "T3_White_Plastic"
+      ]
+    },
+    "renders": [
+      {
+        "view": "matched",
+        "path": "blender/renders/T3_GYM_FansChandelier_v01/matched.png",
+        "seconds": 4.59
+      },
+      {
+        "view": "front",
+        "path": "blender/renders/T3_GYM_FansChandelier_v01/front.png",
+        "seconds": 3.37
+      },
+      {
+        "view": "side",
+        "path": "blender/renders/T3_GYM_FansChandelier_v01/side.png",
+        "seconds": 2.66
+      },
+      {
+        "view": "three_quarter",
+        "path": "blender/renders/T3_GYM_FansChandelier_v01/three_quarter.png",
+        "seconds": 5.23
+      }
+    ],
+    "total_seconds": 26.12,
+    "in_context_render": true
+  },
+  "T3_GYM_TurfLane_v01": {
+    "asset_id": "T3_GYM_TurfLane_v01",
+    "approximate": true,
+    "blender_version": "5.3.0",
+    "generated_at": "2026-12-25T04:27:44Z",
+    "glb": "blender/exports/T3_GYM_TurfLane_v01.glb",
+    "public_glb": "public/models/T3_GYM_TurfLane_v01.glb",
+    "glb_bytes": 508064,
+    "blend": "blender/projects/T3_GYM_TurfLane_v01.blend",
+    "stats": {
+      "objects": 1,
+      "vertices": 600,
+      "triangles": 1116,
+      "polygons": 462,
+      "materials": [
+        "T3_Cone_Volt",
+        "T3_Ink_Black",
+        "T3_Turf",
+        "T3_Turf_Line_White",
+        "T3_Turf_Seam",
+        "T3_Turf_Stripe"
+      ]
+    },
+    "renders": [
+      {
+        "view": "matched",
+        "path": "blender/renders/T3_GYM_TurfLane_v01/matched.png",
+        "seconds": 4.07
+      },
+      {
+        "view": "front",
+        "path": "blender/renders/T3_GYM_TurfLane_v01/front.png",
+        "seconds": 3.59
+      },
+      {
+        "view": "side",
+        "path": "blender/renders/T3_GYM_TurfLane_v01/side.png",
+        "seconds": 3.21
+      },
+      {
+        "view": "three_quarter",
+        "path": "blender/renders/T3_GYM_TurfLane_v01/three_quarter.png",
+        "seconds": 3.85
+      }
+    ],
+    "total_seconds": 48.05,
+    "in_context_render": true
+  },
+  "T3_GYM_WallSignage_v01": {
+    "asset_id": "T3_GYM_WallSignage_v01",
+    "approximate": true,
+    "blender_version": "5.3.0",
+    "generated_at": "2026-12-25T04:31:40Z",
+    "glb": "blender/exports/T3_GYM_WallSignage_v01.glb",
+    "public_glb": "public/models/T3_GYM_WallSignage_v01.glb",
+    "glb_bytes": 393792,
+    "blend": "blender/projects/T3_GYM_WallSignage_v01.blend",
+    "stats": {
+      "objects": 1,
+      "vertices": 8506,
+      "triangles": 13584,
+      "polygons": 7585,
+      "materials": [
+        "T3_Charcoal_Metal",
+        "T3_Ink_Black",
+        "T3_Orange_Trim",
+        "T3_Volt",
+        "T3_Volt_Emissive",
+        "T3_White_Plastic"
+      ]
+    },
+    "renders": [
+      {
+        "view": "matched",
+        "path": "blender/renders/T3_GYM_WallSignage_v01/matched.png",
+        "seconds": 3.64
+      },
+      {
+        "view": "front",
+        "path": "blender/renders/T3_GYM_WallSignage_v01/front.png",
+        "seconds": 3.51
+      },
+      {
+        "view": "side",
+        "path": "blender/renders/T3_GYM_WallSignage_v01/side.png",
+        "seconds": 3.1
+      },
+      {
+        "view": "three_quarter",
+        "path": "blender/renders/T3_GYM_WallSignage_v01/three_quarter.png",
+        "seconds": 2.88
+      }
+    ],
+    "total_seconds": 36.26,
+    "in_context_render": true
+  },
+  "T3_ENTRY_StairDoors_v01": {
+    "asset_id": "T3_ENTRY_StairDoors_v01",
+    "approximate": true,
+    "blender_version": "5.3.0",
+    "generated_at": "2026-12-25T05:07:12Z",
+    "glb": "blender/exports/T3_ENTRY_StairDoors_v01.glb",
+    "public_glb": "public/models/T3_ENTRY_StairDoors_v01.glb",
+    "glb_bytes": 2001060,
+    "blend": "blender/projects/T3_ENTRY_StairDoors_v01.blend",
+    "stats": {
+      "objects": 1,
+      "vertices": 8968,
+      "triangles": 15660,
+      "polygons": 7483,
+      "materials": [
+        "T3_Brushed_Steel",
+        "T3_Charcoal_Metal",
+        "T3_Dark_Steel",
+        "T3_Glass_Clear",
+        "T3_Glass_Dark",
+        "T3_Ink_Black",
+        "T3_Sign_Backlit",
+        "T3_Stair_Granite",
+        "T3_Stair_OakSlat",
+        "T3_Stair_Plaster",
+        "T3_Stair_Terrazzo",
+        "T3_Stair_Wainscot",
+        "T3_Volt",
+        "T3_Volt_Emissive",
+        "T3_Warm_LED",
+        "T3_White_Plastic"
+      ]
+    },
+    "renders": [
+      {
+        "view": "matched",
+        "path": "blender/renders/T3_ENTRY_StairDoors_v01/matched.png",
+        "seconds": 10.85
+      },
+      {
+        "view": "front",
+        "path": "blender/renders/T3_ENTRY_StairDoors_v01/front.png",
+        "seconds": 12.64
+      },
+      {
+        "view": "side",
+        "path": "blender/renders/T3_ENTRY_StairDoors_v01/side.png",
+        "seconds": 7.62
+      },
+      {
+        "view": "three_quarter",
+        "path": "blender/renders/T3_ENTRY_StairDoors_v01/three_quarter.png",
+        "seconds": 9.14
+      }
+    ],
+    "total_seconds": 44.13,
+    "no_reference_photo": true,
+    "based_on": "verified 2nd-floor address + Club T3 logo/entry reference"
+  },
+  "T3_CITY_ShreeMansion_v01": {
+    "asset_id": "T3_CITY_ShreeMansion_v01",
+    "approximate": true,
+    "blender_version": "5.3.0",
+    "generated_at": "2026-12-26T02:13:34Z",
+    "glb": "blender/exports/T3_CITY_ShreeMansion_v01.glb",
+    "public_glb": "public/models/T3_CITY_ShreeMansion_v01.glb",
+    "glb_bytes": 8014592,
+    "blend": "blender/projects/T3_CITY_ShreeMansion_v01.blend",
+    "stats": {
+      "objects": 1,
+      "vertices": 67806,
+      "triangles": 123866,
+      "polygons": 65144,
+      "materials": [
+        "MN_ACBody",
+        "MN_AluDark",
+        "MN_AluFrame",
+        "MN_BayGlare",
+        "MN_Bay_A",
+        "MN_Bay_B",
+        "MN_Bay_C",
+        "MN_Bay_D",
+        "MN_BlackMatte",
+        "MN_BlockNight",
+        "MN_BracketLamp",
+        "MN_Bulb",
+        "MN_BustWhite",
+        "MN_Cable",
+        "MN_CharcoalBand",
+        "MN_CounterWhite",
+        "MN_Curtain",
+        "MN_FanWhite",
+        "MN_FarBuilding",
+        "MN_FarWindowCool",
+        "MN_FarWindowWarm",
+        "MN_Fascia",
+        "MN_GlassDark",
+        "MN_GlassGym",
+        "MN_GlassShop",
+        "MN_Granite",
+        "MN_GymInteriorCeiling",
+        "MN_GymInteriorDark",
+        "MN_GymInteriorFloor",
+        "MN_GymInteriorWall",
+        "MN_GymPier",
+        "MN_GymSign",
+        "MN_IpecBacking",
+        "MN_IpecBoard",
+        "MN_KerbConcrete",
+        "MN_LED_Cool",
+        "MN_LED_Warm",
+        "MN_LeftPoster",
+        "MN_LobbyArt",
+        "MN_NavyClad",
+        "MN_NavyDark",
+        "MN_NeonBlue",
+        "MN_NeonBlue2",
+        "MN_NightSky",
+        "MN_Pavement",
+        "MN_PillarPoster",
+        "MN_PotTerracotta",
+        "MN_RackTone0",
+        "MN_RackTone1",
+        "MN_RackTone2",
+        "MN_RoadAsphalt",
+        "MN_RoadPaint",
+        "MN_ScafTarp",
+        "MN_ScafTarp2",
+        "MN_ScreenBlue",
+        "MN_ScreenWhite",
+        "MN_ShopSign1",
+        "MN_ShopSign2",
+        "MN_ShopSign3",
+        "MN_ShopSign4",
+        "MN_ShopSign5",
+        "MN_ShopSign6",
+        "MN_ShopSignFrame",
+        "MN_ShutterNavy",
+        "MN_Soffit",
+        "MN_Soil",
+        "MN_SolarPanel",
+        "MN_TankBlack",
+        "MN_TrimWarm",
+        "MN_UpperLit",
+        "MN_UpperLitDim",
+        "MN_VitrineLight",
+        "MN_WallCream",
+        "MN_WallGrime",
+        "MN_WallNight",
+        "MN_WallSlate",
+        "MN_WarmShopWindow",
+        "MN_WarmShopWindowDim",
+        "MN_WhiteFrame",
+        "SM_AlloyRim",
+        "SM_Body_Black",
+        "SM_Body_Cream",
+        "SM_Body_Graphite",
+        "SM_Body_Maroon",
+        "SM_Body_Navy",
+        "SM_Body_White",
+        "SM_CarBumper",
+        "SM_CarPaint",
+        "SM_CarTrim",
+        "SM_Chrome",
+        "SM_DarkSteel",
+        "SM_Foliage",
+        "SM_Foliage2",
+        "SM_Headlamp",
+        "SM_LampHeadEmit_#ffe6bd",
+        "SM_LeafCard",
+        "SM_Litter_Paper",
+        "SM_Litter_Poly",
+        "SM_Litter_White",
+        "SM_NumberPlate",
+        "SM_PlateHolder",
+        "SM_PoleBox",
+        "SM_PoleConcrete",
+        "SM_Rubber",
+        "SM_ScaffoldPlank",
+        "SM_SeatVinyl",
+        "SM_TailClear",
+        "SM_TailLamp",
+        "SM_TailLamp_Dim",
+        "SM_TintedGlass",
+        "SM_TreeBark"
+      ]
+    },
+    "renders": [
+      {
+        "view": "hero",
+        "path": "blender/renders/T3_CITY_ShreeMansion_v01/hero.png",
+        "seconds": 33.29
+      },
+      {
+        "view": "matched",
+        "path": "blender/renders/T3_CITY_ShreeMansion_v01/matched.png",
+        "seconds": 21.99
+      },
+      {
+        "view": "front",
+        "path": "blender/renders/T3_CITY_ShreeMansion_v01/front.png",
+        "seconds": 25.71
+      },
+      {
+        "view": "street",
+        "path": "blender/renders/T3_CITY_ShreeMansion_v01/street.png",
+        "seconds": 31.24
+      },
+      {
+        "view": "side",
+        "path": "blender/renders/T3_CITY_ShreeMansion_v01/side.png",
+        "seconds": 26.43
+      },
+      {
+        "view": "three_quarter",
+        "path": "blender/renders/T3_CITY_ShreeMansion_v01/three_quarter.png",
+        "seconds": 24.84
+      }
+    ],
+    "total_seconds": 479.28,
+    "night_scene": true,
+    "reference_photo": "refs/building/real/clubt3_ext_02.png (internal QA reference only; not shipped, not pixel-copied)",
+    "missing_reference": "measured fa\u00e7ade drawings / floor plan / staircase geometry",
+    "confirmed_context": "Shree Mansion A/17 City Centre Sec 4 Bokaro; ground Kisna jewellery showroom; upper floors IPEC pre-engineering coaching; 2nd floor Club T3 GYM. Tenant names are typographic recreations requested by owner; car plate is a placeholder (JH 09 CT 0001).",
+    "credits": "Poly Haven CC0 textures (asphalt_04, concrete_pavers_02, painted_metal_shutter, plaster_grey_04) + OFL fonts Playfair Display / Great Vibes / Manrope / Saira Condensed; all signage artwork generated in-house by blender/scripts/make_mansion_textures.py"
+  },
+  "T3_CITY_SkyAtmosphere_v01": {
+    "asset_id": "T3_CITY_SkyAtmosphere_v01",
+    "approximate": true,
+    "blender_version": "5.3.0",
+    "generated_at": "2026-12-25T09:03:56Z",
+    "glb": "blender/exports/T3_CITY_SkyAtmosphere_v01.glb",
+    "public_glb": "public/models/T3_CITY_SkyAtmosphere_v01.glb",
+    "glb_bytes": 4827488,
+    "blend": "blender/projects/T3_CITY_SkyAtmosphere_v01.blend",
+    "stats": {
+      "objects": 1,
+      "vertices": 2292,
+      "triangles": 4516,
+      "polygons": 2346,
+      "materials": [
+        "T3_Cloud_0_cloud_bank_b_mat",
+        "T3_Cloud_1_cloud_wisp_mat",
+        "T3_Cloud_2_cloud_wisp_flip_mat",
+        "T3_Cloud_3_cloud_bank_a_mat",
+        "T3_Cloud_4_cloud_bank_a_flip_mat",
+        "T3_Cloud_5_cloud_bank_b_flip_mat",
+        "T3_Cloud_6_cloud_bank_b_mat",
+        "T3_Cloud_7_cloud_bank_a_flip_mat",
+        "T3_Cloud_8_cloud_bank_a_mat",
+        "T3_Sky_Gradient",
+        "T3_Sun_Disc",
+        "T3_Sun_Halo"
+      ]
+    },
+    "renders": [
+      {
+        "view": "matched",
+        "path": "blender/renders/T3_CITY_SkyAtmosphere_v01/matched.png",
+        "seconds": 3.33
+      },
+      {
+        "view": "front",
+        "path": "blender/renders/T3_CITY_SkyAtmosphere_v01/front.png",
+        "seconds": 3.55
+      },
+      {
+        "view": "side",
+        "path": "blender/renders/T3_CITY_SkyAtmosphere_v01/side.png",
+        "seconds": 2.93
+      },
+      {
+        "view": "three_quarter",
+        "path": "blender/renders/T3_CITY_SkyAtmosphere_v01/three_quarter.png",
+        "seconds": 2.57
+      }
+    ],
+    "total_seconds": 12.83,
+    "technique": "procedural golden-hour gradient dome + layered feathered cloud cards (no volumetric VDB)",
+    "original_textures": [
+      "sky_golden_hour.png",
+      "cloud_bank_a.png",
+      "cloud_bank_b.png",
+      "cloud_wisp.png"
+    ]
+  },
+  "T3_CITY_BokaroDistrict_v01": {
+    "asset_id": "T3_CITY_BokaroDistrict_v01",
+    "approximate": true,
+    "blender_version": "5.3.0",
+    "generated_at": "2026-12-25T09:02:22Z",
+    "glb": "blender/exports/T3_CITY_BokaroDistrict_v01.glb",
+    "public_glb": "public/models/T3_CITY_BokaroDistrict_v01.glb",
+    "glb_bytes": 9191892,
+    "blend": "blender/projects/T3_CITY_BokaroDistrict_v01.blend",
+    "stats": {
+      "objects": 1,
+      "vertices": 104552,
+      "triangles": 162644,
+      "polygons": 82058,
+      "materials": [
+        "T3_City_Asphalt",
+        "T3_City_Awning_Blue",
+        "T3_City_Awning_Green",
+        "T3_City_Awning_Orange",
+        "T3_City_Awning_Red",
+        "T3_City_Ground",
+        "T3_City_LampGlow",
+        "T3_City_Park",
+        "T3_City_Pole",
+        "T3_City_RoadMark",
+        "T3_City_Roof",
+        "T3_City_Shoulder",
+        "T3_City_TreeCrown",
+        "T3_City_TreeTrunk",
+        "T3_City_UrbanBase",
+        "T3_City_Wall_A",
+        "T3_City_Wall_B",
+        "T3_City_Wall_C",
+        "T3_City_Wall_D",
+        "T3_City_Wall_E",
+        "T3_City_WaterTank",
+        "T3_City_Window",
+        "T3_City_WindowLit"
+      ]
+    },
+    "renders": [
+      {
+        "view": "matched",
+        "path": "blender/renders/T3_CITY_BokaroDistrict_v01/matched.png",
+        "seconds": 1.97
+      },
+      {
+        "view": "front",
+        "path": "blender/renders/T3_CITY_BokaroDistrict_v01/front.png",
+        "seconds": 2.01
+      },
+      {
+        "view": "side",
+        "path": "blender/renders/T3_CITY_BokaroDistrict_v01/side.png",
+        "seconds": 2.48
+      },
+      {
+        "view": "three_quarter",
+        "path": "blender/renders/T3_CITY_BokaroDistrict_v01/three_quarter.png",
+        "seconds": 2.26
+      }
+    ],
+    "total_seconds": 17.83,
+    "osm_attribution": "\u00a9 OpenStreetMap contributors (ODbL 1.0); road/park outlines from Overpass 600 m query; buildings are procedural approximations",
+    "approximate_city_fill": true,
+    "radius_m": 600
+  }
+}

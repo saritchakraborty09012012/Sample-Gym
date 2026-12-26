@@ -1,0 +1,65 @@
+{
+  "asset": "T3_GYM_Rower_v01",
+  "iteration": "iter_001",
+  "judge_role": "asset-judge (blind fresh subagent)",
+  "judge_index": 1,
+  "judged_at": "2026-12-25",
+  "evidence": "qa/assets/T3_GYM_Rower_v01/iter_001/renders/ + pack.json",
+  "scores": {
+    "silhouette_and_proportions": 16,
+    "parts_and_detail_completeness": 12,
+    "materials_and_texture_realism": 12,
+    "lighting_response": 7,
+    "scale_and_fit_in_scene": 7,
+    "web_version_fidelity_and_cleanliness": 6
+  },
+  "total": 60,
+  "hard_fails": [],
+  "flaws": [
+    {
+      "where": "Orange knob on stalk above flywheel",
+      "problem": "Reads as joystick/gear-shift knob; toy-like top silhouette.",
+      "fix": "Replace with low-profile black damper lever on housing side with tick marks, or remove.",
+      "priority": "high"
+    },
+    {
+      "where": "Flywheel housing and monitor",
+      "problem": "Cream flywheel drum oversized/thick; monitor tiny with abstract colour bars.",
+      "fix": "Realistic air-rower cage proportions, monitor ~1/3 cage diameter with LCD readout and buttons.",
+      "priority": "high"
+    },
+    {
+      "where": "All main surfaces",
+      "problem": "Flat uniform base colours, no roughness variation/micro-texture; speckle noise.",
+      "fix": "PBR roughness/normal variation, rubber grain, metallic hardware, panel seams, generic decals, higher samples.",
+      "priority": "high"
+    },
+    {
+      "where": "Footrests, straps, handle and cord",
+      "problem": "Lime pieces read as fins; chain thin cord too high; handle floats without hook.",
+      "fix": "Angled footplates with straps/buckles/heel cups; linked chain at correct hub height with handle rest.",
+      "priority": "medium"
+    },
+    {
+      "where": "Seat and rail carriage",
+      "problem": "Plain split slab with barely visible rollers; lime rear cap placeholder block.",
+      "fix": "Sculpt cushion, visible roller carriage with bolts/side handles, detailed end cap/wheels.",
+      "priority": "medium"
+    },
+    {
+      "where": "Studio floor contact shadows",
+      "problem": "Render grain/speckle around contact shadows, blown halo behind seat in matched.",
+      "fix": "More samples/denoise, tame spotlight/exposure.",
+      "priority": "medium"
+    },
+    {
+      "where": "Rear face of cream housing upper-left",
+      "problem": "Dark diagonal slot/fin reads as mesh artifact.",
+      "fix": "Rebuild as deliberate vent/panel seam or remove.",
+      "priority": "medium"
+    }
+  ],
+  "pass": false,
+  "pass_rule": "total >= 86 and hard_fails empty; requires second fresh judge confirmation",
+  "verdict": "NOT PASSED - below 86"
+}

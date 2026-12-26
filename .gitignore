@@ -1,0 +1,32 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# next.js
+/.next/
+/out/
+next-env.d.ts
+
+# production
+/build
+
+# local env & secrets (NEVER commit)
+.env
+.env.local
+.env*.local
+
+# caches / logs
+.npm-cache/
+*.tsbuildinfo
+/.cache
+/qa/tmp
+
+# test output
+/playwright-report/
+/test-results/
+/coverage
+
+# editor / OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,64 @@
+{
+  "asset": "T3_GYM_SquatRack_v01",
+  "scores": {
+    "silhouette_and_proportions": 19,
+    "parts_and_detail_completeness": 13,
+    "materials_and_texture_realism": 10,
+    "lighting_response": 6,
+    "scale_and_fit_in_scene": 8,
+    "web_version_fidelity_and_cleanliness": 7
+  },
+  "total": 63,
+  "hard_fails": [],
+  "flaws": [
+    {
+      "where": "Weight plates (barbell and storage horns)",
+      "problem": "White/cyan and lime ring bands read as glowing neon/LED trim, not rubber bumper plates; plates are unmarked and too clean, so they look like arcade props.",
+      "fix": "Use matte black rubber with molded rim and recessed hub, a subtle non-emissive colored stripe or raised '20 KG' lettering, slight scuffs/chalk dust; delete emission.",
+      "priority": "high"
+    },
+    {
+      "where": "Overall materials (frame, bench, caps)",
+      "problem": "Uniform smooth black powdercoat, flat matte orange caps and plastic-looking bench pad; no micro-roughness variation, wear, grain or hardware contrast, so it reads as a clean CG blockout.",
+      "fix": "Add roughness/normal breakup, subtle edge wear and scuffs on steel, vinyl grain/stitching on pad, dark rubber feet, brushed/chrome hardware and less saturated rubber end caps.",
+      "priority": "high"
+    },
+    {
+      "where": "Rack uprights",
+      "problem": "Front faces have sparse raised dome rivets/bolts instead of proper adjustment holes; J-cup engagement looks minimal and toy-like.",
+      "fix": "Cut or normal-map regular recessed adjustment holes on the correct faces, add numbered height markings and chunkier realistic J-cups wrapping the uprights.",
+      "priority": "high"
+    },
+    {
+      "where": "Top pull-up / multi-grip bar",
+      "problem": "Handles read as crooked bent tubes in the side view, the top silhouette is cluttered, and the chrome shows a speckled/noisy highlight.",
+      "fix": "Rebuild as a symmetric multi-grip pull-up bar with clean knurled grips and clean normals/shading; simplify the top frame layering.",
+      "priority": "medium"
+    },
+    {
+      "where": "Upright tops, spotter arms and horn ends",
+      "problem": "Bulky saturated-orange caps look like toy building blocks and dominate the palette.",
+      "fix": "Slim them down, desaturate slightly and give them rubber/steel end-cap geometry with micro texture and wear.",
+      "priority": "medium"
+    },
+    {
+      "where": "Barbell and bench hardware",
+      "problem": "Bar shaft is perfectly smooth (no knurl, no center knurl, no sleeve grooves) and there are no spring collars/clips on the loaded sleeves; bench has a faceted shading crease across the pad and an unexplained lime dash logo.",
+      "fix": "Add knurl texture/normal, sleeve grooves, spring collars on the bar, smooth pad bevel normals with a proper seam and a readable debossed logo.",
+      "priority": "medium"
+    },
+    {
+      "where": "Studio lighting and floor",
+      "problem": "Dark frame merges into the black background in places, contact shadows are thin/washy, and the glossy floor has blotchy grain and a stray cyan bounce under the lower plate.",
+      "fix": "Add a subtle rim/fill light to separate rear posts, strengthen contact shadow/AO under feet and plates, clean floor roughness noise and neutralise stray cyan bounce.",
+      "priority": "medium"
+    },
+    {
+      "where": "Scene/reference fidelity",
+      "problem": "The supplied reference frames show a wood-floored studio with mirror/neon lighting and a black rig with red/dark plates; they contain no clean studio squat rack, so the neon-ring plates and black studio look are unverified inventions.",
+      "fix": "Anchor the palette to the real gym rig (black steel, orange accents, red/black plates) rather than cyan glow; if a studio hero is intended, document it as an artistic choice outside reference scope.",
+      "priority": "medium"
+    }
+  ],
+  "judge_role": "judge_01 (single independent blind review; failing first judge is sufficient to mark NOT_PASSED for legacy assets)"
+}

@@ -1,0 +1,12 @@
+
+> club-t3-gym-website@1.0.0 start
+> next start
+
+Γû▓ Next.js 16.5.3
+- Local:         http://localhost:3000
+- Network:       http://10.19.108.226:3000
+Γ£ô Ready in 360ms
+Γ£ô Running next.config.ts took 49ms
+(node:16500) TimeoutNegativeWarning: -1571922.9991469714 is a negative number.
+Timeout duration was set to 1.
+(Use `node --trace-warnings ...` to show where the warning was created)

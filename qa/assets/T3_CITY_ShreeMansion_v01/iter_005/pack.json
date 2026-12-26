@@ -1,0 +1,72 @@
+{
+  "asset": "T3_CITY_ShreeMansion_v01",
+  "iteration": "iter_005",
+  "created_at": "2026-12-25T18:10:20Z",
+  "renders": [
+    {
+      "file": "qa/assets/T3_CITY_ShreeMansion_v01/iter_005/renders/front.png",
+      "view": "front",
+      "bytes": 657209,
+      "sha256_16": "9bde53a42514d88f"
+    },
+    {
+      "file": "qa/assets/T3_CITY_ShreeMansion_v01/iter_005/renders/hero.png",
+      "view": "hero",
+      "bytes": 926526,
+      "sha256_16": "64bf71717c6e0599"
+    },
+    {
+      "file": "qa/assets/T3_CITY_ShreeMansion_v01/iter_005/renders/matched.png",
+      "view": "matched",
+      "bytes": 958153,
+      "sha256_16": "e5a870cb036384c6"
+    },
+    {
+      "file": "qa/assets/T3_CITY_ShreeMansion_v01/iter_005/renders/side.png",
+      "view": "side",
+      "bytes": 743081,
+      "sha256_16": "546a237153db9d62"
+    },
+    {
+      "file": "qa/assets/T3_CITY_ShreeMansion_v01/iter_005/renders/street.png",
+      "view": "street",
+      "bytes": 837488,
+      "sha256_16": "ec399127485ebce5"
+    },
+    {
+      "file": "qa/assets/T3_CITY_ShreeMansion_v01/iter_005/renders/three_quarter.png",
+      "view": "three_quarter",
+      "bytes": 723744,
+      "sha256_16": "5fc32dc1eeb0cc9c"
+    }
+  ],
+  "reference": {
+    "primary": "refs/building/real/clubt3_ext_02.png",
+    "extra": [
+      "refs/building/real/clubt3_ext_01.jpg",
+      "refs/building/real/_analysis_mid_bright.png",
+      "refs/building/real/_analysis_ground.png",
+      "refs/building/real/_analysis_street.png"
+    ],
+    "note": "Night street photo of the real Shree Mansion block (parity target; reference only, never shipped). Tenant names are owner-requested typographic approximations; car plate is a placeholder."
+  },
+  "rubric": {
+    "silhouette_and_proportions": 25,
+    "parts_and_detail_completeness": 20,
+    "materials_and_texture_realism": 25,
+    "lighting_response": 10,
+    "scale_and_fit_in_scene": 10,
+    "web_version_fidelity_and_cleanliness": 10
+  },
+  "hard_fails": [
+    "wrong object",
+    "floating or intersecting geometry",
+    "missing textures",
+    "stretched UVs",
+    "wrong brand colours",
+    "GLB over budget",
+    "copyrighted character or unconsented real person"
+  ],
+  "pass_rule": "total >= 86 and hard_fails empty; confirmed by a second fresh judge",
+  "judge_prompt": "You are a brutally honest, impartial 3D art critic. Compare each render with its reference. Do not be kind. Score each rubric line with visible evidence. 90+ means a viewer could mistake it for a photo at web size; 70 means clearly CG; below 50 means wrong object. Return JSON: {scores:{}, total, hard_fails:[], flaws:[{where, problem, fix, priority}]}."
+}

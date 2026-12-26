@@ -1,0 +1,71 @@
+{
+  "asset": "T3_CITY_SkyAtmosphere_v01",
+  "iteration": "iter_001",
+  "judge_role": "asset-judge (blind, fresh subagent; images + rubric only)",
+  "judge_index": 1,
+  "judged_at": "2026-12-25",
+  "evidence": "qa/assets/T3_CITY_SkyAtmosphere_v01/iter_001/renders/ + pack.json",
+  "scores": {
+    "silhouette_and_proportions": 13,
+    "parts_and_detail_completeness": 11,
+    "materials_and_texture_realism": 8,
+    "lighting_response": 5,
+    "scale_and_fit_in_scene": 5,
+    "web_version_fidelity_and_cleanliness": 5
+  },
+  "total": 47,
+  "hard_fails": [],
+  "flaws": [
+    {
+      "where": "Whole sky composition",
+      "problem": "Clouds read as random camouflage-like blotches rather than coherent golden-hour cloud forms.",
+      "fix": "Redesign cloud field around recognizable sunset archetypes (stratocumulus bands, backlit cumulus, high wisps).",
+      "priority": "high"
+    },
+    {
+      "where": "Lower ~40% of every render",
+      "problem": "Large featureless flat amber field with disconnected dark dither-blobs.",
+      "fix": "Add a real horizon treatment: compressed warm haze band, distant low cloud silhouettes, atmospheric perspective.",
+      "priority": "high"
+    },
+    {
+      "where": "Cloud surfaces and edges",
+      "problem": "Flat 2D cutouts with mottled sponge noise and arbitrary navy patches.",
+      "fix": "Volumetric-style shading with warm sun-side gradients, cooler undersides, clean feathered alpha, no stipple.",
+      "priority": "high"
+    },
+    {
+      "where": "Sun disc",
+      "problem": "Tiny hard-edged white disc with thin ring, no warm bloom.",
+      "fix": "Warm white-gold core, multi-layer soft glow/halo, bloom, warming nearby cloud edges.",
+      "priority": "high"
+    },
+    {
+      "where": "White specks on cloud tips",
+      "problem": "Clipped pure-white pegs and stray bright/dark dust specks read as artifacts.",
+      "fix": "Clamp highlights, remove stray speck geometry, verify all angles.",
+      "priority": "medium"
+    },
+    {
+      "where": "Sky gradient",
+      "problem": "3-stop blue-pink-orange ramp with flat orange lower third.",
+      "fix": "Directional scattering: brighter yellow/orange lobe around sun, cooler zenith/opposite side.",
+      "priority": "medium"
+    },
+    {
+      "where": "Top small clouds",
+      "problem": "Mushy pink smudges, near-identical soft blobs.",
+      "fix": "Vary size, sharpness, opacity, elongation; thinner lower-contrast distant clouds.",
+      "priority": "medium"
+    },
+    {
+      "where": "Cloud mesh silhouettes",
+      "problem": "Ragged fuzzy mesh edges; side view barely changes composition (low real parallax).",
+      "fix": "Add true depth separation across layers and clean silhouette geometry.",
+      "priority": "medium"
+    }
+  ],
+  "pass": false,
+  "pass_rule": "total >= 86 and hard_fails empty; requires second fresh judge confirmation",
+  "verdict": "NOT PASSED - below 86 / hard fail"
+}

@@ -1,0 +1,134 @@
+{
+  "project": "Club T3 GYM — Sector 4, Bokaro | Commercial 3D Website",
+  "agency": "NoirDemons (NDE)",
+  "master_plan": "CLUB_T3_OPENCODE_MASTER_PLAN.md",
+  "workspace": {
+    "absolute_path": "D:\\SARIT\\NOVEXA- NoirDemons\\club t3 gym",
+    "boundary": "All project files stay inside this workspace. Reference photos under refs/building/real are research/parity-QA only and are never shipped. Owner wall-art originals live in refs/owner_art/."
+  },
+  "session": {
+    "started": "2026-12-25",
+    "last_updated": "2026-12-26 11:45 IST (takeover session 2, final verification pass, D-028, D-029 sentinel removal)",
+    "current_task": "Release prep: mobile Explore + portrait framing, owner wall art, leftover test plan removed (D-027), mobile bottom-bar CTA changed to Membership (D-028), invented entry-wall Rising Sun Sentinel artwork removed (D-029), docs synced; awaiting owner inputs, print position confirmation and publish approval"
+  },
+  "environment": {
+    "os": "Windows (win32)",
+    "node": "v26.13.0",
+    "python": "3.15.2",
+    "blender_installed": "5.3.0 (C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe) — plan asked 5.3.1, deviation D-002 still open",
+    "blender_transport": "background Blender MCP-compatible socket server on 127.0.0.1:9877 (blender/scripts/mcp_bg_server.py). Client: blender/scripts/mcp_client.py. No GUI window opened.",
+    "render_engine": "BLENDER_EEVEE (AgX view transform)"
+  },
+  "phase_status": {
+    "0_environment_toolchain": "COMPLETE (with recorded Blender 5.3.0 deviation D-002)",
+    "1_reference_analysis": "COMPLETE (gym video frames + INDEX.md; tech video rejected D-004)",
+    "2_facts_research": "COMPLETE for FACTS.md; prices/plans/offer terms/trainers/schedules/GSTIN/policies remain blank by design (BLANK_FIELDS.md)",
+    "3_website_pages_design": "BUILT — Next.js 16 App Router, 17 site pages + API routes; npx tsc --noEmit exit 0; vitest 63/63 pass; npm run build exit 0 (logs/next_build.log, 11:43 IST 2026-12-26, after D-028 and D-029). Gallery copy/data updated: 'Rising Sun Sentinel' gallery item removed from DB row, lib/site.ts fallback, db-seed and page copy (D-029).",
+    "4_3d_assets_interior": "BUILT; T3_GYM_ArtworkPanel_v01 rebuilt 11:41 IST (D-029): only the two owner-supplied prints remain; entry-wall sentinel artwork removed (D-029).",
+    "5_shree_mansion_exterior": "FROZEN by owner (D-023). Shipped GLB = iter_006 build (6.66 MB public). QA gate NOT met (iter_006 blind judges 61 + 60); iter_007 script edits remain unbuilt WIP.",
+    "6_website_integration_journey": "DONE — night-flight journey uses NASA ISS night photo (D-024); public/models = 16 GLBs / 15.89 MB (16,663,000 bytes); mobile Explore black-canvas bug fixed and zone cameras reframed (D-025)",
+    "7_payments_members_admin_tracking": "BUILT and kept DISABLED without keys (Razorpay, Meta Pixel/CAPI, SMS). Mock payments local non-prod only. Integration test script tests/integration/run.mjs exists (needs .env.local values; not run in this takeover). Leftover temporary test plan itest-plan-t95if3 from an earlier run (2026-12-25 09:59 UTC) was found public on /membership + /checkout and deleted 2026-12-26 (D-027); non-public test residue (28 audit_logs rows, QA member profile 'ITest Member') left in DB and recorded.",
+    "8_release_package": "DOCS SYNCED (STATE/LOG/DECISIONS/ASSET_MANIFEST/SOURCES/BLANK_FIELDS/HANDOVER). No publish, no deploy — awaiting owner approval and blanks."
+  },
+  "assets": {
+    "glb_in_public": 16,
+    "glb_total_bytes": 16501888,
+    "glb_total_mb": 15.74,
+    "journey_budget_mb": 35,
+    "largest_glb": "T3_CITY_ShreeMansion_v01.glb 6.66 MB (owner-accepted iter_006; public copy image-trimmed from 7.64 MB master)",
+    "artwork_panel": {
+      "asset_id": "T3_GYM_ArtworkPanel_v01",
+      "master_bytes": 490420,
+      "public_bytes": 353068,
+      "rebuilt": "2026-12-26T11:41:58Z",
+      "contents": "two owner-supplied framed prints on the back wall (warrior with sledgehammer, tiger with dumbbells); entry-wall sentinel artwork removed (D-029)",
+      "renders": 4,
+      "qa": "UNJUDGED since rebuild (iter_001 NOT_PASSED predates it); D-029 removed the entry sentinel panel."
+    },
+    "shree_mansion_iterations": {
+      "iter_001": {
+        "judges": [
+          57,
+          64
+        ],
+        "passed": false
+      },
+      "iter_006": {
+        "judges": [
+          61,
+          60
+        ],
+        "passed": false,
+        "owner_accepted": true,
+        "record": "qa/assets/T3_CITY_ShreeMansion_v01/iter_006/"
+      }
+    },
+    "retired_glb": [
+      "T3_CITY_BokaroDistrict_v01.glb (D-024)",
+      "T3_CITY_SkyAtmosphere_v01.glb (D-024)"
+    ]
+  },
+  "qa": {
+    "asset_gate": {
+      "minimum_pass_score": 86,
+      "required_passing_evaluations": 2,
+      "passes_confirmed_on_disk": 0
+    },
+    "asset_note": "Every iter_001 pack is NOT_PASSED (status files kept verbatim). Shree Mansion re-judged blind at iter_006 (61 + 60) — still below gate, owner accepted D-023. No asset claims a pass.",
+    "website_mobile": {
+      "harness": "node qa/tools/mobile-shots.mjs [routes|journey|home|menu|explore|all] (390x844, qa/website/mobile/report.json)",
+      "result": "16 routes HTTP 200, overflowX 0, 0 broken images, 0 page/app errors, 0 failed requests; menu opens/closes (10 links, 56 px targets; sheet still has Free Trial); 6 Explore zones render (sky overlay hidden); 16 journey screenshots 0.30-1.00; 11 home sections; only console entry = Playwright's own Node TimeoutNegativeWarning on /refunds",
+      "latest": "2026-12-26 11:07:47 IST (full 'all' run after D-025/D-026/D-027/D-028; report mtime 11:07:47)",
+      "console_noise": "Clean final run: Playwright's own Node TimeoutNegativeWarning only. Earlier runs while the Supabase pooler timed out also showed the app's own '[db] query failed ... CONNECT_TIMEOUT' console line (0 page/app errors, 0 failed requests)."
+    },
+    "website_desktop": {
+      "harness": "npm run qa:snapshots (1440x900 desktop + 390x844 narrow, mock payments; qa/website/report.json, logs/qa_snapshots_latest.log)",
+      "result": "17/17 desktop PASS (incl. expected 404), 4/4 mobile PASS, mobile menu open/close OK, 0 server errors (rerun 2026-12-26 11:15 IST)",
+      "latest": "2026-12-26 11:15 IST (rerun after D-029; report finishedAt 2026-12-26T06:15Z)",
+      "screenshots": "qa/website/desktop-*.png, qa/website/mobile-*.png"
+    },
+    "live_check_2026_12_26": {
+      "production_server": "npm run start on http://localhost:3000 (logs/next_start.log); /api/health ok, paymentsMode disabled, meta pixel/capi false, db true at 11:08 IST",
+      "browser": "built-in experimental browser tab tab_9a30f1c9-53f1-4570-a5c7-b88de3e7e2c4 at 800x606 (narrow desktop window, not a phone): h1 CLUB T3 GYM, quick actions CALL WHATSAPP MEMBERSHIP -> tel/wa.me//membership, 0 console errors, 0 broken images, header CTA still Free Trial",
+      "ssr_checks": "/ , /membership , /checkout , /trial = HTTP 200 and no 'Integration Test Plan' string",
+      "explore_check": "earlier built-in tab check on the 10:0x build: Explore -> interior rendered without black canvas; chips Entry/Turf lane/Strength/Cardio/Studio/Slogan wall; Slogan wall -> both owner prints + slogans; Strength -> rack + bench; journey p=0.70/0.84/0.89/0.96 headings + canvas present, 0 console errors",
+      "note": "Phone-width evidence is the 390x844 Playwright harness; live desktop evidence is 800x606 (built-in browser) and 1440x900 (qa:snapshots)."
+    },
+    "website_cta": "D-028: mobile bottom quick-action bar right CTA = Membership (/membership, CreditCard icon); Free Trial kept in header, menu sheet, footer and all other CTAs."
+  },
+  "open_blockers": [
+    "QA gate formally unmet for all 3D assets (0 passes); owner accepted Shree Mansion iter_006 by eye (D-023) but iter_006 scored 61 + 60 under blind judging.",
+    "Owner wall art: hanging position is a design choice (back wall, left of slogans), not verified against the real gym; video does not clearly show these two prints. Pending owner confirmation (D-026).",
+    "Owner-supplied wall-art images have no documented artist/licence — ownership rests on the owner supplying them.",
+    "Business facts still owner-supplied blanks: membership plans & prices, founding-offer terms, trainers, Sunday hours, GSTIN/billing, refund/cancellation policy text, privacy/grievance details, official Google listing URL (BLANK_FIELDS.md). Public plans table is now empty of any active verified plan after D-027.",
+    "Live keys not provided: Razorpay, Meta Pixel/CAPI, SMS/OTP, lead-notification channel, Vercel deploy token/domain — dependent features stay disabled; nothing deployed or published.",
+    "Blender 5.3.1 not installed (5.3.0 used, D-002).",
+    "Non-public DB residue from an earlier integration-test run left in Supabase: 28 audit_logs rows (2026-12-25) and QA member profile 'ITest Member' / phone 9876500005 (not shown publicly); clean manually or via a future integration run.",
+    "Supabase pooler intermittently times out from this machine (pages fall back safely; QA console noise); not a code bug but makes DB-backed QA flaky."
+  ],
+  "next_action": "Owner review of the live site (mobile bottom bar now shows Membership; remaining Free Trial buttons unchanged) and the two back-wall prints; fill BLANK_FIELDS.md and approve deployment. Optional: fresh blind judgment of rebuilt T3_GYM_ArtworkPanel_v01, clean non-public DB test residue.",
+  "database": {
+    "provider": "Supabase project (url/keys in .env.local, not recorded here)",
+    "public_plans_after_cleanup": "0 verified active plans (membership_plans has only founding-19: active=false, terms_status=TERMS_PENDING)",
+    "cleanup_2026_12_26": {
+      "removed": "membership_plans row itest-plan-t95if3 / id e21dc973-b34a-4122-8653-495c771f6af4 'Integration Test Plan (temp)' (active, VERIFIED, price_inr 999, created 2026-12-25 09:59:29 UTC)",
+      "dependents": "0 memberships, 0 payments",
+      "backup": "logs/db_cleanup_itest_plan_2026-12-26.json",
+      "decision": "D-027",
+      "left_untouched": "28 audit_logs rows from the 2026-12-25 test run; QA member profile full_name='ITest Member' phone='9876500005' (non-public)",
+      "gallery_row": {
+        "removed": {
+          "table": "public.gallery_media",
+          "id": "e595dd90-e102-4d45-9b4b-f4e98309963c",
+          "title": "Rising Sun Sentinel — original artwork",
+          "image_url": "/images/gallery/rising-sun-sentinel.webp",
+          "sort_order": 8
+        },
+        "reason": "D-029: invented entry-wall artwork not present in the walkthrough video; owner asked exact or remove",
+        "backup": "logs/db_cleanup_sentinel_gallery_2026-12-26.json",
+        "remaining_rows": 7
+      }
+    },
+    "connectivity_note": "Supabase pooler intermittently times out from this machine (DNS + TCP ok, then write CONNECT_TIMEOUT); pages fall back via safeQuery and stay HTTP 200; dev-mode QA can then log the app's own '[db] query failed' console line. Final runs 11:02-11:07 IST 2026-12-26 had no DB warnings."
+  }
+}

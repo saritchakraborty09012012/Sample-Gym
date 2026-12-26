@@ -1,0 +1,100 @@
+{
+  "asset": "T3_CITY_ShreeMansion_v01",
+  "iteration": "iter_001",
+  "judge_role": "asset-judge (blind fresh subagent)",
+  "judge_index": 2,
+  "evidence": "qa/assets/T3_CITY_ShreeMansion_v01/iter_001/renders/ + pack.json + refs/building/real/clubt3_ext_02.png",
+  "scores": {
+    "silhouette_and_proportions": 17,
+    "parts_and_detail_completeness": 14,
+    "materials_and_texture_realism": 14,
+    "lighting_response": 6,
+    "scale_and_fit_in_scene": 7,
+    "web_version_fidelity_and_cleanliness": 6
+  },
+  "total": 64,
+  "hard_fails": [],
+  "flaws": [
+    {
+      "where": "upper facade all renders",
+      "problem": "Storey stack above IPEC wrong: photo shows IPEC -> tall off-white-framed window band -> cream chajja -> dark slate-blue upper storey with windows (one warm lit top right) -> parapet; render shows IPEC -> cream strip -> one row of dark-framed squat windows -> plain cream parapet.",
+      "fix": "Rebuild top two levels: tall white-framed dark windows directly above IPEC, off-white chajja above them, dark blue-grey upper storey with windows and a warm-lit upper-right window, then parapet/roof clutter.",
+      "priority": "high"
+    },
+    {
+      "where": "showroom bays all renders",
+      "problem": "Four identical synthetic cream panels repeat across frontage; no varied posters, no gold-lit counters/glass depth; flat overexposed wallpaper.",
+      "fix": "Unique per-bay artwork, glazing with reflections, varied posters, vertical fairy-light curtains.",
+      "priority": "high"
+    },
+    {
+      "where": "foreground car",
+      "problem": "Boxy low-poly pickup/jeep with flat grey panels, square red lamp blocks, harsh white stripe along roof; photo has glossy black hatchback.",
+      "fix": "Smooth black hatchback rear 3/4 with clearcoat reflections, curved glass, detailed red/clear lamp cluster, placeholder plate; match photo scale/crop; remove white stripe.",
+      "priority": "high"
+    },
+    {
+      "where": "scooter row and right-side parking",
+      "problem": "Near-identical regular-row copies, plastic materials, pale seats, every one glowing orange tail lamps.",
+      "fix": "3-4 variants with randomised yaw/spacing, realistic dark paint/chrome/rubber, disable tail-lamp emission.",
+      "priority": "high"
+    },
+    {
+      "where": "street environment left/right neighbours all renders",
+      "problem": "Invented elements: big GYM T3 neon sign + SMART MOBILE board on left; CHAT CAFE shop; bright blank warm-white right shopfront; low-poly green blob trees; no people.",
+      "fix": "Photo-faithful: vertical hoarding left, scaffolding/net/poles right, simple posed figures, realistic sparse foliage, dim right shop.",
+      "priority": "high"
+    },
+    {
+      "where": "overall lighting and exposure all renders",
+      "problem": "Evenly floodlit high exposure: walls light grey, IPEC glowing like red lightbox, road flat mid-grey; photo very dark/contrasty with black sky, upper floors nearly unlit, dull matte dark-red IPEC, deep navy KISNA, local pockets of warm/cool.",
+      "fix": "Cut ambient/fill and sky heavily, matte IPEC mostly self-shadowed, lower facade albedo, raise contrast, localise glow.",
+      "priority": "high"
+    },
+    {
+      "where": "KISNA fascia emblem and LED pattern",
+      "problem": "Emblem small snowflake instead of large ornate circular interlocked-K monogram ~wordmark height; LED dots uniform polka grid instead of border-weighted strands.",
+      "fix": "Circular K emblem at correct size left of wordmark; LED strands concentrated along top/bottom borders and letters.",
+      "priority": "medium"
+    },
+    {
+      "where": "gym floor windows",
+      "problem": "Shallow flat interior; balloons flat white discs, neon crude, no visible white ceiling fans/fixtures/mullion depth.",
+      "fix": "Ceiling fans, depth behind glass, mullions/frames, reflective foil balloons, finer neon tubes with bloom falloff.",
+      "priority": "medium"
+    },
+    {
+      "where": "road kerb sidewalk",
+      "problem": "Clean uniform flat grey asphalt with soft blotches and bright white light-pool patches; no cracks/gravel/oil/debris/wet sheen; kerb barely reads.",
+      "fix": "High-res asphalt PBR with cracks/patches/debris, controlled specular from signage, kerb stones + paved sidewalk, remove white spill patches.",
+      "priority": "medium"
+    },
+    {
+      "where": "street lamps and highlights",
+      "problem": "Tall lamp poles with blown-out rectangular white heads; harsh clipped highlights (car roof stripe, right shop panes, street light pools).",
+      "fix": "Dim/remove added street lamps to match photo; tonemapped bloom; clamp emissive panels.",
+      "priority": "medium"
+    },
+    {
+      "where": "IPEC hoarding typography",
+      "problem": "Glossy bright lightbox rather than matte dim printed flex banner; small copy garbled; crude roundel; grey patch over left edge of white IPEC box.",
+      "fix": "Matte dark-red flex texture with legible print, accurate roundel, lower emission, fix grey seam/overlay.",
+      "priority": "medium"
+    },
+    {
+      "where": "background sky and vista",
+      "problem": "Pure black void with nothing beyond neighbour blocks, isolated diorama feel.",
+      "fix": "Faint distant building silhouettes, scattered warm/cool window lights, hoardings, mild haze near horizon while keeping black night sky.",
+      "priority": "low"
+    },
+    {
+      "where": "CLUB T3 GYM box and facade widths",
+      "problem": "Backlit box narrower than photo (~28% vs ~39% facade); cyan outline glow stronger than plain dark box.",
+      "fix": "Widen box to photo ratio, centre over KISNA accurately, tone down edge neon.",
+      "priority": "low"
+    }
+  ],
+  "pass": false,
+  "pass_rule": "total >= 86 and hard_fails empty, two independent fresh judges",
+  "verdict": "NOT PASSED - below 86"
+}

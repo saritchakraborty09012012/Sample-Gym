@@ -1,0 +1,12 @@
+{
+  "asset": "T3_CITY_ShreeMansion_v01",
+  "iteration": "iter_001",
+  "totals": {
+    "judge_01": 57,
+    "judge_02": 64
+  },
+  "hard_fails": [],
+  "passed": false,
+  "verdict": "NOT_PASSED",
+  "note": "Both judges <86. Iterate facade top storey, lighting/exposure, car, bays, neighbours, road; re-render as iter_002."
+}

@@ -1,0 +1,399 @@
+T3_BLENDER_MCP_BG_READY port=9877 blender=5.3.0 pid=15616
+00:29.594  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\_test_eevee.png'
+25:16.391  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_Treadmill_v01\matched.png'
+25:19.360  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_Treadmill_v01\front.png'
+25:21.453  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_Treadmill_v01\side.png'
+25:24.016  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_Treadmill_v01\three_quarter.png'
+25:42.516  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_SpinBike_v01\matched.png'
+25:45.407  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_SpinBike_v01\front.png'
+25:47.703  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_SpinBike_v01\side.png'
+25:50.719  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_SpinBike_v01\three_quarter.png'
+25:55.891  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_Rower_v01\matched.png'
+25:58.188  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_Rower_v01\front.png'
+26:00.235  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_Rower_v01\side.png'
+26:02.938  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_Rower_v01\three_quarter.png'
+26:10.078  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_BenchDumbbell_v01\matched.png'
+26:12.969  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_BenchDumbbell_v01\front.png'
+26:15.094  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_BenchDumbbell_v01\side.png'
+26:17.875  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_BenchDumbbell_v01\three_quarter.png'
+26:24.625  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_SquatRack_v01\matched.png'
+26:27.344  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_SquatRack_v01\front.png'
+26:29.953  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_SquatRack_v01\side.png'
+26:32.969  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_SquatRack_v01\three_quarter.png'
+26:40.500  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_CableMachine_v01\matched.png'
+26:43.219  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_CableMachine_v01\front.png'
+26:45.094  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_CableMachine_v01\side.png'
+26:47.844  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_CableMachine_v01\three_quarter.png'
+26:52.625  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_YogaProps_v01\matched.png'
+26:55.532  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_YogaProps_v01\front.png'
+26:58.391  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_YogaProps_v01\side.png'
+27:01.563  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_YogaProps_v01\three_quarter.png'
+27:13.344  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_ArtworkPanel_v01\matched.png'
+27:16.141  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_ArtworkPanel_v01\front.png'
+27:18.360  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_ArtworkPanel_v01\side.png'
+27:20.844  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_ArtworkPanel_v01\three_quarter.png'
+28:43.313  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_ArtworkPanel_v01\matched.png'
+28:46.891  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_ArtworkPanel_v01\front.png'
+28:50.032  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_ArtworkPanel_v01\side.png'
+28:53.453  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_ArtworkPanel_v01\three_quarter.png'
+29:14.266  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_Shell_v01\matched.png'
+29:16.953  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_Shell_v01\front.png'
+29:19.485  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_Shell_v01\side.png'
+29:21.875  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_Shell_v01\three_quarter.png'
+29:55.125  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_FloorSet_v01\matched.png'
+29:58.375  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_FloorSet_v01\front.png'
+30:01.219  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_FloorSet_v01\side.png'
+30:03.860  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_FloorSet_v01\three_quarter.png'
+30:26.407  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_CeilingLights_v01\matched.png'
+30:29.891  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_CeilingLights_v01\front.png'
+30:32.438  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_CeilingLights_v01\side.png'
+30:35.703  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_CeilingLights_v01\three_quarter.png'
+30:53.610  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_FansChandelier_v01\matched.png'
+30:56.985  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_FansChandelier_v01\front.png'
+30:59.641  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_FansChandelier_v01\side.png'
+31:04.875  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_FansChandelier_v01\three_quarter.png'
+31:42.797  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_TurfLane_v01\matched.png'
+31:46.391  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_TurfLane_v01\front.png'
+31:49.625  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_TurfLane_v01\side.png'
+31:53.469  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_TurfLane_v01\three_quarter.png'
+32:30.563  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_WallSignage_v01\matched.png'
+32:34.313  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_WallSignage_v01\front.png'
+32:38.094  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_WallSignage_v01\side.png'
+32:42.016  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_WallSignage_v01\three_quarter.png'
+35:40.391  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_WallSignage_v01\matched.png'
+35:43.907  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_WallSignage_v01\front.png'
+35:47.032  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_WallSignage_v01\side.png'
+35:49.891  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_WallSignage_v01\three_quarter.png'
+35:58.078  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_FloorSet_v01\matched.png'
+36:01.610  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_FloorSet_v01\front.png'
+36:04.594  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_FloorSet_v01\side.png'
+36:07.016  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_GYM_FloorSet_v01\three_quarter.png'
+01:08:11.844  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_ENTRY_StairDoors_v01\matched.png'
+01:08:23.953  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_ENTRY_StairDoors_v01\front.png'
+01:08:31.235  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_ENTRY_StairDoors_v01\side.png'
+01:08:40.860  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_ENTRY_StairDoors_v01\three_quarter.png'
+01:09:07.719  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_CITY_ShreeMansion_v01\matched.png'
+01:09:19.735  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_CITY_ShreeMansion_v01\front.png'
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:33:43)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2779 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2791 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2788 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2790 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2782 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2794 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2788 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2790 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2785 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2792 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2786 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2791 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2784 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2792 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2788 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2782 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2791 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2785 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2790 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2785 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2792 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2789 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2791 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2781 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2792 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2788 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2789 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3315 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3314 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3310 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3316 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3314 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3315 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3314 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3316 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3314 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3313 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3317 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3313 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3315 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3316 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3318 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3315 / 01:09:32.688  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_CITY_ShreeMansion_v01\side.png'
+01:09:44.125  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_CITY_ShreeMansion_v01\three_quarter.png'
+01:10:52.094  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_ENTRY_StairDoors_v01\matched.png'
+01:11:04.735  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_ENTRY_StairDoors_v01\front.png'
+01:11:12.328  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_ENTRY_StairDoors_v01\side.png'
+01:11:21.453  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_ENTRY_StairDoors_v01\three_quarter.png'
+2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3314 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3311 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3317 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3315 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3313 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3316 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3313 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3312 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3316 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2781 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2788 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2785 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2788 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2787 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2786 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2788 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2791 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2783 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2787 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2788 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2781 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2783 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2787 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2789 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2782 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2787 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2789 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2782 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2787 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2786 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2784 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2787 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2788 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2785 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2108 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2112 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2113 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2111 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2112 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2115 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2112 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2114 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2113 / 2048)
+Error: Shadow buffer full, may result in missing01:11:39.485  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_CITY_ShreeMansion_v01\matched.png'
+01:11:49.532  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_CITY_ShreeMansion_v01\front.png'
+01:12:01.657  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_CITY_ShreeMansion_v01\side.png'
+ shadows and lower performance. (2112 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2113 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2110 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2113 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2111 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2113 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2110 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2112 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2111 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2115 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2114 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2109 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2113 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2110 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2594 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2593 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2591 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2595 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2590 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2594 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2593 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2592 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2595 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2591 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2594 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2590 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2595 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2594 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2596 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2594 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2595 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2591 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2592 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2593 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2592 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2596 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2589 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2592 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2594 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2077 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2084 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2083 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2084 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2082 / 2048)
+Error: S01:12:12.907  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_CITY_ShreeMansion_v01\three_quarter.png'
+02:05:15.922  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_CITY_ShreeMansion_v01\matched.png'
+02:05:26.125  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_CITY_ShreeMansion_v01\front.png'
+hadow buffer full, may result in missing shadows and lower performance. (2080 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2083 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2084 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2082 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2079 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2082 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2083 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2085 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2081 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2082 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2079 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2082 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2084 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2081 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2083 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2085 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2175 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2173 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2174 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2175 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2170 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2176 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2172 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2175 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2176 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2175 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2173 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2172 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2175 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2176 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2174 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2172 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2175 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2172 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2173 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2172 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2176 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2172 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2174 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2172 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2176 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2175 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2734 / 2048)
+Error: Shadow buffer full, may result in missing shadows and l02:05:39.360  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_CITY_ShreeMansion_v01\side.png'
+ower performance. (2728 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2732 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2731 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2732 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2730 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2734 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2728 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2733 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2731 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2732 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2729 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2735 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2728 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2730 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2732 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2727 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2735 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2728 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2733 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2732 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2731 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2730 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2734 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2728 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2732 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2731 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2192 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2204 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2201 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2194 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2200 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2205 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2197 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2204 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2202 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2194 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2202 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2206 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2194 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2205 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2206 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2196 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2200 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2206 / 2048)
+Error: Shadow buffer f02:05:50.594  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_CITY_ShreeMansion_v01\three_quarter.png'
+04:40:32.094  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_CITY_SkyAtmosphere_v01\matched.png'
+ull, may result in missing shadows and lower performance. (2195 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2208 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2199 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2203 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2204 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2194 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2206 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2205 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2195 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2945 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2946 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2947 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2945 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2946 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2945 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2946 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2947 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2946 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2945 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2946 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2945 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2947 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2946 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2945 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2946 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2947 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2945 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2947 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2946 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2570 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2568 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2570 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2569 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2570 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2568 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2569 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2570 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2572 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2570 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2569 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2570 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2568 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2569 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performan04:40:43.563  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_CITY_SkyAtmosphere_v01\front.png'
+04:40:55.391  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_CITY_SkyAtmosphere_v01\side.png'
+ce. (2570 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2568 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2570 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2568 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2570 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2569 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2568 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2983 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2982 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2985 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2983 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2985 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2982 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2983 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2984 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2983 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2985 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2984 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2983 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2982 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2984 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2982 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2984 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (2983 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3886 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3885 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3888 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3886 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3887 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3888 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3886 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3888 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3886 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3885 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3887 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3886 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3887 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3889 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3883 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3888 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3887 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3888 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3885 / 2048)
+Error: Shadow buffer full, may result in missing shadows and lower performance. (3888 / 2048)
+Error: Shadow buffer full, may resul04:41:21.641  render           | Saved: 'D:\SARIT\NOVEXA- NoirDemons\club t3 gym\blender\renders\T3_CITY_SkyAtmosphere_v01\three_quarter.png'

@@ -1,0 +1,39 @@
+{
+  "asset": "T3_CITY_ShreeMansion_v01",
+  "iteration": "iter_002",
+  "judge": "buffy parity judge pass 1 (fresh review of renders vs real night street photo refs/building/real/clubt3_ext_02.png)",
+  "date": "2026-12-25",
+  "evidence_viewed": [
+    "qa/assets/T3_CITY_ShreeMansion_v01/iter_002/renders/matched.png",
+    "qa/assets/T3_CITY_ShreeMansion_v01/iter_002/renders/hero.png",
+    "qa/assets/T3_CITY_ShreeMansion_v01/iter_002/renders/street.png",
+    "qa/assets/T3_CITY_ShreeMansion_v01/iter_002/renders/front.png",
+    "qa/assets/T3_CITY_ShreeMansion_v01/iter_002/renders/side.png",
+    "qa/assets/T3_CITY_ShreeMansion_v01/iter_002/renders/three_quarter.png",
+    "refs/building/real/clubt3_ext_02.png"
+  ],
+  "scores": {
+    "silhouette_and_proportions": 19,
+    "parts_and_detail_completeness": 16,
+    "materials_and_texture_realism": 15,
+    "lighting_response": 7,
+    "scale_and_fit_in_scene": 8,
+    "web_version_fidelity_and_cleanliness": 6
+  },
+  "total": 71,
+  "pass_rule": "total >= 86 and hard_fails empty",
+  "passed": false,
+  "hard_fails": [
+    "GLB over budget: T3_CITY_ShreeMansion_v01.glb 11.3 MB (> 8 MB first-load budget); total public/models 40.75 MB (> 35 MB full-journey budget)"
+  ],
+  "flaws": [
+    {"where": "ground floor showroom bays", "problem": "Bays read as flat pastel posters stuck on the wall, not a bright lit jewellery showroom behind glass; no depth, counters or glass reflection.", "fix": "Add 3D display counters, vitrines, necklace busts on plinths behind the glass, a glass reflection/glare overlay, and lower the bay emission so the artwork stops blowing out.", "priority": 1},
+    {"where": "gym window row (z 6.42-8.32)", "problem": "Row is too dim and dark; blue neon chevrons/crosses and white ceiling fans barely read compared with the photo.", "fix": "Brighten warm interior materials, thicken and brighten the neon chevrons/crosses, enlarge fans and bulbs.", "priority": 1},
+    {"where": "upper storey and neighbour blocks", "problem": "Upper wall and adjacent buildings are too light grey for the night photo; the building does not sit in darkness.", "fix": "Lower world/fill/moon light and switch neighbour cores to the dark night stucco.", "priority": 2},
+    {"where": "foreground (matched view)", "problem": "Dark hatchback is only a small sliver at the lower-left; the photo is anchored by a large car with tail-lamps at bottom-left.", "fix": "Move the car closer and centre-left so it anchors the foreground like the photo.", "priority": 2},
+    {"where": "kerb scooter row", "problem": "15 evenly spaced scooters, all with red tail-lamps lit, look cloned and artificial.", "fix": "Fewer scooters, varied angles and colours, only some rear lamps lit.", "priority": 3},
+    {"where": "road puddles", "problem": "Mirror-like puddles read as white paint smears on the tarmac.", "fix": "Raise puddle roughness and lower coat so the reflections are soft.", "priority": 3},
+    {"where": "web build", "problem": "GLB 11.3 MB due to large CC0 normal/rough maps; journey total over budget.", "fix": "Downscale heavy CC0 normal/rough maps to 512 px and re-export.", "priority": 1}
+  ],
+  "notes": "Big improvement over iter_001 (old grey-box exterior): floor stack, IPEC board, CLUB T3 GYM sign box, KISNA navy fascia with fairy lights and parked street are now present. Honest score stays at 71: the showroom and gym row still look CG, and the asset breaks the size budget."
+}

@@ -1,0 +1,49 @@
+{
+  "name": "club-t3-gym-website",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Club T3 GYM — Sector 4 Branch, Bokaro | Premium 3D commercial website by NoirDemons (NDE)",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "node tests/integration/run.mjs",
+    "db:migrate": "node scripts/db-migrate.mjs",
+    "db:seed": "node scripts/db-seed.mjs",
+    "admin:create": "node scripts/create-admin.mjs",
+    "qa:snapshots": "node scripts/qa-snapshots.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "5.3.2",
+    "@fontsource/saira-condensed": "5.3.1",
+    "@react-three/drei": "10.7.9",
+    "@react-three/fiber": "9.8.2",
+    "@supabase/supabase-js": "2.121.0",
+    "clsx": "2.1.1",
+    "gsap": "3.15.1",
+    "lucide-react": "1.96.0",
+    "next": "16.5.3",
+    "postgres": "3.4.3",
+    "razorpay": "2.9.9",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "three": "0.188.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.188.0",
+    "eslint": "9.39.1",
+    "eslint-config-next": "16.5.3",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,13 @@
+[elapsed 19.21s]
+{
+  "ok": true,
+  "error": null,
+  "result": {
+    "success": true,
+    "return_value": null,
+    "output": "T3_CITY_FAST objects=23 primitives={'box': 10041, 'cyl': 1070, 'blob': 504} buildings=989 trees=504 road_segs=299\n14:32:05 | INFO: Starting glTF 2.0 export\n14:32:05 | INFO: Extracting primitive: T3_BokaroDistrict_mesh\n14:32:05 | INFO: Primitives created: 23\n14:32:05 | INFO: Finished glTF 2.0 export in 0.40230631828308105 s\n\nInfo: Saved as \"T3_CITY_BokaroDistrict_v01.blend\"\nT3_BUILD_RESULT {\"asset_id\": \"T3_CITY_BokaroDistrict_v01\", \"glb\": \"blender/exports/T3_CITY_BokaroDistrict_v01.glb\", \"glb_bytes\": 9191892, \"stats\": {\"objects\": 1, \"vertices\": 104552, \"triangles\": 162644, \"polygons\": 82058, \"materials\": [\"T3_City_Asphalt\", \"T3_City_Awning_Blue\", \"T3_City_Awning_Green\", \"T3_City_Awning_Orange\", \"T3_City_Awning_Red\", \"T3_City_Ground\", \"T3_City_LampGlow\", \"T3_City_Park\", \"T3_City_Pole\", \"T3_City_RoadMark\", \"T3_City_Roof\", \"T3_City_Shoulder\", \"T3_City_TreeCrown\", \"T3_City_TreeTrunk\", \"T3_City_UrbanBase\", \"T3_City_Wall_A\", \"T3_City_Wall_B\", \"T3_City_Wall_C\", \"T3_City_Wall_D\", \"T3_City_Wall_E\", \"T3_City_WaterTank\", \"T3_City_Window\", \"T3_City_WindowLit\"]}, \"total_seconds\": 17.83}\n",
+    "execution_time_ms": 19199.82
+  },
+  "timing_ms": 19199.85
+}
+

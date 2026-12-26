@@ -1,0 +1,65 @@
+[
+  {
+    "shot": "clubt3_gallery_cdp.png",
+    "bytes": 1754666
+  },
+  {
+    "shot": "clubt3_ext_viewer_cdp.png",
+    "bytes": 1382128
+  },
+  {
+    "step": "viewer",
+    "imgs": []
+  },
+  {
+    "step": "all",
+    "imgs": [
+      {
+        "src": "https://lh3.googleusercontent.com/grass-cs/AL4_8WhtpwkHZuYLuRNdEleAprQpAjcjg-SjAJSVw92Ze-U84XDM1z-wKYVFcq1XnY6X-xLnJBIcZyrMRtdauYhx3AOmeK_nOPqjc479-2cjBYMQJjnx2nx4UkaCxtEv3WuwV8-XG9Oiiml6F7D-=w32-h32-p-k-no",
+        "w": 32,
+        "h": 32
+      },
+      {
+        "src": "https://lh3.googleusercontent.com/gps-cs-s/ALf8eb70Qigj27Uq5ropDD4a3RkO7XPzPjJJmgdYcalsO9b8AIe6eN7BD811bIWeCmCGv1zFVZL2EunQVrunleka1V6V7p0JF3izTSpkQnyh9P6VKolWyZDI7IGJSDDR8hNcrJ_ar-PkL5iXuNI=w203-h440-k-no",
+        "w": 203,
+        "h": 440
+      }
+    ]
+  },
+  {
+    "saved": 1,
+    "bytes": 965699,
+    "w": 32,
+    "h": 32
+  },
+  {
+    "saved": 2,
+    "bytes": 2838485,
+    "w": 203,
+    "h": 440
+  },
+  {
+    "after": "ArrowRight",
+    "top": []
+  },
+  {
+    "after": "ArrowRight",
+    "top": []
+  },
+  {
+    "after": "ArrowLeft",
+    "top": []
+  },
+  {
+    "after": "ArrowLeft",
+    "top": []
+  },
+  {
+    "after": "ArrowLeft",
+    "top": []
+  },
+  {
+    "shot": "clubt3_last_cdp.png",
+    "bytes": 797030
+  }
+]

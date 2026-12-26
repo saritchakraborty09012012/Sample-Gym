@@ -1,0 +1,17 @@
+[elapsed 91.27s]
+{
+  "ok": true,
+  "error": null,
+  "result": {
+    "success": true,
+    "return_value": {
+      "files": [
+        "D:\\SARIT\\NOVEXA- NoirDemons\\club t3 gym\\blender\\renders\\_dbg\\dbg_gym.png",
+        "D:\\SARIT\\NOVEXA- NoirDemons\\club t3 gym\\blender\\renders\\_dbg\\dbg_bay.png"
+      ]
+    },
+    "output": "DBG parts 902 neon-ish 16\nDBG mn_neon_chev_0_0_bar1 [-6.68, 0.32, 7.64] [0.42, 0.05, 0.07] ['MN_NeonBlue']\nDBG mn_neon_chev_0_0_bar-1 [-6.68, 0.32, 7.64] [0.42, 0.05, 0.07] ['MN_NeonBlue']\nDBG mn_gym_back_1 [-3.06, 0.8, 7.38] [2.8, 0.06, 1.88] ['MN_GymInteriorWall']\nDBG mn_gym_ceil_1 [-3.06, 0.34, 8.23] [2.78, 0.92, 0.06] ['MN_GymInteriorCeiling']\nDBG mn_fan_blade_1_0 [-2.37, 0.62, 7.97] [0.94, 0.13, 0.02] ['MN_FanWhite']\nDBG mn_neon_chev_1_0_bar1 [-2.24, 0.32, 7.64] [0.44, 0.05, 0.07] ['MN_NeonBlue']\nDBG mn_neon_chev_1_0_bar-1 [-2.24, 0.32, 7.64] [0.44, 0.05, 0.07] ['MN_NeonBlue']\nDBG mn_neon_cross_1_0_v [-3.36, 0.34, 7.5] [0.06, 0.05, 0.8] ['MN_NeonBlue2']\nDBG mn_neon_cross_1_0_h [-3.36, 0.34, 7.5] [0.8, 0.05, 0.06] ['MN_NeonBlue2']\nDBG mn_neon_chev_2_0_bar1 [-0.68, 0.32, 7.66] [0.48, 0.05, 0.08] ['MN_NeonBlue2']\nDBG mn_neon_chev_2_0_bar-1 [-0.68, 0.32, 7.66] [0.48, 0.05, 0.08] ['MN_NeonBlue2']\nDBG mn_neon_chev_3_0_bar1 [1.96, 0.32, 7.64] [0.42, 0.05, 0.07] ['MN_NeonBlue']\nDBG mn_neon_chev_3_0_bar-1 [1.96, 0.32, 7.64] [0.42, 0.05, 0.07] ['MN_NeonBlue']\nDBG mn_neon_chev_3_1_bar1 [3.32, 0.32, 7.65] [0.46, 0.05, 0.07] ['MN_NeonBlue']\nDBG mn_neon_chev_3_1_bar-1 [3.32, 0.32, 7.65] [0.46, 0.05, 0.07] ['MN_NeonBlue']\nDBG mn_neon_cross_3_0_v [2.72, 0.34, 7.5] [0.06, 0.05, 0.74] ['MN_NeonBlue2']\nDBG mn_neon_cross_3_0_h [2.72, 0.34, 7.5] [0.74, 0.05, 0.06] ['MN_NeonBlue2']\nDBG mn_neon_chev_4_0_bar1 [5.76, 0.32, 7.65] [0.46, 0.05, 0.07] ['MN_NeonBlue']\nDBG mn_neon_chev_4_0_bar-1 [5.76, 0.32, 7.65] [0.46, 0.05, 0.07] ['MN_NeonBlue']\nDBG mat MN_GymInteriorWall em [0.275, 0.195, 0.091, 1.0] str 1.149999976158142\nDBG mat MN_NeonBlue em [0.01, 0.153, 1.0, 1.0] str 3.200000047683716\nDBG mat MN_NeonBlue2 em [0.014, 0.328, 1.0, 1.0] str 3.200000047683716\nDBG rendered ['D:\\\\SARIT\\\\NOVEXA- NoirDemons\\\\club t3 gym\\\\blender\\\\renders\\\\_dbg\\\\dbg_gym.png', 'D:\\\\SARIT\\\\NOVEXA- NoirDemons\\\\club t3 gym\\\\blender\\\\renders\\\\_dbg\\\\dbg_bay.png']\n",
+    "execution_time_ms": 91237.12
+  },
+  "timing_ms": 91237.21
+}

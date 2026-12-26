@@ -1,0 +1,57 @@
+{
+  "asset": "T3_GYM_CableMachine_v01",
+  "iteration": "iter_001",
+  "created_at": "2026-12-25T10:46:37Z",
+  "renders": [
+    {
+      "file": "qa/assets/T3_GYM_CableMachine_v01/iter_001/renders/front.png",
+      "view": "front",
+      "bytes": 517967,
+      "sha256_16": "416a7c5a3189f12f"
+    },
+    {
+      "file": "qa/assets/T3_GYM_CableMachine_v01/iter_001/renders/matched.png",
+      "view": "matched",
+      "bytes": 533329,
+      "sha256_16": "244977079d14cfbd"
+    },
+    {
+      "file": "qa/assets/T3_GYM_CableMachine_v01/iter_001/renders/side.png",
+      "view": "side",
+      "bytes": 487416,
+      "sha256_16": "58897f4761246687"
+    },
+    {
+      "file": "qa/assets/T3_GYM_CableMachine_v01/iter_001/renders/three_quarter.png",
+      "view": "three_quarter",
+      "bytes": 565673,
+      "sha256_16": "ed740675c01f5b5c"
+    }
+  ],
+  "reference": {
+    "primary": "refs/gym_video/selected/10_studio_wide_wood_floor_chandelier_f0790.jpg",
+    "extra": [
+      "refs/gym_video/selected/09_studio_rig_mirror_f0760.jpg"
+    ],
+    "note": "Selectorised cable station (generic)."
+  },
+  "rubric": {
+    "silhouette_and_proportions": 25,
+    "parts_and_detail_completeness": 20,
+    "materials_and_texture_realism": 25,
+    "lighting_response": 10,
+    "scale_and_fit_in_scene": 10,
+    "web_version_fidelity_and_cleanliness": 10
+  },
+  "hard_fails": [
+    "wrong object",
+    "floating or intersecting geometry",
+    "missing textures",
+    "stretched UVs",
+    "wrong brand colours",
+    "GLB over budget",
+    "copyrighted character or unconsented real person"
+  ],
+  "pass_rule": "total >= 86 and hard_fails empty; confirmed by a second fresh judge",
+  "judge_prompt": "You are a brutally honest, impartial 3D art critic. Compare each render with its reference. Do not be kind. Score each rubric line with visible evidence. 90+ means a viewer could mistake it for a photo at web size; 70 means clearly CG; below 50 means wrong object. Return JSON: {scores:{}, total, hard_fails:[], flaws:[{where, problem, fix, priority}]}."
+}

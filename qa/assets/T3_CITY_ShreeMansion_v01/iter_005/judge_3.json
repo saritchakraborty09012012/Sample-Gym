@@ -1,0 +1,35 @@
+{
+  "asset": "T3_CITY_ShreeMansion_v01",
+  "iteration": "iter_005",
+  "judge": "buffy parity judge pass 3 (renders vs real night street photo refs/building/real/clubt3_ext_02.png)",
+  "date": "2026-12-25",
+  "evidence_viewed": [
+    "qa/assets/T3_CITY_ShreeMansion_v01/iter_005/renders/matched.png",
+    "qa/assets/T3_CITY_ShreeMansion_v01/iter_005/renders/hero.png",
+    "qa/assets/T3_CITY_ShreeMansion_v01/iter_005/renders/street.png",
+    "qa/assets/T3_CITY_ShreeMansion_v01/iter_005/renders/front.png",
+    "qa/assets/T3_CITY_ShreeMansion_v01/iter_005/renders/side.png",
+    "qa/assets/T3_CITY_ShreeMansion_v01/iter_005/renders/three_quarter.png",
+    "refs/building/real/clubt3_ext_02.png",
+    "close crop of the gym window row"
+  ],
+  "scores": {
+    "silhouette_and_proportions": 20,
+    "parts_and_detail_completeness": 18,
+    "materials_and_texture_realism": 18,
+    "lighting_response": 8,
+    "scale_and_fit_in_scene": 9,
+    "web_version_fidelity_and_cleanliness": 8
+  },
+  "total": 81,
+  "pass_rule": "total >= 86 and hard_fails empty; two independent passing reports required",
+  "passed": false,
+  "hard_fails": [],
+  "flaws": [
+    {"where": "foreground car (matched view)", "problem": "Car is a boxy old-SUV shape with flat panels and a roof-rack silhouette; the real photo has a rounded dark hatchback with two bright tail-lamps.", "fix": "Remodel the hatchback with a sloped hatch, rounded roof and cleaner tail-lamp clusters; reduce rim light further.", "priority": 1},
+    {"where": "kerb scooter row", "problem": "Scooters still read as near-identical clones standing in a row; several tail lamps glow bright red.", "fix": "Use 2-3 different scooter silhouettes / fewer scooters / more colour and angle variation.", "priority": 2},
+    {"where": "gym window interior", "problem": "Back wall reads cool grey-blue with an arch-like lighting patch; real gym interior is warm cream. Neons now read clearly as blue chevrons and crosses (fixed in iter_005).", "fix": "Warm the interior back wall material and add interior silhouettes (racks, screens) behind the glass.", "priority": 2},
+    {"where": "overall finish", "problem": "Still a clean CG archviz look: uniform stucco, crisp edges, no haze/grunge, no people; at web size it is recognisable as a render, not a photo.", "fix": "Add grunge and wear maps, atmospheric haze, softer bloom, authored street clutter; this is where a photo-real pass would need real photographic textures or external tools.", "priority": 1}
+  ],
+  "notes": "iter_005 fixed the hidden gym interior (black filler block moved behind the back walls). Blue neon chevrons/crosses, white fans and warm bulbs now show in the five gym windows like the reference photo. Showroom bays read as a lit jewellery showroom. Budget passes: mansion GLB 6.8 MB (<= 8 MB), all public/models 28.1 MB (<= 35 MB). Honest score 79 -> 81. The 86 gate is NOT reached: remaining gap is photoreal finish (car, scooters, textures, haze), which needs more modelling/authoring passes."
+}

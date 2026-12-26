@@ -1,0 +1,97 @@
+{
+  "asset": "T3_CITY_ShreeMansion_v01",
+  "iteration": "iter_006",
+  "judge_role": "judge_02 - fresh independent blind review (general subagent ses_d4fde9bdeffeLvIgmskB1YF0wt); prompt qa/tools/judge_prompts/T3_CITY_ShreeMansion_v01_iter006.txt",
+  "evidence_viewed": [
+    "qa/assets/T3_CITY_ShreeMansion_v01/iter_006/renders/hero.png",
+    "qa/assets/T3_CITY_ShreeMansion_v01/iter_006/renders/matched.png",
+    "qa/assets/T3_CITY_ShreeMansion_v01/iter_006/renders/front.png",
+    "qa/assets/T3_CITY_ShreeMansion_v01/iter_006/renders/street.png",
+    "qa/assets/T3_CITY_ShreeMansion_v01/iter_006/renders/side.png",
+    "qa/assets/T3_CITY_ShreeMansion_v01/iter_006/renders/three_quarter.png",
+    "refs/building/real/clubt3_ext_02.png",
+    "refs/building/real/_analysis_*.png"
+  ],
+  "scores": {
+    "silhouette_and_proportions": 17,
+    "parts_and_detail_completeness": 12,
+    "materials_and_texture_realism": 13,
+    "lighting_response": 5,
+    "scale_and_fit_in_scene": 6,
+    "web_version_fidelity_and_cleanliness": 7
+  },
+  "total": 60,
+  "hard_fails": [],
+  "flaws": [
+    {
+      "where": "Upper storeys above the IPEC board (hero, matched, front)",
+      "problem": "The storey stack above IPEC is effectively black: the prominent lit off-white cornice band, the cream chajja/awnings, the grey-blue rendered upper wall and parapet/roof clutter seen in the photo are missing or invisible. In hero/matched the two upper lit windows read as glowing rectangles floating in a black void, making the building look 4 storeys tall instead of the photo's full facade.",
+      "fix": "Add/spill-light the off-white cornice band, moulded brackets and chajja, model the grey-blue upper storey and parapet with faint rim/fill light so the wall is readable, and add parapet/roof clutter silhouette.",
+      "priority": "high"
+    },
+    {
+      "where": "Ground-floor KISNA showroom bays",
+      "problem": "Showroom fronts are flat, blown-out cream emissive panels with no interior depth, glass reflection or jewellery detail; the red figurine poster and 'Gift' circle read as crude flat CG graphics. Much hotter than the photo's warm but detailed interiors.",
+      "fix": "Reduce emission, add interior recess depth with display counters, shelves, warm pool lighting, glass overlay reflections and finer poster artwork; keep highlights below clipping.",
+      "priority": "high"
+    },
+    {
+      "where": "Foreground road / kerb / sidewalk (matched, front, hero)",
+      "problem": "In matched.png the bottom third is crushed pure black with no asphalt texture, sheen, debris or kerb definition; scooter wheels and car underbody disappear into blackness. Photo road is dark but clearly grainy asphalt with subtle bluish sheen.",
+      "fix": "Lift ambient/exposure on the road, add visible asphalt albedo/normal/roughness variation, puddle sheen and light pools from shopfront and lamps; ensure kerb and sidewalk edge are readable.",
+      "priority": "high"
+    },
+    {
+      "where": "CLUB T3 GYM sign box",
+      "problem": "Panel reads slate/navy blue instead of the photo's black backlit box, and the letters sit small inside a too-wide, low-contrast panel with big empty margins. In the photo the sign glows tightly around bold white CLUB and yellow T3/GYM.",
+      "fix": "Make the box near-black, narrow it closer to photo proportions (~55% of KISNA fascia width), enlarge/re-weight the lettering and give the letters emissive backlight glow with slight bloom.",
+      "priority": "high"
+    },
+    {
+      "where": "IPEC red board",
+      "problem": "Board is uniformly self-lit saturated crimson and more eye-catching than the shopfront, while the photo's board is a dimmer, muted brick red lit only by ambient/spill light. Subtext and emblem are tiny/flat.",
+      "fix": "Darken/desaturate the red, reduce emission so it is ambient-lit, and add slight grime/paper texture and better logo/text detail.",
+      "priority": "medium"
+    },
+    {
+      "where": "KISNA navy dotted fascia",
+      "problem": "Lights read as a uniform procedural LED pin-dot grid rather than irregular fairy-light strings with varying brightness, sparkle and glow; the dangling vertical light strings at the left/right edges of the photo are absent, and letters have no halation.",
+      "fix": "Vary dot size/brightness per bulb, add sagging string geometry, hanging side strings, and mild bloom around lights and lettering.",
+      "priority": "medium"
+    },
+    {
+      "where": "Gym floor window row",
+      "problem": "Motifs are generic plus/cross shapes rather than the photo's blue chevrons and starburst, warm bulbs read pale white rather than golden amber, and the gym interior behind the glass is pure black with no ceiling structure or glass reflections.",
+      "fix": "Use blue chevron/star-burst neon shapes, tint warm bulbs amber, and add a dimly visible gym interior and reflective glass with mullions.",
+      "priority": "medium"
+    },
+    {
+      "where": "Herro/matched framing and street composition",
+      "problem": "Matched view is a distant near-elevation with ~35% dead black foreground; hero crops the car and street almost entirely, so the asset reads as a facade placard rather than the low-angle street scene. The photo's dramatic low-angle perspective with the large foreground car is lost.",
+      "fix": "Move camera closer and lower with slight tilt to match the photo's perspective, keep the car and scooter cluster in frame, and crop the dead sky/road.",
+      "priority": "medium"
+    },
+    {
+      "where": "Foreground car and scooter row",
+      "problem": "Car is a dark low-detail blocky lump with one red lamp blob and in street.png an overexposed white patch on the body; scooters are ~9 identical evenly spaced clones across the full frontage instead of the photo's 4-5 clustered bikes, and their forms read as flat toy-like silhouettes.",
+      "fix": "Improve car body/tail-lamp/window/chrome detail and exposure, add scooter model variation, cluster them right of centre, and check emissive material causing the white blowout.",
+      "priority": "medium"
+    },
+    {
+      "where": "Left neighbour hoarding and right block",
+      "problem": "Left neighbour's large painted mural hoarding (prominent left column in the photo) is reduced to small simplified panels; 'MEDICAL STORE'/'PROVISION STORE'/'MOBILE' signs look like flat generic white text boxes; scaffolding/netting on the right block is absent.",
+      "fix": "Enlarge and detail the left mural hoarding, add scaffolding/netting on right edge, and give neighbour signs proper board materials and realistic lighting.",
+      "priority": "low"
+    },
+    {
+      "where": "Global night lighting and glow",
+      "problem": "Street lamps are visible but cast no readable light pool on wall or road; no bloom/halation around KISNA letters, fairy lights or neon; shadow areas crush to pure black, creating a cut-out look against the black sky.",
+      "fix": "Enable/bloom compositing, add practical light falloff from lamps onto facade and road, raise fill slightly on shadowed facades to separate building from sky.",
+      "priority": "low"
+    }
+  ],
+  "notes": "No hard fails confirmed: geometry is clean, no UV stretching or missing textures visible, placeholder plate is expected. The asset is recognisable from IPEC downward but the invisible upper storeys, blown-out flat showroom, blacked-out road and weak sign lighting keep it clearly in CG territory.",
+  "pass": false,
+  "pass_rule": "total >= 86 and hard_fails empty, confirmed by two fresh independent judges",
+  "verdict": "NOT_PASSED (60 < 86)"
+}

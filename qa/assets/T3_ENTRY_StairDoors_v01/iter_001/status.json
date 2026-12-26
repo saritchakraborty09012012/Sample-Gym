@@ -1,0 +1,11 @@
+{
+  "asset": "T3_ENTRY_StairDoors_v01",
+  "iteration": "iter_001",
+  "total": 67,
+  "hard_fails": [],
+  "passed": false,
+  "verdict": "NOT_PASSED",
+  "judge_01": "judge_01.json",
+  "judge_02": null,
+  "note": "Failing after judge 1; second judge not needed for a definitive fail."
+}

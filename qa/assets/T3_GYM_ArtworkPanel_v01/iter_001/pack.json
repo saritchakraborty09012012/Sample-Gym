@@ -1,0 +1,57 @@
+{
+  "asset": "T3_GYM_ArtworkPanel_v01",
+  "iteration": "iter_001",
+  "created_at": "2026-12-25T10:46:36Z",
+  "renders": [
+    {
+      "file": "qa/assets/T3_GYM_ArtworkPanel_v01/iter_001/renders/front.png",
+      "view": "front",
+      "bytes": 700137,
+      "sha256_16": "b7a2a0d6e8790be5"
+    },
+    {
+      "file": "qa/assets/T3_GYM_ArtworkPanel_v01/iter_001/renders/matched.png",
+      "view": "matched",
+      "bytes": 709525,
+      "sha256_16": "bddc6748bb505a29"
+    },
+    {
+      "file": "qa/assets/T3_GYM_ArtworkPanel_v01/iter_001/renders/side.png",
+      "view": "side",
+      "bytes": 571773,
+      "sha256_16": "ef1daf27c04d5a90"
+    },
+    {
+      "file": "qa/assets/T3_GYM_ArtworkPanel_v01/iter_001/renders/three_quarter.png",
+      "view": "three_quarter",
+      "bytes": 690287,
+      "sha256_16": "992f7ae5d3bb24e0"
+    }
+  ],
+  "reference": {
+    "primary": null,
+    "extra": [
+      "refs/gym_video/selected/02_mural_copyrighted_do_not_reproduce_f0190.jpg"
+    ],
+    "note": "ORIGINAL artwork replacing the copyrighted anime mural seen in the video (do NOT compare content to the mural; judge quality as a brand illustration)."
+  },
+  "rubric": {
+    "silhouette_and_proportions": 25,
+    "parts_and_detail_completeness": 20,
+    "materials_and_texture_realism": 25,
+    "lighting_response": 10,
+    "scale_and_fit_in_scene": 10,
+    "web_version_fidelity_and_cleanliness": 10
+  },
+  "hard_fails": [
+    "wrong object",
+    "floating or intersecting geometry",
+    "missing textures",
+    "stretched UVs",
+    "wrong brand colours",
+    "GLB over budget",
+    "copyrighted character or unconsented real person"
+  ],
+  "pass_rule": "total >= 86 and hard_fails empty; confirmed by a second fresh judge",
+  "judge_prompt": "You are a brutally honest, impartial 3D art critic. Compare each render with its reference. Do not be kind. Score each rubric line with visible evidence. 90+ means a viewer could mistake it for a photo at web size; 70 means clearly CG; below 50 means wrong object. Return JSON: {scores:{}, total, hard_fails:[], flaws:[{where, problem, fix, priority}]}."
+}

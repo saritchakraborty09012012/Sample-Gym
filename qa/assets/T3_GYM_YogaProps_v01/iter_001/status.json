@@ -1,0 +1,14 @@
+{
+  "asset": "T3_GYM_YogaProps_v01",
+  "iteration": "iter_001",
+  "totals": {
+    "judge_01": 44
+  },
+  "hard_fails": [
+    "floating or intersecting geometry: the tan ring hovers upright in mid-air in three_quarter.png with a detached shadow, and the purple rolled mat visibly clips into the teal mat's edge",
+    "missing textures: every prop is flat untextured base colour with no albedo/roughness/normal maps (no fabric weave, no cork grain, no foam pores)"
+  ],
+  "passed": false,
+  "verdict": "NOT_PASSED",
+  "note": "Judge_01 = 44 (<86) with TWO hard fails (floating/intersecting geometry; untextured flat-colour props). Depicts toy-like rings/tubes and a kettlebell instead of believable yoga props. No second judge run (first judge already fails the >=86 gate)."
+}

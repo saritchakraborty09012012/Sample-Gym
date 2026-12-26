@@ -1,0 +1,11 @@
+{
+  "asset": "T3_GYM_SquatRack_v01",
+  "iteration": "iter_001",
+  "totals": {
+    "judge_01": 63
+  },
+  "hard_fails": [],
+  "passed": false,
+  "verdict": "NOT_PASSED",
+  "note": "Judge_01 = 63 (<86). Fails: neon-glow plates, untextured powdercoat, toy caps, rivets instead of adjustment holes, irregular pull-up bar, missing knurl/collars. No second judge run (first judge already fails the >=86 gate)."
+}

@@ -1,0 +1,184 @@
+{
+  "base": "http://127.0.0.1:55058",
+  "shots": [
+    {
+      "p": 0.62,
+      "file": "qa/website/desk-p062.png",
+      "info": {
+        "y": 6417,
+        "top": 0,
+        "dist": 10350,
+        "height": 11250
+      },
+      "canvas": {
+        "w": 1440,
+        "h": 900,
+        "top": 0,
+        "visible": "1"
+      }
+    },
+    {
+      "p": 0.66,
+      "file": "qa/website/desk-p066.png",
+      "info": {
+        "y": 6831,
+        "top": 0,
+        "dist": 10350,
+        "height": 11250
+      },
+      "canvas": {
+        "w": 1440,
+        "h": 900,
+        "top": 0,
+        "visible": "1"
+      }
+    },
+    {
+      "p": 0.7,
+      "file": "qa/website/desk-p070.png",
+      "info": {
+        "y": 7244.999999999999,
+        "top": 0,
+        "dist": 10350,
+        "height": 11250
+      },
+      "canvas": {
+        "w": 1440,
+        "h": 900,
+        "top": 0,
+        "visible": "1"
+      }
+    },
+    {
+      "p": 0.74,
+      "file": "qa/website/desk-p074.png",
+      "info": {
+        "y": 7659,
+        "top": 0,
+        "dist": 10350,
+        "height": 11250
+      },
+      "canvas": {
+        "w": 1440,
+        "h": 900,
+        "top": 0,
+        "visible": "1"
+      }
+    },
+    {
+      "p": 0.78,
+      "file": "qa/website/desk-p078.png",
+      "info": {
+        "y": 8073,
+        "top": 0,
+        "dist": 10350,
+        "height": 11250
+      },
+      "canvas": {
+        "w": 1440,
+        "h": 900,
+        "top": 0,
+        "visible": "1"
+      }
+    },
+    {
+      "p": 0.82,
+      "file": "qa/website/desk-p082.png",
+      "info": {
+        "y": 8487,
+        "top": 0,
+        "dist": 10350,
+        "height": 11250
+      },
+      "canvas": {
+        "w": 1440,
+        "h": 900,
+        "top": 0,
+        "visible": "1"
+      }
+    },
+    {
+      "p": 0.86,
+      "file": "qa/website/desk-p086.png",
+      "info": {
+        "y": 8901,
+        "top": 0,
+        "dist": 10350,
+        "height": 11250
+      },
+      "canvas": {
+        "w": 1440,
+        "h": 900,
+        "top": 0,
+        "visible": "1"
+      }
+    },
+    {
+      "p": 0.9,
+      "file": "qa/website/desk-p090.png",
+      "info": {
+        "y": 9315,
+        "top": 0,
+        "dist": 10350,
+        "height": 11250
+      },
+      "canvas": {
+        "w": 1440,
+        "h": 900,
+        "top": 0,
+        "visible": "1"
+      }
+    },
+    {
+      "p": 0.94,
+      "file": "qa/website/desk-p094.png",
+      "info": {
+        "y": 9729,
+        "top": 0,
+        "dist": 10350,
+        "height": 11250
+      },
+      "canvas": {
+        "w": 1440,
+        "h": 900,
+        "top": 0,
+        "visible": "1"
+      }
+    },
+    {
+      "p": 0.98,
+      "file": "qa/website/desk-p098.png",
+      "info": {
+        "y": 10143,
+        "top": 0,
+        "dist": 10350,
+        "height": 11250
+      },
+      "canvas": {
+        "w": 1440,
+        "h": 900,
+        "top": 0,
+        "visible": "1"
+      }
+    },
+    {
+      "p": 1,
+      "file": "qa/website/desk-p100.png",
+      "info": {
+        "y": 10350,
+        "top": 0,
+        "dist": 10350,
+        "height": 11250
+      },
+      "canvas": {
+        "w": 1440,
+        "h": 900,
+        "top": 0,
+        "visible": "1"
+      }
+    }
+  ],
+  "errors": [],
+  "failedRequests": [],
+  "serverTail": "▲ Next.js 16.5.3 (Turbopack)\n- Local:         http://127.0.0.1:55058\n- Network:       http://127.0.0.1:55058\n- Environments: .env.local\n✓ Ready in 904ms\n✓ Running next.config.ts took 74ms\n\n GET /api/health 200 in 3.7s (next.js: 90ms, application-code: 3.6s)\n GET / 200 in 5.4s (next.js: 154ms, application-code: 5.3s)\n[browser] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.\n"
+}

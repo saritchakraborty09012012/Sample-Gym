@@ -1,0 +1,64 @@
+{
+  "asset": "T3_GYM_WallSignage_v01",
+  "scores": {
+    "silhouette_and_proportions": 16,
+    "parts_and_detail_completeness": 10,
+    "materials_and_texture_realism": 9,
+    "lighting_response": 4,
+    "scale_and_fit_in_scene": 6,
+    "web_version_fidelity_and_cleanliness": 7
+  },
+  "total": 52,
+  "hard_fails": [],
+  "flaws": [
+    {
+      "where": "TRAIN / TRANSFORM / THRIVE wall lettering",
+      "problem": "Typography is wrong: render uses a wide, blocky, heavily extruded bevel font, while the reference uses a tall condensed grotesque with tight leading. TRANSFORM's cap height is roughly 25% smaller than TRAIN/THRIVE and the three lines are spaced far apart vertically, unlike the compact reference block.",
+      "fix": "Rebuild the text with a condensed bold grotesque matching the reference, equalise cap heights across all three lines, tighten line spacing, and use flat-cut or very shallow extrusion with minimal bevel.",
+      "priority": "high"
+    },
+    {
+      "where": "TRANSFORM and TRAIN letter faces",
+      "problem": "TRANSFORM is washed-out pale peach/salmon instead of the reference's saturated warm orange. TRAIN reads as brownish mid-grey while THRIVE is near-black, so the two 'black' lines do not match.",
+      "fix": "Set TRAIN and THRIVE to a consistent near-black, set TRANSFORM to a saturated orange matching the reference, and stop over-exposing the wall so the albedo reads correctly.",
+      "priority": "high"
+    },
+    {
+      "where": "Lower-left grey rectangle on the main wall (matched, front, side renders)",
+      "problem": "A large featureless flat-grey slab with no texture, thickness, frame, bevel or contact shadow sits on the wall; it is not in the reference and reads as an unfinished placeholder or pasted plane.",
+      "fix": "Remove it, or replace it with actual reference context (wall protection, low cabinet/rack, equipment) modelled with real thickness, material detail and grounded shadows.",
+      "priority": "high"
+    },
+    {
+      "where": "Main sign wall materials and lighting",
+      "problem": "Wall is a flat overexposed off-white with no roughness/microtexture variation; trims and baseboards are plain flat bands; letters cast almost no contact shadow. Reference has a dimmer, warmer wash with visible tonal gradient and darker surrounding structure.",
+      "fix": "Add subtle paint/plaster normal and roughness variation, reduce exposure, add a warm directional/wash light with AO and contact shadows, and give trims some sheen variation.",
+      "priority": "high"
+    },
+    {
+      "where": "Three-quarter render: T3 GYM CLUB logo wall",
+      "problem": "Wall is nearly pure black and severely underlit: GYM and CLUB are low-contrast dark grey and barely legible, the T3 monogram merges into a blobby shape with a muddy green glow, and the neon frame/ceiling fixtures dominate the crop.",
+      "fix": "Relight the wall with dedicated sign spotlights, clean up the T3 monogram geometry and edge definition, raise text albedo/contrast, and reframe so the full sign is visible.",
+      "priority": "high"
+    },
+    {
+      "where": "Thin lime-green line extending right from TRANSFORM and small dark placard at wall right",
+      "problem": "The lime line with a terminal dot appears to start from the word TRANSFORM and extends into empty wall; it has no counterpart in the reference and reads as a stray extrusion/geometry artifact. The small black placard with lime stripe also looks arbitrary.",
+      "fix": "Delete the stray line and terminal dot; remove or replace the placard with a documented reference fixture.",
+      "priority": "medium"
+    },
+    {
+      "where": "Column, top trim and surrounding wall context",
+      "problem": "Column and trims are simplistic boxes with uniform materials; the orange column reveal is a thin neon-like edge line rather than a lit recess. Ceiling, turf and equipment context from the reference are absent or reduced to flat planes.",
+      "fix": "Model the orange-lit reveal with proper recessed geometry and emission, add subtle panel seams and roughness variation, and add simplified but grounded ceiling/turf context.",
+      "priority": "medium"
+    },
+    {
+      "where": "Matched camera framing",
+      "problem": "Matched view is a close crop that cuts off the wall's left edge and fills most of the frame with blank overexposed wall, losing the close shot context and scale cues seen in the reference.",
+      "fix": "Pull the matched camera back to include the full wall extent, column and some floor/ceiling context so the sign block's real proportions and placement can be judged.",
+      "priority": "low"
+    }
+  ],
+  "judge_role": "judge_01 (single independent blind review; failing first judge is sufficient to mark NOT_PASSED for legacy assets)"
+}

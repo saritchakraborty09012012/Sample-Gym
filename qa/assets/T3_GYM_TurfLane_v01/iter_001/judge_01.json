@@ -1,0 +1,64 @@
+{
+  "asset": "T3_GYM_TurfLane_v01",
+  "scores": {
+    "silhouette_and_proportions": 17,
+    "parts_and_detail_completeness": 13,
+    "materials_and_texture_realism": 8,
+    "lighting_response": 4,
+    "scale_and_fit_in_scene": 7,
+    "web_version_fidelity_and_cleanliness": 5
+  },
+  "total": 54,
+  "hard_fails": [],
+  "flaws": [
+    {
+      "where": "Turf surface in all renders (especially matched.png and front.png foreground/midground)",
+      "problem": "A large central panel is a flat, untextured pastel mint-green slab with zero fiber/nap detail, next to textured panels; this reads as a missing/broken material slot and breaks continuity of the lane.",
+      "fix": "Apply one consistent artificial-turf material across the whole lane with continuous UVs (no per-panel material swap); add blade/nap normal detail and subtle blade-length variation so no section is flat color.",
+      "priority": "high"
+    },
+    {
+      "where": "Turf lane texture tiling across the full length (front.png, three_quarter.png, matched.png)",
+      "problem": "Visible checker-grid tiling: repeating lighter/darker square tiles with hard seams and a burlap/weave pattern that reads as cheap carpet tiles or grass mat, not turf pile. Repetition is obvious at web size.",
+      "fix": "Replace tileable weave with a seamless multi-scale turf texture or procedural blade scatter driven by world-space UVs; remove per-tile luminance checker and visible seams; combine with macro/micro variation in an atlas or blended layers.",
+      "priority": "high"
+    },
+    {
+      "where": "Overall render lighting and exposure vs reference frames 03/04",
+      "problem": "Renders are flat, evenly bright studio-lit CG with blown-out white fixtures; the reference is a dark, moody interior with glowing blue/orange chevrons, dark emerald turf, and strong light falloff. The asset loses the reference's atmosphere entirely, and the pastel green is far off the reference's deep saturated green.",
+      "fix": "Darken ambient/exposure, drive lighting from the emissive chevrons and fixtures, shift turf base color to a deeper green, add rough sheen under lights, and grade renders to match the reference's contrast before judging materials.",
+      "priority": "high"
+    },
+    {
+      "where": "Turf lighting response and pillar/turf contact (matched.png, side.png)",
+      "problem": "No roughness variation or sheen on turf, no directionality from overhead lights, and weak contact/ambient occlusion where pillars meet the turf and border; pillars look pasted rather than grounded.",
+      "fix": "Add AO/contact shadow decals or baked AO under pillar plinths, roughness map with patchy worn sheen on turf, and let overhead emissives cast light pools and soft shadows.",
+      "priority": "medium"
+    },
+    {
+      "where": "Lane edges (all renders)",
+      "problem": "A thick, glossy black rail/curb with bright specular streaks runs along both turf edges; the reference turf meets the grey rubber and wood flooring flush with no raised metallic curb. It reads as a running track/invented element.",
+      "fix": "Remove the glossy black rail or replace with a thin flush dark seam/binding strip with matte roughness so the turf sits flush against the rubber and wood floors.",
+      "priority": "medium"
+    },
+    {
+      "where": "End-of-lane wall (matched.png, front.png)",
+      "problem": "'TRAIN TRANSFORM THRIVE' is mostly hidden behind a pillar in front.png (only 'TRA.../TRA.../THR...' visible) and completely absent in matched.png's end wall, whereas the reference shows the full slogan centered and visible at the end of the lane. Two yellow cones/ladder marks at the end also look like invented placeholder props.",
+      "fix": "Recenter the slogan on the wall visible at the lane's end (as in reference), verify it is unobstructed from the canonical matched camera, and replace the cone/bar placeholder props with reference-accurate equipment or remove them.",
+      "priority": "medium"
+    },
+    {
+      "where": "Side and wood/rubber floors (side.png, front.png)",
+      "problem": "Wood planks are uniformly orange with flat broad bands and harsh black seams; grey rubber is flat noise speckle; both look plastic and procedural next to the reference's subdued, worn surfaces.",
+      "fix": "Desaturate and vary wood plank tone/roughness per plank, soften seams, add wear and roughness breakup to rubber, and reduce procedural regularity.",
+      "priority": "low"
+    },
+    {
+      "where": "Left-wall black 'windows' in side.png/front.png",
+      "problem": "Large glossy black rectangles show odd interior reflections/voids with floating light shapes; they read as broken openings or black mirrors rather than intentional glazing.",
+      "fix": "Replace with proper tinted glass material with plausible interior reflection or convert to solid wall/mirror panels; ensure no geometry leaks are visible.",
+      "priority": "low"
+    }
+  ],
+  "judge_role": "judge_01 (single independent blind review; failing first judge is sufficient to mark NOT_PASSED for legacy assets)"
+}

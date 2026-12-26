@@ -1,0 +1,11 @@
+{
+  "asset": "T3_GYM_WallSignage_v01",
+  "iteration": "iter_001",
+  "totals": {
+    "judge_01": 52
+  },
+  "hard_fails": [],
+  "passed": false,
+  "verdict": "NOT_PASSED",
+  "note": "Judge_01 = 52 (<86). Fails: wrong blocky typography, washed-out colour, flat placeholder grey rectangle, overexposed flat wall, underlit logo wall, stray lime line. No second judge run (first judge already fails the >=86 gate)."
+}

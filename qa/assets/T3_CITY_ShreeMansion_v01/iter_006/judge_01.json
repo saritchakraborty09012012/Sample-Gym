@@ -1,0 +1,96 @@
+{
+  "asset": "T3_CITY_ShreeMansion_v01",
+  "iteration": "iter_006",
+  "judge_role": "judge_01 - fresh independent blind review (general subagent ses_d4fde9be1ffeRHdJnfm6yzibhP); prompt qa/tools/judge_prompts/T3_CITY_ShreeMansion_v01_iter006.txt",
+  "evidence_viewed": [
+    "qa/assets/T3_CITY_ShreeMansion_v01/iter_006/renders/hero.png",
+    "qa/assets/T3_CITY_ShreeMansion_v01/iter_006/renders/matched.png",
+    "qa/assets/T3_CITY_ShreeMansion_v01/iter_006/renders/front.png",
+    "qa/assets/T3_CITY_ShreeMansion_v01/iter_006/renders/street.png",
+    "qa/assets/T3_CITY_ShreeMansion_v01/iter_006/renders/side.png",
+    "qa/assets/T3_CITY_ShreeMansion_v01/iter_006/renders/three_quarter.png",
+    "refs/building/real/clubt3_ext_02.png",
+    "refs/building/real/_analysis_*.png"
+  ],
+  "scores": {
+    "silhouette_and_proportions": 18,
+    "parts_and_detail_completeness": 13,
+    "materials_and_texture_realism": 13,
+    "lighting_response": 6,
+    "scale_and_fit_in_scene": 6,
+    "web_version_fidelity_and_cleanliness": 5
+  },
+  "total": 61,
+  "hard_fails": [],
+  "flaws": [
+    {
+      "where": "Upper facade above IPEC board",
+      "problem": "The prominent off-white horizontal band/chajja and cream awning from the photo are missing. The wall above the IPEC board dissolves into pure black, and the window row reads as flat dark cutouts, so the distinctive layered storey stack of the real building is lost.",
+      "fix": "Add the off-white band/chajja with subtle night fill light, the cream awning over the right window, visible window frames/sills, parapet edge and roof clutter; lift ambient/rim exposure so the upper storeys separate from the black sky.",
+      "priority": "high"
+    },
+    {
+      "where": "Gym floor neon and windows",
+      "problem": "Neon motifs are generic blue plus/X shapes, while the photo shows right-pointing chevrons alongside crosses. White ceiling fans visible in the photo are not legible, and the windows have no interior depth; the neon reads as glow stickers on black glass.",
+      "fix": "Model the chevron/cross motifs as in the photo, add visible white ceiling fans and dim gym interior depth/reflections behind the glazing.",
+      "priority": "high"
+    },
+    {
+      "where": "Parked car and scooter row",
+      "problem": "The car is boxy and toy-like, with crude rear/taillight geometry, and in matched.png it sits too small against a black void. The scooters are near-identical chunky repeated models lined up uniformly, which is an obvious CG tell at web size.",
+      "fix": "Rebuild the car silhouette/hatch, glass, wheels and taillights with proper proportions and paint reflection. Vary scooter models, colours and poses, improve wheels/handlebars/mirrors, and add grounded contact shadows.",
+      "priority": "high"
+    },
+    {
+      "where": "KISNA dotted fascia",
+      "problem": "The LED dot grid shows strong diagonal moire/aliasing in hero.png and matched.png. The blue is much brighter and more saturated than the deep navy in the photo, and the subtitle 'DIAMOND & GOLD JEWELLERY / BY HARI KRISHNA GROUP' is cramped and partially lost in bloom.",
+      "fix": "Render the dot grid from a properly filtered high-resolution texture at lower density, darken the navy toward the photo, increase subtitle spacing/tracking and size slightly, and control exposure so lettering and dots stay crisp at hero resolution.",
+      "priority": "high"
+    },
+    {
+      "where": "Right block, right signs and left neighbour hoarding",
+      "problem": "The photo's scaffold/netting on the right block is absent. The right sign contains garbled pseudo-text (reads like 'NO FILE RE 0' / 'MOBILE') and the right shops are flat bright rectangles. On the left, the hoarding is a crude flat green panel with an abstract gold blob and 'DICAL STORE', which looks placeholder-grade.",
+      "fix": "Rebuild the right scaffold/net block, replace garbled signs with clean legible tenant signboards, add shopfront depth/interiors on both sides, and give the left hoarding a more faithful artwork/texture with proper lighting.",
+      "priority": "high"
+    },
+    {
+      "where": "Ground floor lobby, steps and people",
+      "problem": "The right-hand lobby/steps and the 3-4 people standing in front of the showroom in the photo are missing. The ground floor reads as an empty, perfectly clean shopfront with no human scale.",
+      "fix": "Add the lobby entrance and steps, and include a few tasteful silhouette/low-detail human figures near the entrance and scooters to match the photo's life and scale.",
+      "priority": "medium"
+    },
+    {
+      "where": "Road, sidewalk and kerb",
+      "problem": "Asphalt is a flat, uniform dark surface with no aggregate, wear, scuffing, pothole or debris, and the sidewalk/kerb almost disappears into black. Shop and lamp light does not spill convincingly onto the pavement.",
+      "fix": "Use a higher-detail asphalt material with roughness/normal variation, visible kerb and paving edges, a few scraps/leaf/pothole details, and light pools/specular spill from the shopfront and lamps.",
+      "priority": "medium"
+    },
+    {
+      "where": "Lighting and exposure balance",
+      "problem": "Upper storeys are black-crushed, shop interiors are flat and overexposed, IPEC's white panel clips, and the two modern LED streetlamps are blown-out white spots competing with the signage. Glow lacks subtlety compared with a real phone-night exposure.",
+      "fix": "Tone-map highlights, reduce lamp intensity and bloom size, lower interior emission slightly, add warm bounce onto pavement and facade, and introduce gentle ambient fill on dark storeys.",
+      "priority": "medium"
+    },
+    {
+      "where": "Hero/matched framing and composition",
+      "problem": "In hero.png the scooters are cropped mid-body at the bottom edge and the prominent foreground car is almost entirely lost. In matched.png roughly the bottom third is empty black void, weakening comparison to the photo.",
+      "fix": "Recompose hero to include the foreground car/road and a complete scooter baseline, and raise/re-aim the matched camera so the bottom foreground contains road, car and bikes like the reference.",
+      "priority": "medium"
+    },
+    {
+      "where": "Street context around the building",
+      "problem": "Surroundings fall into a featureless black void: no utility poles/wires, no distant shop/city glow or skyline, no trees/edge clutter. In front.png/side.png/three_quarter.png the building reads as an isolated diorama box.",
+      "fix": "Add poles and a few overhead wires, dim neighbouring facade detail, distant warm light points/sky glow, and subtle foreground clutter so the block feels embedded in a real street.",
+      "priority": "medium"
+    },
+    {
+      "where": "Side view foreground pole",
+      "problem": "In side.png a dark streetlight pole runs vertically through the centre of the IPEC and KISNA signage, obscuring the brand names.",
+      "fix": "Shift the pole to a third-line position or adjust the side camera so the pole does not bisect the main signage.",
+      "priority": "low"
+    }
+  ],
+  "pass": false,
+  "pass_rule": "total >= 86 and hard_fails empty, confirmed by two fresh independent judges",
+  "verdict": "NOT_PASSED (61 < 86)"
+}

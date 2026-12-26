@@ -1,0 +1,13 @@
+{
+  "asset": "T3_CITY_BokaroDistrict_v01",
+  "iteration": "iter_001",
+  "total": 35,
+  "hard_fails": [
+    "intersecting geometry: buildings sit on and overlap road ribbons in multiple views, and a large green ground slab clips through the terrain at hard angles in side.png"
+  ],
+  "passed": false,
+  "verdict": "NOT_PASSED",
+  "judge_01": "judge_01.json",
+  "judge_02": null,
+  "note": "Failing after judge 1; second judge not needed for a definitive fail."
+}

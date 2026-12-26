@@ -1,0 +1,59 @@
+{
+  "asset": "T3_GYM_ArtworkPanel_v01",
+  "iteration": "iter_001",
+  "judge_role": "asset-judge (blind, fresh subagent; images + rubric only)",
+  "judge_index": 1,
+  "judged_at": "2026-12-25",
+  "evidence": "qa/assets/T3_GYM_ArtworkPanel_v01/iter_001/renders/ + pack.json",
+  "scores": {
+    "silhouette_and_proportions": 17,
+    "parts_and_detail_completeness": 16,
+    "materials_and_texture_realism": 13,
+    "lighting_response": 5,
+    "scale_and_fit_in_scene": 8,
+    "web_version_fidelity_and_cleanliness": 8
+  },
+  "total": 67,
+  "hard_fails": [],
+  "flaws": [
+    {
+      "where": "central figure, raised left arm and spear",
+      "problem": "The fist sits beside the spear shaft instead of gripping it; shaft reads as passing behind the body.",
+      "fix": "Redraw hand wrapping the shaft with fingers/thumb overlapping it and align shaft angle through the grip.",
+      "priority": "high"
+    },
+    {
+      "where": "figure anatomy and clothing shapes",
+      "problem": "Mannequin-like stiff vector anatomy: tube legs, slab feet, wedge torso, ambiguous cape/shield shape.",
+      "fix": "Strengthen pose with weight shift, taper limbs, define cape folds or shield rim, add helmet character.",
+      "priority": "high"
+    },
+    {
+      "where": "print surface and frame material",
+      "problem": "Reads as flat digital illustration pasted on a wall: no paper grain, ink variation, or frame bevel.",
+      "fix": "Add subtle paper fibre/bump, ink halftone at close range, defined frame profile/bevel, mat border.",
+      "priority": "high"
+    },
+    {
+      "where": "lighting response on the panel",
+      "problem": "Panel almost uniformly bright; no glass sheen variation.",
+      "fix": "Let glazing pick up soft room highlights; darken unlit corners; tighter contact shadow.",
+      "priority": "medium"
+    },
+    {
+      "where": "composition bottom edge",
+      "problem": "Stray-looking border ticks and cramped bottom margin.",
+      "fix": "Make border marks intentional motifs and give bottom margin breathing room.",
+      "priority": "low"
+    },
+    {
+      "where": "overall creative concept",
+      "problem": "Generic geometric masked warrior trope; weak gym brand identity beyond palette.",
+      "fix": "Integrate a distinctive T3/brand motif so it reads as commissioned brand art.",
+      "priority": "medium"
+    }
+  ],
+  "pass": false,
+  "pass_rule": "total >= 86 and hard_fails empty; requires second fresh judge confirmation",
+  "verdict": "NOT PASSED - below 86 / hard fail"
+}

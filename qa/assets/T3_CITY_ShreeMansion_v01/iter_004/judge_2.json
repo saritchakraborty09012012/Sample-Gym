@@ -1,0 +1,33 @@
+{
+  "asset": "T3_CITY_ShreeMansion_v01",
+  "iteration": "iter_004",
+  "judge": "buffy parity judge pass 2 (renders vs real night street photo refs/building/real/clubt3_ext_02.png)",
+  "date": "2026-12-25",
+  "evidence_viewed": [
+    "qa/assets/T3_CITY_ShreeMansion_v01/iter_004/renders/matched.png",
+    "qa/assets/T3_CITY_ShreeMansion_v01/iter_004/renders/hero.png",
+    "qa/assets/T3_CITY_ShreeMansion_v01/iter_004/renders/street.png",
+    "qa/assets/T3_CITY_ShreeMansion_v01/iter_004/renders/front.png",
+    "refs/building/real/clubt3_ext_02.png",
+    "close crops of the gym window row and ground-floor bays"
+  ],
+  "scores": {
+    "silhouette_and_proportions": 20,
+    "parts_and_detail_completeness": 17,
+    "materials_and_texture_realism": 17,
+    "lighting_response": 8,
+    "scale_and_fit_in_scene": 9,
+    "web_version_fidelity_and_cleanliness": 8
+  },
+  "total": 79,
+  "pass_rule": "total >= 86 and hard_fails empty",
+  "passed": false,
+  "hard_fails": [],
+  "flaws": [
+    {"where": "gym window row", "problem": "A black filler block (mn_gym_backblock) sits in front of the back wall and neon chevrons, so the row renders as a black void with fans and bulbs only; the blue neon never shows.", "fix": "Move the filler block behind the interior back walls so the warm wall and blue neon chevrons/crosses show through the glass.", "priority": 1},
+    {"where": "foreground car (matched view)", "problem": "Car reads as a boxy old SUV built from flat panels; the real photo has a rounded dark hatchback.", "fix": "Round the hatchback body and darken the paint response; not yet done.", "priority": 2},
+    {"where": "kerb scooter row", "problem": "Scooters still read as near-identical clones in a row and most tail lamps look lit.", "fix": "Finer per-scooter variation (body shape, plate, boxes, lamp off) or fewer scooters.", "priority": 2},
+    {"where": "overall finish", "problem": "Clean CG look: uniform stucco, crisp edges, no lens haze, no people; at web size it is still clearly a render, not a photo.", "fix": "Add grunge/wear maps, softer atmospheric haze, subtle camera lens/bloom, more authored street clutter.", "priority": 2}
+  ],
+  "notes": "iter_004 fixed the size budget: public/models total 28.08 MB (<= 35 MB), mansion GLB 6.75 MB (<= 8 MB) after scripts/optimize-glb.py. Showroom bays now read as a lit jewellery showroom (shelves, promo panels, busts, counters, glass glare) instead of pastel posters. Honest score rises 71 -> 79. Still below the 86 gate; the blocker is the hidden gym interior and the remaining CG look."
+}

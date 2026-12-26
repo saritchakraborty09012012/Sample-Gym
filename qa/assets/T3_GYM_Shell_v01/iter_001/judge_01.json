@@ -1,0 +1,65 @@
+{
+  "asset": "T3_GYM_Shell_v01",
+  "scores": {
+    "silhouette_and_proportions": 18,
+    "parts_and_detail_completeness": 13,
+    "materials_and_texture_realism": 12,
+    "lighting_response": 6,
+    "scale_and_fit_in_scene": 7,
+    "web_version_fidelity_and_cleanliness": 6
+  },
+  "total": 62,
+  "hard_fails": [],
+  "flaws": [
+    {
+      "where": "Center turf lane (all views)",
+      "problem": "Turf is bright, saturated light green with visible rectangular tile seams and moire repeat; reference turf is a darker, softer green with natural fibre variation.",
+      "fix": "Darken to deep green, remove per-tile brightness seams, add subtle directional blade/fibre normal and roughness variation.",
+      "priority": "high"
+    },
+    {
+      "where": "Ceiling (all views)",
+      "problem": "Flat black ceiling lacks the reference's defining linear LED fixtures and ceiling fans; only vague light blobs and noisy grey splotches appear.",
+      "fix": "Add at least the linear LED pendant bars and ceiling fans (or clearly model mount points), clean the AO/noise blotches on the ceiling planes.",
+      "priority": "high"
+    },
+    {
+      "where": "Back wall beyond turf lane (matched/front)",
+      "problem": "Back wall is a blank white panel; reference has the large 'TRAIN TRANSFORM THRIVE' signage and wall dressing that anchors the space.",
+      "fix": "Add signage/wall graphics and trim on the end wall, or a modelled feature wall matching the reference.",
+      "priority": "medium"
+    },
+    {
+      "where": "Wood floor (three_quarter, matched right)",
+      "problem": "Wood is oversaturated peach/orange with hard high-contrast plank pattern; planks in three_quarter read too wide and the pattern repeats obviously.",
+      "fix": "Desaturate to warm medium-brown, narrow plank width to real scale, use longer non-repeating planks with subtle roughness/grain variation.",
+      "priority": "high"
+    },
+    {
+      "where": "Grey partition wall (three_quarter) and grey kiosk/box (front right)",
+      "problem": "Both are untextured flat grey extrusions that read as primitive placeholders; kiosk has a single yellow stick and black vent bars with no believable material.",
+      "fix": "Give them proper material response (roughness map, micro detail, edge wear/trim), and detail or replace the kiosk with reference-appropriate equipment/desk.",
+      "priority": "high"
+    },
+    {
+      "where": "Mirror wall (three_quarter and left in matched)",
+      "problem": "Mirror reflections are inconsistent: a white curved blob floats in the reflection in three_quarter, and left mirrors in matched reflect grey panels/turf strip that don't match the room's columns.",
+      "fix": "Verify planar reflection setup/cubemap so mirrors reflect actual columns, turf, wood and lights; remove the blob artifact.",
+      "priority": "high"
+    },
+    {
+      "where": "Turf edges / floor strips",
+      "problem": "Grey rubber side channels along turf read as thick raised curbs with overly crisp edges, unlike the flat flush transition in the reference.",
+      "fix": "Flatten transition strips, match width and finish to reference, add slight wear at edges.",
+      "priority": "low"
+    },
+    {
+      "where": "Rubber floor and walls (matched/side)",
+      "problem": "Speckled rubber looks like uniform noise; white walls are clean flat planes with no scuffs, trims, or AC/ducts visible in reference.",
+      "fix": "Vary speckle density and roughness, add baseboard and edge trims, scuffs and service details (ducts/conduits) along upper walls.",
+      "priority": "medium"
+    }
+  ],
+  "note": "Strict score: captures the gym layout (turf lane, black columns with orange reveals, rubber/wood zones, mirrors) but reads as a generic bright CG blockout, not the specific moody reference. Main gap is material realism (plastic turf, orange wood, grey placeholders), missing ceiling fixtures/signage, and mirror reflection artifacts.",
+  "judge_role": "judge_01 (single independent blind review; failing first judge is sufficient to mark NOT_PASSED for legacy assets)"
+}

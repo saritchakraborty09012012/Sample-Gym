@@ -1,0 +1,13 @@
+{
+  "asset": "T3_GYM_CableMachine_v01",
+  "iteration": "iter_001",
+  "total": 63,
+  "hard_fails": [
+    "floating geometry: the console/tablet panel in the centre of the frame is suspended in mid-air with no bracket, arm or attachment (visible in matched, front and three_quarter)"
+  ],
+  "passed": false,
+  "verdict": "NOT_PASSED",
+  "judge_01": "judge_01.json",
+  "judge_02": null,
+  "note": "Failing after judge 1; second judge not needed for a definitive fail."
+}

@@ -1,0 +1,73 @@
+{
+  "asset": "T3_GYM_YogaProps_v01",
+  "scores": {
+    "silhouette_and_proportions": 14,
+    "parts_and_detail_completeness": 9,
+    "materials_and_texture_realism": 8,
+    "lighting_response": 4,
+    "scale_and_fit_in_scene": 3,
+    "web_version_fidelity_and_cleanliness": 6
+  },
+  "total": 44,
+  "hard_fails": [
+    "floating or intersecting geometry: the tan ring hovers upright in mid-air in three_quarter.png with a detached shadow, and the purple rolled mat visibly clips into the teal mat's edge",
+    "missing textures: every prop is flat untextured base colour with no albedo/roughness/normal maps (no fabric weave, no cork grain, no foam pores)"
+  ],
+  "flaws": [
+    {
+      "where": "three_quarter.png / all views - tan circular ring",
+      "problem": "Reads as a giant donut/bagel or swim ring, not a yoga wheel; the rim is a smooth uniform torus with no cushioned tread, no inner grip handles, and no scale cues. It also floats upright off the floor in three_quarter view.",
+      "fix": "Rebuild as a proper yoga wheel: 33 cm diameter, ~13 cm wide textured/cushioned rim with subtle tread pattern, visible hollow inner core with two grip handles, and ground it on its rim with a real contact shadow.",
+      "priority": "high"
+    },
+    {
+      "where": "matched/front/side - black ribbed cylinder",
+      "problem": "Ambiguous object: reads as a ribbed toy tube or tyre segment rather than a foam roller or rolled mat; the glossy plastic ribs and hard cut ends look synthetic. Scale relative to the mat is off (too short and fat for a foam roller, too rigid for a mat).",
+      "fix": "Either make it a proper high-density EVA foam roller (90 cm x 15 cm, matte closed-cell foam, subtle seams, bevelled ends) or a properly rolled mat with visible spiral edge and two elastic straps.",
+      "priority": "high"
+    },
+    {
+      "where": "matched/front - three coloured rings (lime/orange/black) and white coils",
+      "problem": "Read as toy rings/quotas; thin smooth torus with no fabric webbing, no buckle, no stitch line, no printed size label. They also appear oversized versus the blocks and mat.",
+      "fix": "Rebuild as cotton yoga straps with flat woven ribbon geometry (thin rectangular cross-section, not round torus), metal D-ring buckle, stitched overlap and matte woven roughness; make the white one a tightly coiled strap with visible layered spiral.",
+      "priority": "high"
+    },
+    {
+      "where": "left side - black kettlebell with orange band",
+      "problem": "Not a yoga prop at all, and its glossy plastic look plus oversized scale versus the cork blocks breaks the yoga-set read.",
+      "fix": "Remove the kettlebell, or replace it with a recognised yoga item (bolster/meditation cushion/zafu, cork brick stack, or a rolled blanket); if kept, at least swap to matte cast-iron/powder-coat material and correct scale.",
+      "priority": "medium"
+    },
+    {
+      "where": "all props - teal mat, purple rolled mat, rollers",
+      "problem": "Materials are flat, saturated candy colours (teal/purple/lime) with uniform roughness and zero surface detail. Real mats are PVC/EVA/cork/jute with micro-grain, slight sheen variation, wear at edges, and restrained colours. No plastic-wrap highlights or fabric micro-texture anywhere.",
+      "fix": "Add proper PBR maps: subtle noise/cell micro-detail in roughness and normal for PVC/EVA, fine cork speckle for blocks, woven thread normal for straps, anisotropic sheen for fabric. Desaturate the palette toward realistic yoga tones (sage, slate, charcoal, dusty rose, natural cork) and add roughness variation (0.55-0.85 matte).",
+      "priority": "high"
+    },
+    {
+      "where": "cork blocks (two tan bricks)",
+      "problem": "Smooth clay-like slabs with a single orange pill on top; no cork granule texture, no chamfered worn edges, no embossed logo, and the orange pill stub reads as a random plastic tab.",
+      "fix": "Add procedural cork speckle albedo + bump, 4-6 mm rounded/bevelled edges, slightly uneven stack rotation, and a subtle debossed logo instead of the orange pill.",
+      "priority": "medium"
+    },
+    {
+      "where": "purple rolled mat vs teal mat edge",
+      "problem": "The purple bolster/rolled mat visibly interpenetrates the teal mat's purple border in matched.png and three_quarter.png; the teal mat also hovers/lacks thickness at the curled corner.",
+      "fix": "Offset the purple roll tangentially so it rests on top of, not through, the mat edge; give the mat a 4-6 mm solidified thickness with a bevel and a slight natural curl.",
+      "priority": "medium"
+    },
+    {
+      "where": "lighting and ground plane",
+      "problem": "Props sit on a featureless white/grey cyclorama instead of the wood studio floor from the reference; shadows are soft and nearly absent under several items, there is no AO/tint bounce, and the tan ring casts a detached shadow. Ambient-only look makes objects feel pasted on.",
+      "fix": "Render/place on the wood plank floor material with warm key light plus rim; add a shadow-catching ground, contact AO, and warm bounce so every prop has a tight contact shadow. Verify no object floats.",
+      "priority": "high"
+    },
+    {
+      "where": "front.png / side.png background",
+      "problem": "Black band across the top of the frame plus a hard horizon line makes the studio backdrop look unfinished.",
+      "fix": "Use a seamless cyclorama or the actual scene background so the QA renders are clean.",
+      "priority": "low"
+    }
+  ],
+  "judge_role": "judge_01 (single independent blind review; failing first judge is sufficient to mark NOT_PASSED for legacy assets)"
+}

@@ -1,0 +1,112 @@
+{
+  "asset": "T3_CITY_ShreeMansion_v01",
+  "iteration": "iter_001",
+  "judge_role": "asset-judge (blind fresh subagent)",
+  "judge_index": 1,
+  "evidence": "qa/assets/T3_CITY_ShreeMansion_v01/iter_001/renders/ + pack.json + refs/building/real/clubt3_ext_02.png",
+  "scores": {
+    "silhouette_and_proportions": 17,
+    "parts_and_detail_completeness": 13,
+    "materials_and_texture_realism": 11,
+    "lighting_response": 5,
+    "scale_and_fit_in_scene": 6,
+    "web_version_fidelity_and_cleanliness": 5
+  },
+  "total": 57,
+  "hard_fails": [],
+  "flaws": [
+    {
+      "where": "hero/matched/front building top",
+      "problem": "Dark upper storey (small windows, one warm lit window right, parapet, rooftop AC/tank silhouette, top 12-15% of facade) missing; building ends in plain light-grey cornice above white-framed window row.",
+      "fix": "Add dark upper storey above off-white strip with recessed window openings (one warm emissive), parapet band, rooftop clutter.",
+      "priority": "high"
+    },
+    {
+      "where": "all renders facade walls and upper windows",
+      "problem": "Walls flat uniformly lit light-grey with no concrete grain/streaks/stains; windows dead-black planes with no glass reflection or frame depth.",
+      "fix": "Lower albedo to dark blue-grey, add grunge/streak/roughness, glossy dark glass with faint reflections and recessed reveals.",
+      "priority": "high"
+    },
+    {
+      "where": "matched lower-left / street bottom-left parked car",
+      "problem": "Crude boxy grey jeep/pickup with flat panels, block tail-lights, stick wheels; photo foreground is rounded black sedan with sculpted lamp cluster.",
+      "fix": "Rebuild as smooth dark sedan/hatchback with curved body, arches, tail-light assembly, chrome trim, clearcoat reflecting signs; placeholder plate visible.",
+      "priority": "high"
+    },
+    {
+      "where": "showroom bays all renders",
+      "problem": "Four bays repeat the same red/white poster card, flat over-bright emissive panels with no interior depth/glass/counters.",
+      "fix": "Recessed shop interiors with warm display lighting, counters, glass; 3-4 distinct poster layouts; lower emissive; vertical banner at entrance bay.",
+      "priority": "high"
+    },
+    {
+      "where": "trees and right-hand neighbour shop",
+      "problem": "Trees faceted low-poly dark-green blobs; right shop blown-out flat white panel with crude frame bars.",
+      "fix": "Higher-segment foliage or shadowed clusters; rebuild right neighbour as scaffold/bamboo frame with netting and dim warm interior; pull exposure below clipping.",
+      "priority": "high"
+    },
+    {
+      "where": "overall lighting and glow",
+      "problem": "Flat frontal fill; emissives hard crisp edges with no bloom; pure black sky void; showroom/right shop clip to white.",
+      "fix": "Cut ambient/fill, raise contrast so facade falls into shadow away from signs, compositor glare/bloom on fairy lights/neon/bulbs, tame emissives, faint charcoal sky gradient with distant city glow.",
+      "priority": "high"
+    },
+    {
+      "where": "upper window row left-centre window",
+      "problem": "Solid bright-blue rectangle inside one window reads as placeholder plane/material glitch.",
+      "fix": "Remove or replace with framed subtly lit pane.",
+      "priority": "medium"
+    },
+    {
+      "where": "KISNA fascia emblem and bulb rows",
+      "problem": "Lattice-diamond+K emblem replaced by generic 6-point snowflake; LED dot grid too uniform/cold; sparse top-edge string lights.",
+      "fix": "Approximate lattice-diamond+K emblem; warmer slightly irregular dots; sagging warm festoon strings along top/bottom fascia and bay pillars.",
+      "priority": "medium"
+    },
+    {
+      "where": "left neighbour and right street context",
+      "problem": "Left neighbour has invented bright T3 GYM striped hoarding + SMART MOBILE sign; photo left wall dark with saree hoarding + dim shop; right lacks scaffold/net/lane depth; no people.",
+      "fix": "Dark neutral hoarding/poster + small dim sign on left; scaffold/net + lane depth right; 2-3 unobtrusive posed figures at web-safe scale.",
+      "priority": "medium"
+    },
+    {
+      "where": "gym floor windows neon motifs",
+      "problem": "Blue plus/X/cross shapes uniform; photo shows varied blue chevrons, asterisk/starburst, X-with-plus, warm yellow chevrons, visible white ceiling fans.",
+      "fix": "Vary neon geometry to chevron/asterisk/X mix with warm-yellow accents; make white ceiling fans readable.",
+      "priority": "medium"
+    },
+    {
+      "where": "scooter row",
+      "problem": "8-10 identical copies perfectly perpendicular at even spacing, same red reflectors.",
+      "fix": "2-3 variants, randomise yaw/spacing/colours, vary rear details.",
+      "priority": "medium"
+    },
+    {
+      "where": "road surface",
+      "problem": "Flat near-black with isolated white oval blobs reading as paint-splat decals; asphalt lacks aggregate/dust/litter/tonal variation.",
+      "fix": "Textured asphalt with roughness variation + dust near kerb; remove white ovals or replace with believable debris.",
+      "priority": "medium"
+    },
+    {
+      "where": "wire across IPEC banner",
+      "problem": "Single taut straight diagonal cable slicing across sign with no visible poles/sag.",
+      "fix": "Bundled sagging service cables anchored to visible poles/insulators.",
+      "priority": "low"
+    },
+    {
+      "where": "upper window row right side and trim",
+      "problem": "Cream fabric chajja/awning over right upper windows and wall-mounted AC on upper floor missing; off-white band plain smooth with no joints.",
+      "fix": "Draped cream awning on right upper bay, AC outdoor unit, joint lines/staining on off-white band.",
+      "priority": "low"
+    },
+    {
+      "where": "hero composition",
+      "problem": "Building small and centred in large pure-black frame with top quarter empty; car awkwardly cropped bottom-left.",
+      "fix": "Tighten hero framing; fill upper frame with dark sky/neighbour masses or haze.",
+      "priority": "low"
+    }
+  ],
+  "pass": false,
+  "pass_rule": "total >= 86 and hard_fails empty, two independent fresh judges",
+  "verdict": "NOT PASSED - below 86"
+}

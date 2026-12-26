@@ -1,0 +1,65 @@
+{
+  "asset": "T3_GYM_Treadmill_v01",
+  "iteration": "iter_001",
+  "judge_role": "asset-judge (blind, fresh subagent; images + rubric only)",
+  "judge_index": 1,
+  "judged_at": "2026-12-25",
+  "evidence": "qa/assets/T3_GYM_Treadmill_v01/iter_001/renders/ + pack.json",
+  "scores": {
+    "silhouette_and_proportions": 19,
+    "parts_and_detail_completeness": 15,
+    "materials_and_texture_realism": 15,
+    "lighting_response": 8,
+    "scale_and_fit_in_scene": 7,
+    "web_version_fidelity_and_cleanliness": 8
+  },
+  "total": 72,
+  "hard_fails": [],
+  "flaws": [
+    {
+      "where": "Console display (matched/front/side/three_quarter)",
+      "problem": "Screen shows three flat solid-colour bars and an orange block with no digits, labels, gradients, or UI framing. Reads as a placeholder texture and is the biggest CG giveaway.",
+      "fix": "Add a realistic treadmill HUD texture: numeric speed/time/pace/incline readouts, program icons, subtle scanlines or glow, and physical bezel/glass reflection.",
+      "priority": "high"
+    },
+    {
+      "where": "Handrails and uprights (all views)",
+      "problem": "Only two short bullhorn stubs jut forward from the posts; no long side handrails or continuous front crossbar, and no rubber grip texture. From the front/side the arms look like stuck-on sausages.",
+      "fix": "Model full-length side handrails with a crossbar or curved bullhorn shape, add textured rubber grip sleeves, end caps, and proper mounting brackets.",
+      "priority": "high"
+    },
+    {
+      "where": "Deck and motor hood (matched/three_quarter/side)",
+      "problem": "Belt is a featureless flat dark plane with no seam, slight sheen variation, or texture. The rear motor area under the console reads as a flat exposed grey plate rather than a rounded hooded housing.",
+      "fix": "Add a distinct rounded motor hood with vents, panel seam and logo area; give the belt subtle rubber grain, edge seams, faint wear/sheen and a visible front roller.",
+      "priority": "high"
+    },
+    {
+      "where": "All black body panels",
+      "problem": "Nearly uniform glossy plastic with identical roughness across console, deck rails, and uprights; no micro-variation, scuffs, dust or satin-vs-gloss differentiation.",
+      "fix": "Add roughness/normal maps and subtle wear variation; differentiate glossy ABS console, satin powder-coated steel frame, matte rubber belt/grips, and brushed aluminium side rails.",
+      "priority": "medium"
+    },
+    {
+      "where": "Uprights, console shell, and deck side rails",
+      "problem": "Monolithic smooth surfaces with no panel gaps, bolts, vents, seams, cable routing, or generic branding decal; looks low-detail and toy-like up close.",
+      "fix": "Add fasteners, shell seams, vent slots, a generic brand mark/model label, and small cable/tube details under the console.",
+      "priority": "medium"
+    },
+    {
+      "where": "Red emergency/stop button (front/three_quarter)",
+      "problem": "Large glossy red dome on a plain black block reads like a toy button, with no safety-key collar or tether clip.",
+      "fix": "Replace with a recessed red safety-key housing, collar ring, and optional clip/tether detail at a smaller scale.",
+      "priority": "low"
+    },
+    {
+      "where": "Side render lighting",
+      "problem": "Blacks crush together and the console, mounts, and uprights merge into a near-monolithic silhouette; interior construction is hard to read.",
+      "fix": "Raise fill/rim light or add subtle edge highlights so uprights, handle mounts, and deck layers separate in side view.",
+      "priority": "low"
+    }
+  ],
+  "pass": false,
+  "pass_rule": "total >= 86 and hard_fails empty; requires second fresh judge confirmation",
+  "verdict": "NOT PASSED - below 86 / hard fail"
+}

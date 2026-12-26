@@ -1,0 +1,59 @@
+
+> club-t3-gym-website@1.0.0 qa:snapshots
+> node scripts/qa-snapshots.mjs --verbose-server
+
+PASS desktop / status=200 h1="CLUB T3 GYM" errs=0 reqFail=0 overflowX=0 canvas=1440x900
+PASS desktop /join status=200 h1="A NEW PREMIUM GYM IN SECTOR 4." errs=0 reqFail=0 overflowX=0
+PASS desktop /programs status=200 h1="TRAIN WITH PURPOSE." errs=0 reqFail=0 overflowX=0
+PASS desktop /membership status=200 h1="TRAIN. TRANSFORM. THRIVE." errs=0 reqFail=0 overflowX=0
+PASS desktop /trainers status=200 h1="REAL COACHES. REAL PROFILES." errs=0 reqFail=0 overflowX=0
+PASS desktop /gallery status=200 h1="A LOOK INSIDE." errs=0 reqFail=0 overflowX=0
+PASS desktop /contact status=200 h1="COME SAY HELLO." errs=0 reqFail=0 overflowX=0
+PASS desktop /trial status=200 h1="TRY THE FLOOR FIRST." errs=0 reqFail=0 overflowX=0
+PASS desktop /checkout status=200 h1="JOIN CLUB T3 GYM." errs=0 reqFail=0 overflowX=0
+PASS desktop /account status=200 h1="YOUR MEMBERSHIP, IN ONE PLACE." errs=0 reqFail=0 overflowX=0
+PASS desktop /admin status=200 h1="GYM ADMIN." errs=0 reqFail=0 overflowX=0
+PASS desktop /privacy status=200 h1="PRIVACY POLICY." errs=0 reqFail=0 overflowX=0
+PASS desktop /terms status=200 h1="TERMS OF USE." errs=0 reqFail=0 overflowX=0
+PASS desktop /refunds status=200 h1="REFUND & CANCELLATION POLICY." errs=0 reqFail=0 overflowX=0
+PASS desktop /payment/success status=200 h1="YOU'RE IN. LET'S TRAIN." errs=0 reqFail=0 overflowX=0
+PASS desktop /payment/failed status=200 h1="THAT DIDN'T GO THROUGH." errs=0 reqFail=0 overflowX=0
+PASS desktop /__qa_missing_page__ status=404 h1="THIS PAGE SKIPPED LEG DAY." errs=0 reqFail=0 overflowX=0
+PASS mobile  / status=200 h1="CLUB T3 GYM" errs=0 reqFail=0 overflowX=0
+PASS mobile  /join status=200 h1="A NEW PREMIUM GYM IN SECTOR 4." errs=0 reqFail=0 overflowX=0
+PASS mobile  /gallery status=200 h1="A LOOK INSIDE." errs=0 reqFail=0 overflowX=0
+PASS mobile  /membership status=200 h1="TRAIN. TRANSFORM. THRIVE." errs=0 reqFail=0 overflowX=0
+PASS mobile menu open/close errs=0
+SUMMARY {"desktopPass":17,"desktopTotal":17,"mobilePass":4,"mobileTotal":4,"serverErrors":0}
+Γû▓ Next.js 16.5.3 (Turbopack)
+- Local:         http://127.0.0.1:56744
+- Network:       http://127.0.0.1:56744
+- Environments: .env.local
+Γ£ô Ready in 781ms
+Γ£ô Running next.config.ts took 60ms
+
+ GET /api/health 200 in 2.1s (next.js: 72ms, application-code: 2.0s)
+ GET / 200 in 3.0s (next.js: 121ms, application-code: 2.9s)
+[browser] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.
+ GET /join 200 in 83ms (next.js: 13ms, application-code: 71ms)
+ GET /programs 200 in 290ms (next.js: 12ms, application-code: 277ms)
+ GET /membership 200 in 1022ms (next.js: 14ms, application-code: 1008ms)
+ GET /trainers 200 in 275ms (next.js: 13ms, application-code: 261ms)
+ GET /gallery 200 in 328ms (next.js: 14ms, application-code: 315ms)
+ GET /contact 200 in 69ms (next.js: 13ms, application-code: 57ms)
+ GET /trial 200 in 75ms (next.js: 14ms, application-code: 61ms)
+ GET /checkout 200 in 268ms (next.js: 15ms, application-code: 254ms)
+ GET /account 200 in 68ms (next.js: 11ms, application-code: 57ms)
+ GET /admin 200 in 67ms (next.js: 11ms, application-code: 56ms)
+ GET /privacy 200 in 60ms (next.js: 13ms, application-code: 47ms)
+ GET /terms 200 in 53ms (next.js: 10ms, application-code: 43ms)
+ GET /refunds 200 in 360ms (next.js: 15ms, application-code: 344ms)
+ GET /payment/success 200 in 69ms (next.js: 13ms, application-code: 56ms)
+ GET /payment/failed 200 in 49ms (next.js: 12ms, application-code: 37ms)
+ GET /__qa_missing_page__ 404 in 108ms (next.js: 75ms, application-code: 34ms)
+ GET / 200 in 415ms (next.js: 2ms, application-code: 413ms)
+ GET /join 200 in 79ms (next.js: 3ms, application-code: 76ms)
+ GET /gallery 200 in 335ms (next.js: 4ms, application-code: 332ms)
+ GET /membership 200 in 369ms (next.js: 3ms, application-code: 366ms)
+ GET / 200 in 415ms (next.js: 2.0ms, application-code: 413ms)
+
