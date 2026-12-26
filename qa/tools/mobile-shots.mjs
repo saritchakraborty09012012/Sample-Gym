@@ -1,8 +1,10 @@
 /**
  * Internal QA: mobile (phone) screenshots for every public route, the home page sections,
  * the mobile menu, and the 3D journey at several scroll progress values + explore mode.
- * Boots `next dev` on a free port, runs headless Chrome at 390x844 (phone viewport, touch),
- * and writes PNGs + report.json to qa/website/mobile/.
+ * Boots `next dev` on a free port (or `next start` against the existing production build when
+ * QA_MOBILE_SERVER=start — use this when free commit memory is too low for Turbopack), runs
+ * headless Chrome at 390x844 (phone viewport, touch), and writes PNGs + report.json to
+ * qa/website/mobile/.
  *
  * Usage: node qa/tools/mobile-shots.mjs [routes|journey|home|menu|explore|all] [progress csv]
  */
@@ -61,8 +63,9 @@ const nextBin = path.join(root, 'node_modules', 'next', 'dist', 'bin', 'next');
 const env = { ...process.env };
 delete env.NODE_ENV;
 Object.assign(env, { NEXT_PUBLIC_SITE_URL: base, NEXT_TELEMETRY_DISABLED: '1', PAYMENTS_MODE: 'mock', ALLOW_MOCK_PAYMENTS: 'true' });
+const serverMode = process.env.QA_MOBILE_SERVER === 'start' ? 'start' : 'dev';
 let log = '';
-const child = spawn(process.execPath, [nextBin, 'dev', '-p', String(port), '-H', '127.0.0.1'], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+const child = spawn(process.execPath, [nextBin, serverMode, '-p', String(port), '-H', '127.0.0.1'], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
 child.stdout.on('data', (d) => (log = (log + d.toString()).slice(-8000)));
 child.stderr.on('data', (d) => (log = (log + d.toString()).slice(-8000)));
 

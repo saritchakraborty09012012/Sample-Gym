@@ -8,8 +8,8 @@
   },
   "session": {
     "started": "2026-12-25",
-    "last_updated": "2026-12-26 11:45 IST (takeover session 2, final verification pass, D-028, D-029 sentinel removal)",
-    "current_task": "Release prep: mobile Explore + portrait framing, owner wall art, leftover test plan removed (D-027), mobile bottom-bar CTA changed to Membership (D-028), invented entry-wall Rising Sun Sentinel artwork removed (D-029), docs synced; awaiting owner inputs, print position confirmation and publish approval"
+    "last_updated": "2026-12-26 12:48 IST (live on Vercel; icon fix D-031 live in fe91b01)",
+    "current_task": "Live on Vercel https://club-t3-gym.vercel.app (latest fe91b01, D-031 Instagram icon fixed everywhere + earlier D-030 Vercel Next.js fix). Vercel env vars not set (DB/accounts disabled -> safe fallbacks). Awaiting owner review + BLANK_FIELDS; mobile routes QA fresh 16/16; full all-mobile run blocked by low memory/GPU crash this session."
   },
   "environment": {
     "os": "Windows (win32)",
@@ -26,9 +26,9 @@
     "3_website_pages_design": "BUILT — Next.js 16 App Router, 17 site pages + API routes; npx tsc --noEmit exit 0; vitest 63/63 pass; npm run build exit 0 (logs/next_build.log, 11:43 IST 2026-12-26, after D-028 and D-029). Gallery copy/data updated: 'Rising Sun Sentinel' gallery item removed from DB row, lib/site.ts fallback, db-seed and page copy (D-029).",
     "4_3d_assets_interior": "BUILT; T3_GYM_ArtworkPanel_v01 rebuilt 11:41 IST (D-029): only the two owner-supplied prints remain; entry-wall sentinel artwork removed (D-029).",
     "5_shree_mansion_exterior": "FROZEN by owner (D-023). Shipped GLB = iter_006 build (6.66 MB public). QA gate NOT met (iter_006 blind judges 61 + 60); iter_007 script edits remain unbuilt WIP.",
-    "6_website_integration_journey": "DONE — night-flight journey uses NASA ISS night photo (D-024); public/models = 16 GLBs / 15.89 MB (16,663,000 bytes); mobile Explore black-canvas bug fixed and zone cameras reframed (D-025)",
+    "6_website_integration_journey": "DONE - night-flight journey uses NASA ISS night photo (D-024); public/models = 16 GLBs / 15.74 MB (16,501,888 bytes); mobile Explore black-canvas bug fixed and zone cameras reframed (D-025); entry sentinel removed (D-029)",
     "7_payments_members_admin_tracking": "BUILT and kept DISABLED without keys (Razorpay, Meta Pixel/CAPI, SMS). Mock payments local non-prod only. Integration test script tests/integration/run.mjs exists (needs .env.local values; not run in this takeover). Leftover temporary test plan itest-plan-t95if3 from an earlier run (2026-12-25 09:59 UTC) was found public on /membership + /checkout and deleted 2026-12-26 (D-027); non-public test residue (28 audit_logs rows, QA member profile 'ITest Member') left in DB and recorded.",
-    "8_release_package": "DOCS SYNCED (STATE/LOG/DECISIONS/ASSET_MANIFEST/SOURCES/BLANK_FIELDS/HANDOVER). No publish, no deploy — awaiting owner approval and blanks."
+    "8_release_package": "DOCS SYNCED; Live on Vercel at https://club-t3-gym.vercel.app via GitHub integration (D-030, commit ede5677, deployment success 12:26 IST). Vercel env vars NOT configured (health db=false, supabase=false); payments disabled; owner business blanks still pending (BLANK_FIELDS.md)."
   },
   "assets": {
     "glb_in_public": 16,
@@ -77,9 +77,10 @@
     "asset_note": "Every iter_001 pack is NOT_PASSED (status files kept verbatim). Shree Mansion re-judged blind at iter_006 (61 + 60) — still below gate, owner accepted D-023. No asset claims a pass.",
     "website_mobile": {
       "harness": "node qa/tools/mobile-shots.mjs [routes|journey|home|menu|explore|all] (390x844, qa/website/mobile/report.json)",
-      "result": "16 routes HTTP 200, overflowX 0, 0 broken images, 0 page/app errors, 0 failed requests; menu opens/closes (10 links, 56 px targets; sheet still has Free Trial); 6 Explore zones render (sky overlay hidden); 16 journey screenshots 0.30-1.00; 11 home sections; only console entry = Playwright's own Node TimeoutNegativeWarning on /refunds",
-      "latest": "2026-12-26 11:07:47 IST (full 'all' run after D-025/D-026/D-027/D-028; report mtime 11:07:47)",
-      "console_noise": "Clean final run: Playwright's own Node TimeoutNegativeWarning only. Earlier runs while the Supabase pooler timed out also showed the app's own '[db] query failed ... CONNECT_TIMEOUT' console line (0 page/app errors, 0 failed requests)."
+      "result": "routes-only run (QA_MOBILE_SERVER=start): 16/16 routes HTTP 200, 0 page/app errors, 0 failed requests; fresh vp-*.png/full-*.png for all 16 routes (vp-home.png shows night-sky journey + CALL / WHATSAPP / MEMBERSHIP bar; vp-contact.png renders correctly). journey/home/explore arrays empty in the current report.json; last full `all` pass is 2026-12-26 11:07:47 IST pre-D-029.",
+      "latest": "2026-12-26 12:41:40 IST (routes-only, production build via QA_MOBILE_SERVER=start; report mtime 12:41, qa/website/mobile/report.json)",
+      "console_noise": "Clean final run: Playwright's own Node TimeoutNegativeWarning only. Earlier runs while the Supabase pooler timed out also showed the app's own '[db] query failed ... CONNECT_TIMEOUT' console line (0 page/app errors, 0 failed requests).",
+      "full_all_note": "Full `all` rerun after D-029 did not complete under low commit memory: dev mode crashed (`memory allocation of 1186771 bytes failed`); production `next start` mode got 16 routes 200 but lost the WebGL canvas after p=0.5 and hung at Home when Chrome GPU crashed (`--gpu-recent-crash-count=1`); killed. qa/website/mobile/explore-*.png and journey-*.png on disk are from interrupted runs, not a completed check."
     },
     "website_desktop": {
       "harness": "npm run qa:snapshots (1440x900 desktop + 390x844 narrow, mock payments; qa/website/report.json, logs/qa_snapshots_latest.log)",
@@ -88,25 +89,57 @@
       "screenshots": "qa/website/desktop-*.png, qa/website/mobile-*.png"
     },
     "live_check_2026_12_26": {
-      "production_server": "npm run start on http://localhost:3000 (logs/next_start.log); /api/health ok, paymentsMode disabled, meta pixel/capi false, db true at 11:08 IST",
       "browser": "built-in experimental browser tab tab_9a30f1c9-53f1-4570-a5c7-b88de3e7e2c4 at 800x606 (narrow desktop window, not a phone): h1 CLUB T3 GYM, quick actions CALL WHATSAPP MEMBERSHIP -> tel/wa.me//membership, 0 console errors, 0 broken images, header CTA still Free Trial",
       "ssr_checks": "/ , /membership , /checkout , /trial = HTTP 200 and no 'Integration Test Plan' string",
       "explore_check": "earlier built-in tab check on the 10:0x build: Explore -> interior rendered without black canvas; chips Entry/Turf lane/Strength/Cardio/Studio/Slogan wall; Slogan wall -> both owner prints + slogans; Strength -> rack + bench; journey p=0.70/0.84/0.89/0.96 headings + canvas present, 0 console errors",
-      "note": "Phone-width evidence is the 390x844 Playwright harness; live desktop evidence is 800x606 (built-in browser) and 1440x900 (qa:snapshots)."
+      "note": "Phone-width evidence is the 390x844 Playwright harness; live desktop evidence is 800x606 (built-in browser) and 1440x900 (qa:snapshots).",
+      "local_production_2026_12_26": "npm run start on http://localhost:3000 (logs/next_start.log); /api/health ok, paymentsMode disabled, meta pixel/capi false, db true at 11:08 IST | fresh SSR run 12:03 IST on the 11:43 build (health db true): /, /gallery, /membership, /checkout, /trial 200, no test plan/sentinel, quick actions Call/WhatsApp/Membership, gallery 7 figures, removed assets 404; server stopped afterwards",
+      "vercel_2026_12_26": {
+        "url": "https://club-t3-gym.vercel.app",
+        "commit": "fe91b01",
+        "status_checked": "Vercel status success 12:36:19 IST for fe91b01",
+        "routes": "/, /gallery, /membership, /checkout, /trial = 200 HTML; /api/health = 200 JSON; /robots.txt, /sitemap.xml, /manifest.webmanifest, /models/T3_GYM_ArtworkPanel_v01.glb = 200; /images/gallery/rising-sun-sentinel.webp = 404",
+        "health": {
+          "ok": true,
+          "db": false,
+          "supabase": false,
+          "database": false,
+          "paymentsMode": "disabled",
+          "meta": {
+            "pixel": false,
+            "capi": false
+          }
+        },
+        "content": "no Integration Test Plan / Rising Sun Sentinel / rising-sun-sentinel / original_artwork on /, /gallery, /membership, /checkout, /trial; /gallery 7 <figure> cards",
+        "env_note": "Vercel project environment variables not set; live DB/admin/accounts features disabled until owner adds them in Vercel settings (never commit .env.local).",
+        "icon_check": "all 16 public routes 200 with Instagram glyph (M16 11.37A4) for every handle occurrence; old Camera icon gone; live footer + contact screenshots reviewed (qa/tmp/live-footer-instagram.png, qa/tmp/live-contact-instagram.png)"
+      }
     },
-    "website_cta": "D-028: mobile bottom quick-action bar right CTA = Membership (/membership, CreditCard icon); Free Trial kept in header, menu sheet, footer and all other CTAs."
+    "website_cta": "D-028: mobile bottom quick-action bar right CTA = Membership (/membership, CreditCard icon); Free Trial kept in header, menu sheet, footer and all other CTAs.",
+    "icon_fix_d031": {
+      "date": "2026-12-26",
+      "commit": "fe91b01",
+      "component": "components/site/InstagramIcon.tsx",
+      "used_in": [
+        "components/site/SiteFooter.tsx (all pages)",
+        "app/(site)/contact/page.tsx (social button; address card/footer)"
+      ],
+      "why": "lucide-react 1.96 has no Instagram brand icon; old code used generic Camera",
+      "checks": "tsc exit 0; vitest 63/63; live: 16/16 routes 200, glyph present per handle, no old Camera next to handle"
+    }
   },
   "open_blockers": [
     "QA gate formally unmet for all 3D assets (0 passes); owner accepted Shree Mansion iter_006 by eye (D-023) but iter_006 scored 61 + 60 under blind judging.",
     "Owner wall art: hanging position is a design choice (back wall, left of slogans), not verified against the real gym; video does not clearly show these two prints. Pending owner confirmation (D-026).",
     "Owner-supplied wall-art images have no documented artist/licence — ownership rests on the owner supplying them.",
     "Business facts still owner-supplied blanks: membership plans & prices, founding-offer terms, trainers, Sunday hours, GSTIN/billing, refund/cancellation policy text, privacy/grievance details, official Google listing URL (BLANK_FIELDS.md). Public plans table is now empty of any active verified plan after D-027.",
-    "Live keys not provided: Razorpay, Meta Pixel/CAPI, SMS/OTP, lead-notification channel, Vercel deploy token/domain — dependent features stay disabled; nothing deployed or published.",
+    "Vercel: live at https://club-t3-gym.vercel.app (D-030) but project environment variables are not set -> /api/health db=false, supabase=false; DB-backed features (accounts/admin/leads persistence) and Razorpay/Meta/SMS remain disabled; no custom domain attached.",
     "Blender 5.3.1 not installed (5.3.0 used, D-002).",
     "Non-public DB residue from an earlier integration-test run left in Supabase: 28 audit_logs rows (2026-12-25) and QA member profile 'ITest Member' / phone 9876500005 (not shown publicly); clean manually or via a future integration run.",
-    "Supabase pooler intermittently times out from this machine (pages fall back safely; QA console noise); not a code bug but makes DB-backed QA flaky."
+    "Supabase pooler intermittently times out from this machine (pages fall back safely; QA console noise); not a code bug but makes DB-backed QA flaky.",
+    "Vercel env keys not provided: Supabase URL/anon/service-role, DATABASE_URL/DIRECT_DATABASE_URL, ADMIN_*, Razorpay, Meta Pixel/CAPI, SMS/OTP, lead-notification channel — dependent features stay in safe disabled/fallback modes on the live site."
   ],
-  "next_action": "Owner review of the live site (mobile bottom bar now shows Membership; remaining Free Trial buttons unchanged) and the two back-wall prints; fill BLANK_FIELDS.md and approve deployment. Optional: fresh blind judgment of rebuilt T3_GYM_ArtworkPanel_v01, clean non-public DB test residue.",
+  "next_action": "Owner review of https://club-t3-gym.vercel.app (live; DB env not set in Vercel yet); confirm the two back-wall print positions; fill BLANK_FIELDS.md; optionally add Vercel env vars for Supabase/admin if live accounts are wanted; optional fresh blind judgment of rebuilt T3_GYM_ArtworkPanel_v01, clean non-public DB test residue.",
   "database": {
     "provider": "Supabase project (url/keys in .env.local, not recorded here)",
     "public_plans_after_cleanup": "0 verified active plans (membership_plans has only founding-19: active=false, terms_status=TERMS_PENDING)",
@@ -130,5 +163,25 @@
       }
     },
     "connectivity_note": "Supabase pooler intermittently times out from this machine (DNS + TCP ok, then write CONNECT_TIMEOUT); pages fall back via safeQuery and stay HTTP 200; dev-mode QA can then log the app's own '[db] query failed' console line. Final runs 11:02-11:07 IST 2026-12-26 had no DB warnings."
+  },
+  "deployment": {
+    "vercel": {
+      "url": "https://club-t3-gym.vercel.app",
+      "project": "club-t3-gym",
+      "git_repo": "https://github.com/saritchakraborty09012012/Sample-Gym.git",
+      "branch": "main",
+      "live_commit": "fe91b01",
+      "first_commit": "81b6d41",
+      "status": "live (12:36-12:44 IST: all 16 public routes HTTP 200; Instagram glyph verified on all 16; deployment fe91b01 status success 12:36:19 IST)",
+      "fix": "vercel.json framework=nextjs + buildCommand=npm run build (D-030); initial deployment served public/ static only -> 404 on app routes",
+      "env": "NOT configured in Vercel: /api/health db=false, supabase=false; paymentsMode=disabled; meta pixel/capi false. Public pages use fallbacks.",
+      "custom_domain": "none attached",
+      "commits_live": [
+        "81b6d41 initial",
+        "ede5677 vercel.json Next.js fix (D-030)",
+        "fe91b01 Instagram icon fix (D-031)"
+      ],
+      "icon_check": "16/16 public routes 200; glyph M16 11.37A4 present for every @clubt3gym.sec4 (footer 1x, /contact 2x); no old lucide-camera next to handle"
+    }
   }
 }

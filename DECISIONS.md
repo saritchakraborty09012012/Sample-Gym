@@ -157,3 +157,32 @@ Format: `D-###` | date | decision | rationale | status.
   - Honest limits: the asset was rebuilt after its `iter_001` judgment, so it remains **UNJUDGED**; QA gate (D-022) still 0 passes.
 - **Evidence:** `npx tsc --noEmit` exit 0; `npm test` 63/63; `npm run build` exit 0 (11:43 IST, `logs/next_build.log`); fresh `npm run qa:snapshots` **17/17 desktop + 4/4 mobile PASS, 0 server errors** (rerun after a transient dev-server connect failure; gallery route now shows 7 items, no sentinel); GLB contains no sentinel/original_artwork/RisingSun strings.
 - **Status:** Implemented (2026-12-26). The invented artwork is gone from the 3D scene, GLB, public files and gallery.
+
+## D-030 - Vercel 404 fixed: `vercel.json` forces the Next.js framework preset
+- **Date:** 2026-12-26
+- **Context:** The owner connected `https://github.com/saritchakraborty09012012/Sample-Gym` to a Vercel project named `club-t3-gym` and sent a screenshot of `https://club-t3-gym.vercel.app` showing Vercel's `404: NOT_FOUND`. Probing showed static files under `public/` were served (e.g. `/models/T3_GYM_ArtworkPanel_v01.glb` -> 200) while `/`, `/api/health`, `/gallery`, `/robots.txt`, `/manifest.webmanifest` all returned Vercel's plain `NOT_FOUND` (79 bytes); `/public/...` and `/package.json` were 404. GitHub commit statuses showed the Vercel deployment for commit `81b6d41` completed ("success") in about 50 seconds. This matched Vercel treating the project as a static site ("Other" framework preset, output = `public/`) instead of running the Next.js builder. Root-cause setting mismatch is in the Vercel project settings (the repo itself has `package.json` with `next@16.5.3`, `build: next build`, `next.config.ts` at root, no `vercel.json` or middleware).
+- **Decision:** Add root `vercel.json` so the repository itself declares the framework (Vercel docs: `framework` overrides the Framework in Project Settings; `buildCommand` overrides Build Command in Project Settings):
+  ```json
+  {
+    "$schema": "https://openapi.vercel.sh/vercel.json",
+    "framework": "nextjs",
+    "buildCommand": "npm run build"
+  }
+  ```
+  Committed as `ede5677` and pushed to `main`. No dashboard access or Vercel token was available locally (`%APPDATA%\com.vercel.cli\Data` has no auth file; no `VERCEL_TOKEN`); the fix relies on the GitHub integration to rebuild on push. No app code, env secrets or `.env.local` were committed.
+- **Evidence (2026-12-26 12:25-12:28 IST):**
+  - GitHub commit status for `ede5677`: `Vercel state=pending` at 12:25:51 -> `state=success` ("Deployment has completed") at 12:26:22 IST.
+  - `https://club-t3-gym.vercel.app`: `/` 200 (154,808 B HTML, title "Club T3 GYM — Sector 4, Bokaro | Gym & Fitness Centre"), `/gallery` 200, `/membership` 200, `/checkout` 200, `/trial` 200, `/robots.txt` 200, `/sitemap.xml` 200, `/manifest.webmanifest` 200, `/models/T3_GYM_ArtworkPanel_v01.glb` 200 (353,068 B); `/images/gallery/rising-sun-sentinel.webp` 404.
+  - `/api/health`: `{"ok":true,"db":false,"time":"2026-12-26T06:56:43.974Z","paymentsMode":"disabled","meta":{"pixel":false,"capi":false},"supabase":false,"database":false}` — Vercel project has no environment variables set yet, so live DB/admin features stay in their safe disabled/fallback modes.
+  - Live SSR checks: no "Integration Test Plan", "Rising Sun Sentinel", "rising-sun-sentinel" or "original_artwork" on `/`, `/gallery`, `/membership`, `/checkout`, `/trial`; `/gallery` has 7 `<figure>` cards.
+- **Status:** Implemented and live (2026-12-26). If Vercel later ignores `vercel.json` because of an explicit dashboard override, set Settings -> Build & Development Settings -> Framework Preset = Next.js (Output Directory default, Build Command `npm run build`) and redeploy. Open: Vercel env vars (Supabase/DB/admin/analytics) not yet configured there; a custom domain is not attached.
+
+## D-031 - Instagram icon corrected everywhere (inline glyph replaces the generic Camera icon)
+- **Date:** 2026-12-26
+- **Context:** Owner sent a footer screenshot and asked "insta ka icon sahi kro re" (fix the Instagram icon), then clarified "sirf wahi ek jagah nhi, har jagah insta ka icon galat he. bohot jagah he" (not just that one place; the Instagram icon is wrong in many places). The footer and contact page used lucide-react's `Camera` icon next to `@clubt3gym.sec4`; `lucide-react@1.96.0` does not export an `Instagram` brand icon (tried: `tsc` error TS2305, runtime export `undefined`), so the generic camera outline was used as a stand-in.
+- **Decision:** Add `components/site/InstagramIcon.tsx` - a 24x24, 2px stroke, `currentColor` inline SVG with the standard Instagram glyph (rounded-square outline `rect 20x20 rx5`, circle/lens `path M16 11.37A4...`, flash dot `17.5,6.5`). Use it for **every** Instagram link in the site source (all of them are the shared footer = every page, plus the two spots on `/contact`: the social button and the address-card link):
+  - `components/site/SiteFooter.tsx`: removed `Camera` import, now `InstagramIcon` beside `SITE.instagramHandle` (site-wide footer).
+  - `app/(site)/contact/page.tsx`: removed `Camera` import, now `InstagramIcon` in the social button row and the handle is rendered via footer + address card.
+  - No other Instagram link/icon exists in the app source (searched `app/`, `components/`, `lib/`, `scripts/`, `services/`, `supabase/`, `marketing/`, `tests/` and all tracked image generators). The `Camera` icon in `app/(site)/gallery/page.tsx` is a gallery **category** badge unrelated to Instagram and was left unchanged. `https://www.instagram.com/clubt3gym.sec4/` link/handle unchanged.
+- **Evidence:** `npx tsc --noEmit` exit 0; `npx vitest run` 63/63 pass. Commit `fe91b01` pushed; Vercel deployment status for `fe91b01` = success at 12:36:19 IST. Live `https://club-t3-gym.vercel.app` checked at 12:36-12:44 IST on all 16 public routes (`/`, `/join`, `/programs`, `/membership`, `/trainers`, `/gallery`, `/contact`, `/trial`, `/checkout`, `/account`, `/admin`, `/privacy`, `/terms`, `/refunds`, `/payment/success`, `/payment/failed`): HTTP 200, Instagram SVG glyph `M16 11.37A4` present for every `@clubt3gym.sec4` occurrence (footer 1x; `/contact` 2x), zero `lucide-camera` icons next to the handle, zero old Camera icon beside handle. Live Playwright screenshots reviewed: `qa/tmp/live-footer-instagram.png`, `qa/tmp/live-contact-instagram.png` (both show the rounded-square + lens + dot Instagram glyph).
+- **Status:** Implemented and live (2026-12-26, commit `fe91b01`).

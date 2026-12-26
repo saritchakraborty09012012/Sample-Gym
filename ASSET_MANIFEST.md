@@ -35,7 +35,7 @@ QA gate status: **0 passing assets.** Every `iter_001` pack in `qa/assets/*/` is
 | `T3_CITY_BokaroDistrict_v01` | 8.77 MB procedural city massing (OSM 600 m data, ODbL) | Removed from `public/models/` and `blender/exports/`; gallery export `bokaro-district.webp` deleted. `qa/assets/T3_CITY_BokaroDistrict_v01/iter_001` record kept. |
 | `T3_CITY_SkyAtmosphere_v01` | 4.60 → 3.66 MB procedural sky / cloud deck | Removed the same way; `golden-hour-sky.webp` deleted. Journey now uses NASA ISS `iss023e029061` night photo (`public/images/journey-night-sky.webp`, see `SOURCES.md`). |
 
-The workspace is not a git repository, so the retired GLBs are not in any history (recoverable only by rebuilding from `blender/scripts/t3_city.py` / `make_sky_assets.py`).
+The workspace is now a git repository (initialized 2026-12-26, commit created, push to `https://github.com/saritchakraborty09012012/Sample-Gym.git` attempted); the retired GLBs were never committed (they were removed before the repo was created) and are recoverable only by rebuilding from `blender/scripts/t3_city.py` / `make_sky_assets.py`.
 
 ## Textures
 

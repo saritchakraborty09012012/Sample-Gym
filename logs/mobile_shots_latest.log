@@ -1,2 +1,17 @@
-ROUTE / status=200 h1="CLUB T3 GYM" overflowX=0 height=10624 broken=0 wide=4 errs=9 failReq=0
+ROUTE / status=200 h1="" overflowX=0 height=15468 broken=0 wide=4 errs=0 failReq=0
 ROUTE /join status=200 h1="A NEW PREMIUM GYM IN SECTOR 4." overflowX=0 height=5239 broken=0 wide=0 errs=0 failReq=0
+ROUTE /programs status=200 h1="TRAIN WITH PURPOSE." overflowX=0 height=5497 broken=0 wide=0 errs=0 failReq=0
+ROUTE /membership status=200 h1="TRAIN. TRANSFORM. THRIVE." overflowX=0 height=4811 broken=0 wide=0 errs=0 failReq=0
+ROUTE /trainers status=200 h1="REAL COACHES. REAL PROFILES." overflowX=0 height=3313 broken=0 wide=0 errs=0 failReq=0
+ROUTE /gallery status=200 h1="A LOOK INSIDE." overflowX=0 height=3564 broken=0 wide=0 errs=0 failReq=0
+ROUTE /contact status=200 h1="COME SAY HELLO." overflowX=0 height=3894 broken=0 wide=0 errs=0 failReq=0
+ROUTE /trial status=200 h1="TRY THE FLOOR FIRST." overflowX=0 height=3569 broken=0 wide=0 errs=0 failReq=0
+ROUTE /checkout status=200 h1="JOIN CLUB T3 GYM." overflowX=0 height=2175 broken=0 wide=0 errs=0 failReq=0
+ROUTE /account status=200 h1="YOUR MEMBERSHIP, IN ONE PLACE." overflowX=0 height=2062 broken=0 wide=0 errs=0 failReq=0
+ROUTE /admin status=200 h1="GYM ADMIN." overflowX=0 height=2100 broken=0 wide=0 errs=0 failReq=0
+ROUTE /privacy status=200 h1="PRIVACY POLICY." overflowX=0 height=4889 broken=0 wide=0 errs=0 failReq=0
+ROUTE /terms status=200 h1="TERMS OF USE." overflowX=0 height=4161 broken=0 wide=0 errs=0 failReq=0
+ROUTE /refunds status=200 h1="REFUND & CANCELLATION POLICY." overflowX=0 height=2546 broken=0 wide=0 errs=0 failReq=0
+ROUTE /payment/success status=200 h1="YOU'RE IN. LET'S TRAIN." overflowX=0 height=1874 broken=0 wide=0 errs=0 failReq=0
+ROUTE /payment/failed status=200 h1="THAT DIDN'T GO THROUGH." overflowX=0 height=1874 broken=0 wide=0 errs=0 failReq=0
+errors 0 appErrors 0 failedRequests 0
