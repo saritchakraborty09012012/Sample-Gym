@@ -26,38 +26,50 @@ const TICKER = [
   'Open Mon–Sat · 6 AM – 9:30 PM',
 ];
 
+/**
+ * Floor collage tiles. Every tile is a real frame from the gym's own walkthrough video
+ * (refs/source_videos/gym_walkthrough_original.mp4): seven looping clips cropped from the
+ * clean entry-axis shot (no title cards, no mural, no ceremony footage) plus the real logo card.
+ */
 const FLOOR_TILES = [
   {
-    img: '/images/gallery/strength-zone.webp',
-    alt: "In-house 3D reconstruction of the squat rack and lifting platform on Club T3 GYM's strength floor.",
+    img: '/images/gallery/real-turf-wall.webp',
+    video: '/videos/tour-turf-wall.mp4',
+    alt: 'Real footage from Club T3 GYM: the green turf lane leading to the TRAIN · TRANSFORM · THRIVE wall, with treadmills on the left.',
   },
   {
-    img: '/images/gallery/treadmills.webp',
-    alt: "In-house 3D reconstruction of a treadmill on Club T3 GYM's cardio strip.",
+    img: '/images/gallery/real-ceiling-fans.webp',
+    video: '/videos/tour-ceiling-fans.mp4',
+    alt: 'Real footage from Club T3 GYM: a white ceiling fan and a V-shaped warm LED pendant light on the black ceiling.',
   },
   {
-    img: '/images/gallery/entry-axis.webp',
-    alt: "In-house 3D reconstruction of the green turf lane, ceiling fans and blue LED coves at Club T3 GYM.",
+    img: '/images/gallery/real-floor-zones.webp',
+    video: '/videos/tour-floor-zones.mp4',
+    alt: 'Real footage from Club T3 GYM: treadmills and a rower on the rubber floor beside the green turf lane and the slogan wall.',
   },
   {
-    img: '/images/gallery/studio-zone.webp',
-    alt: "In-house 3D reconstruction of the wood-floor studio and ceiling chandelier at Club T3 GYM.",
+    img: '/images/gallery/real-treadmills.webp',
+    video: '/videos/tour-treadmills.mp4',
+    alt: 'Real footage from Club T3 GYM: chevron LED pendants in warm white and blue above the turf lane and the slogan wall.',
   },
   {
-    img: '/images/gallery/stair-doors.webp',
-    alt: "In-house 3D reconstruction of the stairway leading up to Club T3 GYM's entrance doors.",
+    img: '/images/gallery/real-pendant-lights.webp',
+    video: '/videos/tour-pendant-lights.mp4',
+    alt: 'Real footage from Club T3 GYM: pendant lights and linear LED tubes beside the glass partition along the turf lane.',
   },
   {
-    img: '/images/gallery/cardio-strip.webp',
-    alt: "In-house 3D reconstruction of a red spin bike on Club T3 GYM's cardio strip.",
+    img: '/images/gallery/real-brand-card.webp',
+    alt: 'CLUB T3 logo card from the gym walkthrough video.',
   },
   {
-    img: '/images/gallery/shree-mansion.webp',
-    alt: 'In-house 3D reconstruction of Shree Mansion at City Centre, Sector 4, Bokaro Steel City.',
+    img: '/images/gallery/real-cardio-strip.webp',
+    video: '/videos/tour-cardio-strip.mp4',
+    alt: 'Real footage from Club T3 GYM: treadmills lined up along the cardio strip next to the turf lane.',
   },
   {
-    img: '/images/gallery/brand-lockup.webp',
-    alt: "Club T3 GYM logo lockup as shown on the gym's feature wall.",
+    img: '/images/gallery/real-turf-lane.webp',
+    video: '/videos/tour-turf-lane.mp4',
+    alt: 'Real footage from Club T3 GYM: the green turf lane running between the rubber floor and the wood-look floor.',
   },
 ];
 
@@ -92,8 +104,8 @@ const GOALS = [
     word: 'Get stronger.',
     label: 'Strength training',
     copy: 'Free weights, a squat rack and selectorised machines on the wood-floor strength side. Ask the front desk about a beginner induction.',
-    img: '/images/gallery/strength-zone.webp',
-    alt: "In-house 3D reconstruction of the squat rack and lifting platform on Club T3 GYM's strength floor.",
+    img: '/images/gallery/goal-strength.webp',
+    alt: 'Black-and-white training photo: three people lifting barbells in a gym (representative image).',
     href: '/programs',
     cta: 'See strength training',
   },
@@ -101,8 +113,8 @@ const GOALS = [
     word: 'Lose fat.',
     label: 'Cardio & conditioning',
     copy: 'Treadmills, red spin bikes and a rower on one dedicated cardio strip beside the turf lane — for warm-ups, steady sessions and conditioning.',
-    img: '/images/gallery/treadmills.webp',
-    alt: "In-house 3D reconstruction of a treadmill on Club T3 GYM's cardio strip.",
+    img: '/images/gallery/goal-cardio.webp',
+    alt: 'Black-and-white training photo: a person running on a treadmill in front of large windows (representative image).',
     href: '/programs',
     cta: 'See cardio workouts',
   },
@@ -110,8 +122,8 @@ const GOALS = [
     word: 'Move better.',
     label: 'Turf, studio & mobility',
     copy: 'A green sprint turf lane through the centre, plus a wood-floor studio for functional work and mobility. Yoga and personal training are enquiry-only.',
-    img: '/images/gallery/entry-axis.webp',
-    alt: "In-house 3D reconstruction of the green turf lane, ceiling fans and blue LED coves at Club T3 GYM.",
+    img: '/images/gallery/goal-functional.webp',
+    alt: 'Black-and-white training photo: a woman training with battle ropes in a gym (representative image).',
     href: '/programs',
     cta: 'See the programs',
   },
@@ -605,7 +617,20 @@ export default function AfterJourney({
           <div className="t3-gym-collage">
             {FLOOR_TILES.map((t) => (
               <figure key={t.img} className="t3-gym-tile">
-                <img src={t.img} alt={t.alt} width={1600} height={1000} loading="lazy" decoding="async" />
+                <img src={t.img} alt={t.alt} width={640} height={480} loading="lazy" decoding="async" />
+                {t.video ? (
+                  <video
+                    className="t3-gym-video"
+                    src={t.video}
+                    muted
+                    loop
+                    autoPlay
+                    playsInline
+                    preload="metadata"
+                    aria-hidden="true"
+                    tabIndex={-1}
+                  />
+                ) : null}
               </figure>
             ))}
           </div>
@@ -647,9 +672,9 @@ export default function AfterJourney({
                     </Link>
                   </div>
                   <figure className="t3-goal-art">
-                    <img src={g.img} alt={g.alt} width={1600} height={1000} loading="lazy" decoding="async" />
+                    <img src={g.img} alt={g.alt} width={1400} height={874} loading="lazy" decoding="async" />
                     <figcaption>
-                      {String(i + 1).padStart(2, '0')} / {String(GOALS.length).padStart(2, '0')} · 3D reconstruction
+                      {String(i + 1).padStart(2, '0')} / {String(GOALS.length).padStart(2, '0')} · Representative image
                     </figcaption>
                   </figure>
                 </article>
