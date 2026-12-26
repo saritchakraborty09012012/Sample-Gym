@@ -8,7 +8,7 @@
   },
   "session": {
     "started": "2026-12-25",
-    "last_updated": "2026-12-26 17:05 IST (D-033 canonical URL fixed for Vercel auto-domain; D-032 live; Vercel env vars still pending)",
+    "last_updated": "2026-12-26 17:08 IST (D-033 canonical URL fix live in 7d631ae; D-032 live; Vercel env vars still pending)",
     "current_task": "D-032 full admin dashboard (permissions, admins, updates with images, forgot/reset flow, Excel-style tables) implemented, tested locally (tsc 0, 84/84 unit, E2E API 66/0, UI Playwright 24/24) and documented (docs/ADMIN_GUIDE.md); committed e03cacc, pushed and LIVE on Vercel (deployment success 13:52 IST). Vercel env vars still not set (live /admin shows config notice until owner adds them). Owner login admin@clubt3gym.local with the temporary 4-digit PIN (shared privately, not stored in repo) works against local/Supabase; reset emails need a real-email admin + Supabase redirect/template settings."
   },
   "environment": {
@@ -147,7 +147,7 @@
       "issue": "Live Vercel had no env vars -> sitemap/robots/canonical/og:url/JSON-LD emitted http://localhost:3000 (code fallback; .env.local localhost is local-only and correct for dev)",
       "fix": "lib/site-url.ts resolveSiteUrl(): explicit non-localhost NEXT_PUBLIC_SITE_URL -> Vercel VERCEL_PROJECT_PRODUCTION_URL / VERCEL_URL system env -> localhost fallback; localhost explicit value ignored on Vercel; wired in app/layout.tsx, lib/site.ts, lib/meta.ts, admin send_reset origin fallback; .env.example + docs/ADMIN_GUIDE.md updated",
       "tests": "tsc exit 0; vitest 93/93 (7 files, +9 site-url tests); build exit 0; simulated Vercel build on 127.0.0.1:3100: sitemap first loc https://club-t3-gym.vercel.app/, robots Host+Sitemap https://club-t3-gym.vercel.app, home canonical + og:url https://club-t3-gym.vercel.app, 0 localhost occurrences",
-      "status": "implemented + verified locally; live after push + Vercel deploy (no dashboard setting needed for the vercel.app domain)"
+      "status": "LIVE on Vercel (commit 7d631ae, deployment success 17:04:26 IST): live sitemap/robots/canonical/og:url all https://club-t3-gym.vercel.app, 0 localhost occurrences; no dashboard setting needed for the vercel.app domain"
     }
   },
   "open_blockers": [
