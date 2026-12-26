@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowUpRight, Camera, Clock, MapPin, MessageCircle, Phone } from 'lucide-react';
+import { ArrowUpRight, Clock, MapPin, MessageCircle, Phone } from 'lucide-react';
+import { InstagramIcon } from '@/components/site/InstagramIcon';
 import PageHero from '@/components/site/PageHero';
 import Reveal from '@/components/site/Reveal';
 import StatusPill from '@/components/site/StatusPill';
@@ -116,7 +117,7 @@ export default function ContactPage() {
 
             <div className="mt-4 flex flex-wrap gap-3">
               <a href={SITE.instagram} target="_blank" rel="noopener noreferrer" className="btn btn-ghost px-5 py-2.5 text-sm">
-                <Camera size={16} aria-hidden /> {SITE.instagramHandle}
+                <InstagramIcon size={16} aria-hidden /> {SITE.instagramHandle}
               </a>
               <a href={SITE.mapsListing} target="_blank" rel="noopener noreferrer" className="btn btn-ghost px-5 py-2.5 text-sm">
                 <MapPin size={16} aria-hidden /> Open in Google Maps

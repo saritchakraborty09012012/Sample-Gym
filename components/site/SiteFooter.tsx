@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { Camera, Clock, MapPin, Phone, MessageCircle } from 'lucide-react';
+import { Clock, MapPin, Phone, MessageCircle } from 'lucide-react';
+import { InstagramIcon } from '@/components/site/InstagramIcon';
 import Logo from './Logo';
 import { FOOTER_LINKS, SITE } from '@/lib/site';
 
@@ -80,7 +81,7 @@ export default function SiteFooter() {
                   <MessageCircle size={16} className="text-volt" aria-hidden /> WhatsApp
                 </a>
                 <a href={SITE.instagram} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-paper transition-colors hover:text-volt">
-                  <Camera size={16} className="text-volt" aria-hidden /> {SITE.instagramHandle}
+                  <InstagramIcon size={16} className="text-volt" aria-hidden /> {SITE.instagramHandle}
                 </a>
               </p>
             </address>
