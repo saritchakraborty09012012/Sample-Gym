@@ -8,8 +8,8 @@
   },
   "session": {
     "started": "2026-12-25",
-    "last_updated": "2026-12-26 22:15 IST (D-036 implemented and verified locally, committing/pushing; footer stale OSM/city sentence removed)",
-    "current_task": "D-036: post-3D home motion tuning (arrival rows travel 86.1vw desktop/tablet, 74.3vw phone; 55ms scroll glide; round goals plate badge removed; ribbon 26s / plans marquee 28s) and removal of the stale \"City geometry and road outlines ... OpenStreetMap contributors (ODbL). Third-party tenant names are not reproduced.\" footer sentence (SiteFooter now: \"3D scenes are in-house approximate reconstructions.\"; /contact map + attribution untouched). Local evidence: tsc 0; vitest 99/99; build 0; d036-motion-qa 56/56; d036-fit 90/90; d035_takeover_verify 209/209; footer HTML check clean. Deployment pending (see LOG.md)."
+    "last_updated": "2026-12-26 22:25 IST (D-036 LIVE on Vercel in b02c97b, deployment success 22:13:40 IST; live check 33/33 pass in LOG.md)",
+    "current_task": "D-036 LIVE on Vercel (commit b02c97b): post-3D home motion tuned (arrival rows travel 86.1vw desktop/tablet and 74.3vw phone with full-width coverage; 55ms frame-rate independent scroll glide; round goals plate badge removed -> 4px progress rail + hint; ribbon 26s / plans marquee 28s) and the stale \"City geometry and road outlines ... OpenStreetMap contributors (ODbL). Third-party tenant names are not reproduced.\" footer sentence removed (SiteFooter now only \"3D scenes are in-house approximate reconstructions.\"; /contact map embed + attribution untouched). Local evidence: tsc 0; vitest 99/99; build 0; d036-motion-qa 56/56; d036-fit 90/90; d035_takeover_verify 209/209. Live evidence (LOG.md 22:20 IST): 15 routes 200, footer cleaned on all footer pages, /contact OSM embed + attribution intact, health ok/db true/payments disabled, live desktop + mobile arrival travel/coverage/glide + goals rail checks pass, 0 console/page errors. First live run had 2 test-side fails + 1 transient desktop ERR_CONNECTION_RESET on GLB fetches, not reproduced on rerun."
   },
   "environment": {
     "os": "Windows (win32)",
@@ -232,7 +232,7 @@
     "D-032 new-admin/API passwords require >= 6 chars (Supabase project minimum); the owner PIN only exists because it was set directly in DB. Lower Supabase min password length to 4 only if 4-digit PINs are wanted.",
     "D-032 local Supabase auth user password is still the owner's temporary 4-digit PIN (shared in chat, not stored in repo) - change when a real-email reset path is set up."
   ],
-  "next_action": "Wait for Vercel deployment of the D-036 commit, run the live check (footer text gone, arrival rows travel, goals rail, glide) and mark D-036 LIVE in LOG/DECISIONS/HANDOVER/STATE; owner review of D-036 on the live site.",
+  "next_action": "Owner review of D-036 on the live site; NEXT TASK (owner request): replace the 3D-environment tiles in the home floor collage (\"Every corner.\" callout tiles: strength rack, treadmill, turf lane, studio chandelier, entry doors, spin bike, night exterior, brand plate) with real gym footage/photos from the owner-provided real references (refs/building/real, owner gym video frames) - keep layout/animation; confirm which real media to use.",
   "database": {
     "provider": "Supabase project (url/keys in .env.local, not recorded here)",
     "public_plans_after_d034": "3 launch plans active + VERIFIED (owner-approved placeholders D-034): ignite-monthly ₹1,499/1mo, momentum-quarterly ₹3,999/3mo, elite-annual ₹11,999/12mo; founding-19 remains active=false TERMS_PENDING; integration-test residue left untouched (see cleanup_2026_12_26)",
