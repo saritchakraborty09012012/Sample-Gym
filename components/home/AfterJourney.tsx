@@ -27,49 +27,43 @@ const TICKER = [
 ];
 
 /**
- * Floor collage tiles. Every tile is a real frame from the gym's own walkthrough video
- * (refs/source_videos/gym_walkthrough_original.mp4): seven looping clips cropped from the
- * clean entry-axis shot (no title cards, no mural, no ceremony footage) plus the real logo card.
+ * Floor collage tiles. Every tile is a static real still from the gym's own walkthrough video
+ * (refs/source_videos/gym_walkthrough_original.mp4): hand-picked crops of different objects and
+ * zones from the clean entry-axis frames (f_0258, f_0264, f_0266, f_0267 — no title cards, no
+ * mural, no ceremony footage) plus the real logo card. No video loops: stills only, so nothing moves.
  */
 const FLOOR_TILES = [
   {
-    img: '/images/gallery/real-turf-wall.webp',
-    video: '/videos/tour-turf-wall.mp4',
-    alt: 'Real footage from Club T3 GYM: the green turf lane leading to the TRAIN · TRANSFORM · THRIVE wall, with treadmills on the left.',
+    img: '/images/gallery/real-ceiling-fan.webp',
+    alt: 'Real footage from Club T3 GYM: a white three-blade ceiling fan on the black ceiling.',
   },
   {
-    img: '/images/gallery/real-ceiling-fans.webp',
-    video: '/videos/tour-ceiling-fans.mp4',
-    alt: 'Real footage from Club T3 GYM: a white ceiling fan and a V-shaped warm LED pendant light on the black ceiling.',
-  },
-  {
-    img: '/images/gallery/real-floor-zones.webp',
-    video: '/videos/tour-floor-zones.mp4',
-    alt: 'Real footage from Club T3 GYM: treadmills and a rower on the rubber floor beside the green turf lane and the slogan wall.',
-  },
-  {
-    img: '/images/gallery/real-treadmills.webp',
-    video: '/videos/tour-treadmills.mp4',
-    alt: 'Real footage from Club T3 GYM: chevron LED pendants in warm white and blue above the turf lane and the slogan wall.',
+    img: '/images/gallery/real-slogan-wall.webp',
+    alt: 'Real footage from Club T3 GYM: the TRAIN · TRANSFORM · THRIVE slogan wall in black and orange under linear LED tubes.',
   },
   {
     img: '/images/gallery/real-pendant-lights.webp',
-    video: '/videos/tour-pendant-lights.mp4',
-    alt: 'Real footage from Club T3 GYM: pendant lights and linear LED tubes beside the glass partition along the turf lane.',
+    alt: 'Real footage from Club T3 GYM: a V-shaped warm LED pendant light and a blue chevron LED light on the black ceiling.',
+  },
+  {
+    img: '/images/gallery/real-treadmills.webp',
+    alt: 'Real footage from Club T3 GYM: treadmill consoles and a rower on the rubber floor beside the turf lane.',
+  },
+  {
+    img: '/images/gallery/real-turf-lane.webp',
+    alt: 'Real footage from Club T3 GYM: the green turf lane running down the centre of the floor between the rubber floor and the wood-look floor.',
   },
   {
     img: '/images/gallery/real-brand-card.webp',
     alt: 'CLUB T3 logo card from the gym walkthrough video.',
   },
   {
-    img: '/images/gallery/real-cardio-strip.webp',
-    video: '/videos/tour-cardio-strip.mp4',
-    alt: 'Real footage from Club T3 GYM: treadmills lined up along the cardio strip next to the turf lane.',
+    img: '/images/gallery/real-cove-columns.webp',
+    alt: 'Real footage from Club T3 GYM: a blue chevron LED cove and orange-trimmed charcoal columns above the turf lane.',
   },
   {
-    img: '/images/gallery/real-turf-lane.webp',
-    video: '/videos/tour-turf-lane.mp4',
-    alt: 'Real footage from Club T3 GYM: the green turf lane running between the rubber floor and the wood-look floor.',
+    img: '/images/gallery/real-floor-zones.webp',
+    alt: 'Real footage from Club T3 GYM: the rubber floor with treadmill decks on the left and the green turf lane on the right.',
   },
 ];
 
@@ -618,19 +612,6 @@ export default function AfterJourney({
             {FLOOR_TILES.map((t) => (
               <figure key={t.img} className="t3-gym-tile">
                 <img src={t.img} alt={t.alt} width={640} height={480} loading="lazy" decoding="async" />
-                {t.video ? (
-                  <video
-                    className="t3-gym-video"
-                    src={t.video}
-                    muted
-                    loop
-                    autoPlay
-                    playsInline
-                    preload="metadata"
-                    aria-hidden="true"
-                    tabIndex={-1}
-                  />
-                ) : null}
               </figure>
             ))}
           </div>
