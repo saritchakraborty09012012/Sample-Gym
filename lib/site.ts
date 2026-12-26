@@ -4,6 +4,8 @@
  * No prices, trainers, schedules or reviews are invented.
  */
 
+import { SITE_URL } from '@/lib/site-url';
+
 export const SITE = {
   name: 'Club T3 GYM',
   branch: 'Sector 4 Branch',
@@ -11,7 +13,7 @@ export const SITE = {
   tagline: 'Train. Transform. Thrive.',
   description:
     'Club T3 GYM, Sector 4 Branch — a 2nd-floor strength, cardio, functional and yoga gym at Shree Mansion, City Centre, Sector 4, Bokaro Steel City (above Kisna Jewellers).',
-  url: process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000',
+  url: SITE_URL,
   phoneDisplay: '086034 26251',
   phoneE164: '+918603426251',
   phoneTel: 'tel:+918603426251',

@@ -8,7 +8,7 @@
   },
   "session": {
     "started": "2026-12-25",
-    "last_updated": "2026-12-26 13:56 IST (D-032 admin dashboard committed e03cacc, pushed and LIVE on Vercel; live env vars still pending)",
+    "last_updated": "2026-12-26 17:05 IST (D-033 canonical URL fixed for Vercel auto-domain; D-032 live; Vercel env vars still pending)",
     "current_task": "D-032 full admin dashboard (permissions, admins, updates with images, forgot/reset flow, Excel-style tables) implemented, tested locally (tsc 0, 84/84 unit, E2E API 66/0, UI Playwright 24/24) and documented (docs/ADMIN_GUIDE.md); committed e03cacc, pushed and LIVE on Vercel (deployment success 13:52 IST). Vercel env vars still not set (live /admin shows config notice until owner adds them). Owner login admin@clubt3gym.local with the temporary 4-digit PIN (shared privately, not stored in repo) works against local/Supabase; reset emails need a real-email admin + Supabase redirect/template settings."
   },
   "environment": {
@@ -141,6 +141,13 @@
       "reset_email_limits": "admin@clubt3gym.local -> 400 email_address_invalid (cannot receive email; add real-email admin or change user email); default Supabase email rate limit ~2/hour (429 after probes); redirect allowlist needed for /admin/reset-password",
       "guide": "docs/ADMIN_GUIDE.md",
       "db_cleanup": "site_updates 0 rows, only super-admin admin_permissions row, test storage objects removed, test auth users/profiles removed, test audit rows removed"
+    },
+    "site_url_d033": {
+      "date": "2026-12-26",
+      "issue": "Live Vercel had no env vars -> sitemap/robots/canonical/og:url/JSON-LD emitted http://localhost:3000 (code fallback; .env.local localhost is local-only and correct for dev)",
+      "fix": "lib/site-url.ts resolveSiteUrl(): explicit non-localhost NEXT_PUBLIC_SITE_URL -> Vercel VERCEL_PROJECT_PRODUCTION_URL / VERCEL_URL system env -> localhost fallback; localhost explicit value ignored on Vercel; wired in app/layout.tsx, lib/site.ts, lib/meta.ts, admin send_reset origin fallback; .env.example + docs/ADMIN_GUIDE.md updated",
+      "tests": "tsc exit 0; vitest 93/93 (7 files, +9 site-url tests); build exit 0; simulated Vercel build on 127.0.0.1:3100: sitemap first loc https://club-t3-gym.vercel.app/, robots Host+Sitemap https://club-t3-gym.vercel.app, home canonical + og:url https://club-t3-gym.vercel.app, 0 localhost occurrences",
+      "status": "implemented + verified locally; live after push + Vercel deploy (no dashboard setting needed for the vercel.app domain)"
     }
   },
   "open_blockers": [
@@ -158,7 +165,7 @@
     "D-032 new-admin/API passwords require >= 6 chars (Supabase project minimum); the owner PIN only exists because it was set directly in DB. Lower Supabase min password length to 4 only if 4-digit PINs are wanted.",
     "D-032 local Supabase auth user password is still the owner's temporary 4-digit PIN (shared in chat, not stored in repo) - change when a real-email reset path is set up."
   ],
-  "next_action": "Commit + push D-032 and verify Vercel deploy; owner adds Vercel env vars (Supabase URL/anon/service-role, DATABASE_URL, NEXT_PUBLIC_SITE_URL) so live /admin works; owner follows docs/ADMIN_GUIDE.md §6 (Supabase Site URL + redirect allowlist, paste reset email template, optionally SMTP + real-email admin, optional min password length 4); then owner reviews /admin, changes temporary password, fills BLANK_FIELDS.md; optional fresh blind judgment of rebuilt T3_GYM_ArtworkPanel_v01.",
+  "next_action": "Commit + push D-033 and verify live canonicals show https://club-t3-gym.vercel.app; owner adds Vercel env vars (Supabase URL/anon/service-role, DATABASE_URL; NEXT_PUBLIC_SITE_URL optional/only for custom domain) so live /admin works; owner follows docs/ADMIN_GUIDE.md §6 (Supabase Site URL + redirect allowlist, paste reset email template, optionally SMTP + real-email admin, optional min password length 4); then owner reviews /admin, changes temporary password, fills BLANK_FIELDS.md; optional fresh blind judgment of rebuilt T3_GYM_ArtworkPanel_v01.",
   "database": {
     "provider": "Supabase project (url/keys in .env.local, not recorded here)",
     "public_plans_after_cleanup": "0 verified active plans (membership_plans has only founding-19: active=false, terms_status=TERMS_PENDING)",

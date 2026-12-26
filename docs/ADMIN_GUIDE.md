@@ -161,7 +161,7 @@ The live deployment currently has **no environment variables**, so `/admin` show
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` (or `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) | Admin login, forgot-password email request, public updates |
 | `SUPABASE_SERVICE_ROLE_KEY` | Add/edit admins, image uploads (server-only — never prefix with `NEXT_PUBLIC_`) |
 | `DATABASE_URL` / `DIRECT_DATABASE_URL` | All admin data tables, leads/trials/enquiries, plans, updates |
-| `NEXT_PUBLIC_SITE_URL=https://club-t3-gym.vercel.app` | Canonical URLs, sitemap, reset link origin fallback |
+| `NEXT_PUBLIC_SITE_URL` (optional on Vercel) | Canonical URLs, sitemap, robots, reset link origin fallback. On Vercel it auto-uses the system production domain (`club-t3-gym.vercel.app`); set it only when a custom domain is attached. Locally `.env.local` keeps `http://localhost:3000`. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Only used by `npm run admin:create` (not by runtime login) |
 | Optional: `RAZORPAY_*`, `META_*`, `SMS_*`, etc. | Payments / tracking / notifications stay disabled until provided |
 

@@ -4,6 +4,7 @@
  * the visitor has given tracking consent. No health/body data is ever sent.
  */
 import crypto from 'node:crypto';
+import { SITE_URL } from '@/lib/site-url';
 
 export type MetaEventName = 'ViewContent' | 'Lead' | 'Schedule' | 'InitiateCheckout' | 'Purchase';
 
@@ -53,7 +54,7 @@ export async function sendMetaCapiEvent(input: {
         event_time: Math.floor(Date.now() / 1000),
         event_id: input.eventId,
         action_source: 'website',
-        event_source_url: input.eventSourceUrl || process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000',
+        event_source_url: input.eventSourceUrl || SITE_URL,
         user_data: userData,
         custom_data: {
           ...(typeof input.valueInr === 'number' ? { value: input.valueInr, currency: 'INR' } : {}),

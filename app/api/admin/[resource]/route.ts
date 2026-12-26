@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { getSql } from '@/lib/db';
 import { json, configStatus } from '@/lib/http';
+import { SITE_URL } from '@/lib/site-url';
 import { adminGate, type AdminUser } from '@/lib/auth';
 import {
   hasAdminPermission,
@@ -819,7 +820,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ resource: stri
           const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
           const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
           if (!url || !anonKey) return json({ ok: false, error: 'Supabase auth is not configured on this deployment.' }, 503);
-          const origin = (req.headers.get('origin') || process.env.NEXT_PUBLIC_SITE_URL || new URL(req.url).origin).replace(/\/$/, '');
+          const origin = (req.headers.get('origin') || SITE_URL || new URL(req.url).origin).replace(/\/$/, '');
           const anon = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
           const { error: mailErr } = await anon.auth.resetPasswordForEmail(target.email, {
             redirectTo: `${origin}/admin/reset-password`,
