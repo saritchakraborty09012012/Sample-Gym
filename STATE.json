@@ -8,8 +8,8 @@
   },
   "session": {
     "started": "2026-12-25",
-    "last_updated": "2026-12-26 12:48 IST (live on Vercel; icon fix D-031 live in fe91b01)",
-    "current_task": "Live on Vercel https://club-t3-gym.vercel.app (latest fe91b01, D-031 Instagram icon fixed everywhere + earlier D-030 Vercel Next.js fix). Vercel env vars not set (DB/accounts disabled -> safe fallbacks). Awaiting owner review + BLANK_FIELDS; mobile routes QA fresh 16/16; full all-mobile run blocked by low memory/GPU crash this session."
+    "last_updated": "2026-12-26 13:50 IST (D-032 admin dashboard built and verified locally; live Vercel env vars still pending)",
+    "current_task": "D-032 full admin dashboard (permissions, admins, updates with images, forgot/reset flow, Excel-style tables) implemented, tested locally (tsc 0, 84/84 unit, E2E API 66/0, UI Playwright 24/24) and documented (docs/ADMIN_GUIDE.md); pending commit/push + Vercel deploy. Vercel env vars still not set (live /admin shows config notice until owner adds them). Owner login admin@clubt3gym.local with the temporary 4-digit PIN (shared privately, not stored in repo) works against local/Supabase; reset emails need a real-email admin + Supabase redirect/template settings."
   },
   "environment": {
     "os": "Windows (win32)",
@@ -23,7 +23,7 @@
     "0_environment_toolchain": "COMPLETE (with recorded Blender 5.3.0 deviation D-002)",
     "1_reference_analysis": "COMPLETE (gym video frames + INDEX.md; tech video rejected D-004)",
     "2_facts_research": "COMPLETE for FACTS.md; prices/plans/offer terms/trainers/schedules/GSTIN/policies remain blank by design (BLANK_FIELDS.md)",
-    "3_website_pages_design": "BUILT — Next.js 16 App Router, 17 site pages + API routes; npx tsc --noEmit exit 0; vitest 63/63 pass; npm run build exit 0 (logs/next_build.log, 11:43 IST 2026-12-26, after D-028 and D-029). Gallery copy/data updated: 'Rising Sun Sentinel' gallery item removed from DB row, lib/site.ts fallback, db-seed and page copy (D-029).",
+    "3_website_pages_design": "BUILT — Next.js 16 App Router, 17 site pages + /updates + /admin/forgot-password + /admin/reset-password + API routes; npx tsc --noEmit exit 0; vitest 84/84 pass (6 files); npm run build exit 0 (13:44 IST 2026-12-26, after D-032). Gallery item 'Rising Sun Sentinel' removed (D-029). Admin dashboard D-032: 13 permission-filtered tabs, Excel-style tables (sort/search/filter/columns/pagination/copy/CSV), site updates with image uploads and popup/banner/both/page display modes, admin add/remove/permissions, forgot/reset flow + HTML email template; hidden /admin with noindex headers; owner guide docs/ADMIN_GUIDE.md.",
     "4_3d_assets_interior": "BUILT; T3_GYM_ArtworkPanel_v01 rebuilt 11:41 IST (D-029): only the two owner-supplied prints remain; entry-wall sentinel artwork removed (D-029).",
     "5_shree_mansion_exterior": "FROZEN by owner (D-023). Shipped GLB = iter_006 build (6.66 MB public). QA gate NOT met (iter_006 blind judges 61 + 60); iter_007 script edits remain unbuilt WIP.",
     "6_website_integration_journey": "DONE - night-flight journey uses NASA ISS night photo (D-024); public/models = 16 GLBs / 15.74 MB (16,501,888 bytes); mobile Explore black-canvas bug fixed and zone cameras reframed (D-025); entry sentinel removed (D-029)",
@@ -126,6 +126,21 @@
       ],
       "why": "lucide-react 1.96 has no Instagram brand icon; old code used generic Camera",
       "checks": "tsc exit 0; vitest 63/63; live: 16/16 routes 200, glyph present per handle, no old Camera next to handle"
+    },
+    "admin_dashboard_d032": {
+      "date": "2026-12-26",
+      "status": "IMPLEMENTED + VERIFIED LOCALLY (uncommitted at time of writing); live Vercel needs env vars + Supabase dashboard steps",
+      "migration": "supabase/migrations/0002_admin_dashboard.sql applied via npm run db:migrate (admin_permissions, site_updates, RLS, updates_public_active policy, bucket site-media 5MB jpeg/png/webp/gif)",
+      "owner_login": "admin@clubt3gym.local + temporary 4-digit PIN (shared privately, not stored in repo); super admin; password set directly in DB crypt() because Supabase API min length is 6; auth uid c1ef0c74-c656-4fd0-b8b4-d2496ec2ea97",
+      "unit_tests": "84/84 pass (6 files; +21 in tests/unit/admin-dashboard.test.ts)",
+      "e2e_api": "pass=66 fail=0 against local prod server 127.0.0.1:3100 (test_d032_e2e.mjs in temp dir; cleans its own data)",
+      "ui_playwright": "24/24 PASS headless Chrome channel 1440x900 (login, wrong password, 13 tabs, table toolbar, update modal preview + upload, public popup/banner/dismissal/localStorage, /updates list, edit + delete, Admins modal permissions, Audit tab, sign out, forgot/reset pages, no page/console errors); temp screenshots in d032-ui/",
+      "build": "npx tsc --noEmit exit 0; npm run build exit 0 13:44 IST 2026-12-26 (includes /updates, /admin/forgot-password, /admin/reset-password, /api/updates, /api/admin/upload)",
+      "routes": "/admin (hidden, noindex), /admin/forgot-password, /admin/reset-password, /updates, /api/updates, /api/admin/upload, /api/admin/[resource] (overview, leads, trials, enquiries, memberships, payments, plans, offers, trainers, gallery, updates, admins, audit, export, me)",
+      "email_template": "supabase/email-templates/reset-password.html (paste into Supabase Auth -> Email Templates -> Reset Password; dashboard action not yet done)",
+      "reset_email_limits": "admin@clubt3gym.local -> 400 email_address_invalid (cannot receive email; add real-email admin or change user email); default Supabase email rate limit ~2/hour (429 after probes); redirect allowlist needed for /admin/reset-password",
+      "guide": "docs/ADMIN_GUIDE.md",
+      "db_cleanup": "site_updates 0 rows, only super-admin admin_permissions row, test storage objects removed, test auth users/profiles removed, test audit rows removed"
     }
   },
   "open_blockers": [
@@ -137,9 +152,13 @@
     "Blender 5.3.1 not installed (5.3.0 used, D-002).",
     "Non-public DB residue from an earlier integration-test run left in Supabase: 28 audit_logs rows (2026-12-25) and QA member profile 'ITest Member' / phone 9876500005 (not shown publicly); clean manually or via a future integration run.",
     "Supabase pooler intermittently times out from this machine (pages fall back safely; QA console noise); not a code bug but makes DB-backed QA flaky.",
-    "Vercel env keys not provided: Supabase URL/anon/service-role, DATABASE_URL/DIRECT_DATABASE_URL, ADMIN_*, Razorpay, Meta Pixel/CAPI, SMS/OTP, lead-notification channel — dependent features stay in safe disabled/fallback modes on the live site."
+    "Vercel env keys not provided: Supabase URL/anon/service-role, DATABASE_URL/DIRECT_DATABASE_URL, ADMIN_*, Razorpay, Meta Pixel/CAPI, SMS/OTP, lead-notification channel — dependent features stay in safe disabled/fallback modes on the live site.",
+    "D-032 admin dashboard (live): Vercel env vars not set -> live /admin shows Supabase-not-configured notice and admin API/DB features unavailable until owner adds env vars in Vercel and redeploys.",
+    "D-032 password reset for owner: admin@clubt3gym.local is rejected by Supabase as an invalid email (email_address_invalid) so reset emails cannot reach it; needs a real-email admin (optionally super admin) or changing the user's email, plus Supabase redirect allowlist + pasted email template (supabase/email-templates/reset-password.html); default Supabase email service is rate-limited ~2/hour unless own SMTP is configured.",
+    "D-032 new-admin/API passwords require >= 6 chars (Supabase project minimum); the owner PIN only exists because it was set directly in DB. Lower Supabase min password length to 4 only if 4-digit PINs are wanted.",
+    "D-032 local Supabase auth user password is still the owner's temporary 4-digit PIN (shared in chat, not stored in repo) - change when a real-email reset path is set up."
   ],
-  "next_action": "Owner review of https://club-t3-gym.vercel.app (live; DB env not set in Vercel yet); confirm the two back-wall print positions; fill BLANK_FIELDS.md; optionally add Vercel env vars for Supabase/admin if live accounts are wanted; optional fresh blind judgment of rebuilt T3_GYM_ArtworkPanel_v01, clean non-public DB test residue.",
+  "next_action": "Commit + push D-032 and verify Vercel deploy; owner adds Vercel env vars (Supabase URL/anon/service-role, DATABASE_URL, NEXT_PUBLIC_SITE_URL) so live /admin works; owner follows docs/ADMIN_GUIDE.md §6 (Supabase Site URL + redirect allowlist, paste reset email template, optionally SMTP + real-email admin, optional min password length 4); then owner reviews /admin, changes temporary password, fills BLANK_FIELDS.md; optional fresh blind judgment of rebuilt T3_GYM_ArtworkPanel_v01.",
   "database": {
     "provider": "Supabase project (url/keys in .env.local, not recorded here)",
     "public_plans_after_cleanup": "0 verified active plans (membership_plans has only founding-19: active=false, terms_status=TERMS_PENDING)",

@@ -9,6 +9,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: '/membership', priority: 0.9, freq: 'weekly' },
     { path: '/programs', priority: 0.8, freq: 'monthly' },
     { path: '/gallery', priority: 0.7, freq: 'monthly' },
+    { path: '/updates', priority: 0.6, freq: 'weekly' },
     { path: '/join', priority: 0.7, freq: 'weekly' },
     { path: '/trial', priority: 0.8, freq: 'monthly' },
     { path: '/contact', priority: 0.8, freq: 'monthly' },

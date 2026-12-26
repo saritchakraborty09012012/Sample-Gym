@@ -133,6 +133,44 @@ export async function getTrainers(): Promise<Trainer[]> {
   }, []);
 }
 
+export type SiteUpdateDisplayMode = 'popup' | 'banner' | 'both' | 'page';
+
+export type PublicSiteUpdate = {
+  id: string;
+  title: string;
+  body: string;
+  image_url: string | null;
+  link_url: string | null;
+  link_label: string | null;
+  display_mode: SiteUpdateDisplayMode;
+  pinned: boolean;
+  priority: number;
+  dismissible: boolean;
+  starts_at: string | null;
+  ends_at: string | null;
+  updated_at: string;
+};
+
+/**
+ * Published site updates whose schedule window includes now.
+ * Order: pinned first, then higher priority, then newest.
+ */
+export async function getPublicUpdates(): Promise<PublicSiteUpdate[]> {
+  return safeQuery(async (sql) => {
+    const rows = await sql<PublicSiteUpdate[]>`
+      select id, title, body, image_url, link_url, link_label, display_mode, pinned, priority, dismissible,
+             starts_at::text, ends_at::text, updated_at::text
+      from public.site_updates
+      where active = true
+        and (starts_at is null or starts_at <= now())
+        and (ends_at is null or ends_at >= now())
+      order by pinned desc, priority desc, created_at desc
+      limit 12
+    `;
+    return rows;
+  }, [] as PublicSiteUpdate[]);
+}
+
 /** Refund policy is a blank field until the gym supplies approved text. */
 export async function getRefundPolicy(): Promise<string | null> {
   return safeQuery(async (sql) => {

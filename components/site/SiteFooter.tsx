@@ -8,6 +8,7 @@ const explore = FOOTER_LINKS.filter((l) =>
   ['/programs', '/membership', '/trainers', '/gallery', '/contact'].includes(l.href),
 );
 const support = [
+  { href: '/updates', label: 'Updates & Notices' },
   { href: '/trial', label: 'Free Trial Enquiry' },
   { href: '/join', label: 'Membership Enquiry' },
   { href: '/account', label: 'Member Account' },

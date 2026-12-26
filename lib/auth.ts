@@ -1,5 +1,12 @@
 import { createClient } from '@supabase/supabase-js';
 import { getSql } from './db';
+import {
+  DEFAULT_ADMIN_PERMISSIONS,
+  expandAdminPermissions,
+  hasAdminPermission,
+  type AdminAccess,
+  type AdminPermission,
+} from './admin-permissions';
 
 export type AuthUser = {
   id: string;
@@ -7,7 +14,10 @@ export type AuthUser = {
   role: 'member' | 'admin';
   full_name: string | null;
   phone: string | null;
+  admin?: AdminAccess;
 };
+
+export type AdminUser = AuthUser & { role: 'admin'; admin: AdminAccess };
 
 function supabaseAnon() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -30,35 +40,58 @@ export async function getUserFromRequest(req: Request): Promise<AuthUser | null>
     select role, full_name, phone, email from public.profiles where id = ${data.user.id} limit 1
   `;
   const profile = rows[0];
-  return {
+  const base: AuthUser = {
     id: data.user.id,
     email: data.user.email ?? profile?.email ?? null,
     role: profile?.role === 'admin' ? 'admin' : 'member',
     full_name: profile?.full_name ?? null,
     phone: profile?.phone ?? null,
   };
-}
+  if (base.role !== 'admin') return base;
 
-export async function requireAdmin(req: Request): Promise<AuthUser | null> {
-  const gate = await adminGate(req);
-  return gate.ok ? gate.user : null;
+  const permRows = await sql<{ is_super_admin: boolean; permissions: unknown }[]>`
+    select is_super_admin, permissions from public.admin_permissions where admin_id = ${data.user.id} limit 1
+  `;
+  const perm = permRows[0];
+  // A profile flagged role=admin without a permission row (e.g. promoted by hand in SQL)
+  // gets the conservative default set; the migration backfills existing admins as super admins.
+  base.admin = perm
+    ? { is_super_admin: Boolean(perm.is_super_admin), permissions: expandAdminPermissions(perm.permissions) }
+    : { is_super_admin: false, permissions: expandAdminPermissions(DEFAULT_ADMIN_PERMISSIONS) };
+  return base;
 }
 
 export type AdminGate =
-  | { ok: true; user: AuthUser }
-  | { ok: false; status: 401 | 403; error: string };
+  | { ok: true; user: AdminUser }
+  | { ok: false; status: 401 | 403 | 500; error: string };
 
-/** Distinguishes anonymous/invalid tokens (401) from signed-in non-admins (403). */
-export async function adminGate(req: Request): Promise<AdminGate> {
+/**
+ * Distinguishes anonymous/invalid tokens (401) from signed-in non-admins (403).
+ * Pass one or more permissions to also enforce the per-admin permission allow-list.
+ */
+export async function adminGate(req: Request, required?: AdminPermission | AdminPermission[]): Promise<AdminGate> {
   let user: AuthUser | null = null;
   try {
     user = await getUserFromRequest(req);
-  } catch {
-    user = null;
+  } catch (err) {
+    console.error('[auth] admin lookup failed:', err instanceof Error ? err.message : err);
+    return { ok: false, status: 500, error: 'Could not verify admin access right now. Please try again.' };
   }
   if (!user) return { ok: false, status: 401, error: 'Sign in required' };
-  if (user.role !== 'admin') return { ok: false, status: 403, error: 'Admin access required' };
-  return { ok: true, user };
+  if (user.role !== 'admin' || !user.admin) return { ok: false, status: 403, error: 'Admin access required' };
+  const admin = user.admin;
+  const needed = Array.isArray(required) ? required : required ? [required] : [];
+  for (const perm of needed) {
+    if (!hasAdminPermission(admin, perm)) {
+      return { ok: false, status: 403, error: 'Your admin account does not have permission for this action.' };
+    }
+  }
+  return { ok: true, user: { ...user, role: 'admin', admin } };
+}
+
+export async function requireAdmin(req: Request, required?: AdminPermission | AdminPermission[]): Promise<AdminUser | null> {
+  const gate = await adminGate(req, required);
+  return gate.ok ? gate.user : null;
 }
 
 export async function requireUser(req: Request): Promise<AuthUser | null> {

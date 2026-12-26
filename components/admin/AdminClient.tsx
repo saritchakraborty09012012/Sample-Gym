@@ -1,57 +1,166 @@
 'use client';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import {
-  Download,
+  BadgePercent,
+  CalendarCheck,
+  CheckCircle2,
+  ClipboardList,
+  CreditCard,
+  Dumbbell,
+  Images,
+  LayoutDashboard,
   Loader2,
   LogOut,
+  Megaphone,
+  MessageSquare,
+  Pencil,
+  Plus,
   RefreshCw,
+  ScrollText,
   ShieldCheck,
   Trash2,
-  Plus,
-  CheckCircle2,
+  Upload,
+  UserRoundCheck,
+  Users,
+  type LucideIcon,
 } from 'lucide-react';
 import { getBrowserSupabase } from '@/lib/supabase-browser';
 import { formatINR } from '@/lib/site';
+import type { AdminPermission } from '@/lib/admin-permissions';
+import DataTable, { type DataColumn } from './DataTable';
+import AdminModal from './AdminModal';
+import UpdatesTab from './UpdatesTab';
+import AdminsTab from './AdminsTab';
+import { uploadImage } from './upload';
+import type { AdminInfo, Row, TabSave } from './shared';
 
-type Row = Record<string, any>;
 const TOKEN_KEY = 't3_admin_token';
 
-const TABS = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'leads', label: 'Leads' },
-  { id: 'trials', label: 'Trials' },
-  { id: 'enquiries', label: 'Enquiries' },
-  { id: 'memberships', label: 'Members' },
-  { id: 'payments', label: 'Payments' },
-  { id: 'plans', label: 'Plans' },
-  { id: 'offers', label: 'Offers' },
-  { id: 'trainers', label: 'Trainers' },
-  { id: 'gallery', label: 'Gallery' },
-  { id: 'audit', label: 'Audit' },
-  { id: 'webhooks', label: 'Webhooks' },
-] as const;
-type TabId = (typeof TABS)[number]['id'];
+type TabId =
+  | 'overview'
+  | 'leads'
+  | 'trials'
+  | 'enquiries'
+  | 'memberships'
+  | 'payments'
+  | 'plans'
+  | 'offers'
+  | 'trainers'
+  | 'gallery'
+  | 'updates'
+  | 'admins'
+  | 'audit';
+
+const TABS: { id: TabId; label: string; perm: AdminPermission; icon: LucideIcon }[] = [
+  { id: 'overview', label: 'Overview', perm: 'dashboard.view', icon: LayoutDashboard },
+  { id: 'leads', label: 'Leads', perm: 'leads.view', icon: Users },
+  { id: 'trials', label: 'Trials', perm: 'trials.view', icon: CalendarCheck },
+  { id: 'enquiries', label: 'Enquiries', perm: 'enquiries.view', icon: MessageSquare },
+  { id: 'memberships', label: 'Members', perm: 'memberships.view', icon: UserRoundCheck },
+  { id: 'payments', label: 'Payments', perm: 'payments.view', icon: CreditCard },
+  { id: 'plans', label: 'Plans', perm: 'plans.view', icon: ClipboardList },
+  { id: 'offers', label: 'Offers', perm: 'offers.view', icon: BadgePercent },
+  { id: 'trainers', label: 'Trainers', perm: 'trainers.view', icon: Dumbbell },
+  { id: 'gallery', label: 'Gallery', perm: 'gallery.view', icon: Images },
+  { id: 'updates', label: 'Updates', perm: 'updates.view', icon: Megaphone },
+  { id: 'admins', label: 'Admins', perm: 'admins.view', icon: ShieldCheck },
+  { id: 'audit', label: 'Audit log', perm: 'audit.view', icon: ScrollText },
+];
 
 const LEAD_STATUSES = ['new', 'contacted', 'trial_booked', 'trial_attended', 'checkout_started', 'paid', 'active', 'expiring', 'renewed', 'lapsed', 'closed'];
 const TRIAL_STATUSES = ['requested', 'confirmed', 'attended', 'cancelled'];
 const TRIAL_FLAGS = ['none', 'requested', 'scheduled', 'attended', 'cancelled'];
 const ENQUIRY_STATUSES = ['new', 'in_progress', 'resolved', 'closed'];
 
+const EXPORT_CATALOGUE: { type: string; view: AdminPermission; label: string }[] = [
+  { type: 'leads', view: 'leads.view', label: 'Leads' },
+  { type: 'trials', view: 'trials.view', label: 'Trials' },
+  { type: 'enquiries', view: 'enquiries.view', label: 'Enquiries' },
+  { type: 'memberships', view: 'memberships.view', label: 'Memberships' },
+  { type: 'payments', view: 'payments.view', label: 'Payments' },
+  { type: 'plans', view: 'plans.view', label: 'Plans' },
+  { type: 'offers', view: 'offers.view', label: 'Offers' },
+  { type: 'trainers', view: 'trainers.view', label: 'Trainers' },
+  { type: 'gallery', view: 'gallery.view', label: 'Gallery' },
+  { type: 'updates', view: 'updates.view', label: 'Updates' },
+  { type: 'admins', view: 'admins.view', label: 'Admins' },
+  { type: 'audit', view: 'audit.view', label: 'Audit log' },
+];
+
+const inputCls = 'field !py-2 !text-sm';
+
+function fmtWhen(v: unknown): string {
+  if (!v) return '—';
+  return String(v).slice(0, 16).replace('T', ' ');
+}
+
+function errMessage(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
 export default function AdminClient({ supabaseConfigured }: { supabaseConfigured: boolean }) {
   const [token, setToken] = useState<string | null>(null);
+  const [admin, setAdmin] = useState<AdminInfo | null>(null);
+  const [booting, setBooting] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [tab, setTab] = useState<TabId>('overview');
   const [loading, setLoading] = useState(false);
-  const [data, setData] = useState<any>(null);
+  const [dataset, setDataset] = useState<{ resource: string; payload: any } | null>(null);
   const [msg, setMsg] = useState('');
   const [rowBusy, setRowBusy] = useState('');
 
+  const can = useCallback(
+    (perm: AdminPermission) => Boolean(admin && (admin.is_super_admin || admin.permissions.includes(perm))),
+    [admin],
+  );
+  const visibleTabs = useMemo(
+    () => TABS.filter((t) => Boolean(admin && (admin.is_super_admin || admin.permissions.includes(t.perm)))),
+    [admin],
+  );
+  const effectiveTab = useMemo<TabId | null>(() => {
+    if (!admin) return null;
+    if (visibleTabs.some((t) => t.id === tab)) return tab;
+    return visibleTabs[0]?.id ?? null;
+  }, [admin, tab, visibleTabs]);
+
   const authHeaders = useCallback((t: string | null = token) => ({ Authorization: `Bearer ${t || ''}` }), [token]);
+
+  const fetchMe = useCallback(async (t: string): Promise<AdminInfo | null> => {
+    try {
+      const res = await fetch('/api/admin/me', { headers: { Authorization: `Bearer ${t}` }, cache: 'no-store' });
+      const out = (await res.json().catch(() => ({}))) as { ok?: boolean; admin?: AdminInfo };
+      if (!res.ok || !out.ok || !out.admin) return null;
+      return out.admin;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const clearSession = useCallback((message = '') => {
+    try {
+      window.sessionStorage.removeItem(TOKEN_KEY);
+    } catch {
+      /* ignore */
+    }
+    setToken(null);
+    setAdmin(null);
+    setDataset(null);
+    setMsg('');
+    setError('');
+    setNotice(message);
+    try {
+      void getBrowserSupabase()?.auth.signOut();
+    } catch {
+      /* ignore */
+    }
+  }, []);
 
   const load = useCallback(
     async (resource: string, t: string | null = token) => {
@@ -62,48 +171,69 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
         const res = await fetch(`/api/admin/${resource}`, { headers: authHeaders(t), cache: 'no-store' });
         const out = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string } & Record<string, any>;
         if (!res.ok || !out.ok) {
-          if (res.status === 401 || res.status === 403) {
-            window.sessionStorage.removeItem(TOKEN_KEY);
-            setToken(null);
-            setData(null);
-            setError('Admin access required. Please sign in with an admin account.');
+          if (res.status === 401) {
+            clearSession('Your admin session expired. Please sign in again.');
             return;
           }
           setError(out.error || 'Could not load admin data.');
           return;
         }
-        setData(out);
+        setDataset({ resource, payload: out });
       } catch {
         setError('Network error while loading admin data.');
       } finally {
         setLoading(false);
       }
     },
-    [authHeaders, token],
+    [authHeaders, clearSession, token],
   );
 
+  // Restore a per-tab session on first load.
   useEffect(() => {
-    try {
-      const saved = window.sessionStorage.getItem(TOKEN_KEY);
-      if (saved) {
-        setToken(saved);
-        void load('overview', saved);
+    let active = true;
+    (async () => {
+      let saved: string | null = null;
+      try {
+        saved = window.sessionStorage.getItem(TOKEN_KEY);
+      } catch {
+        saved = null;
       }
-    } catch {
-      /* ignore */
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+      if (!saved) {
+        if (active) setBooting(false);
+        return;
+      }
+      const me = await fetchMe(saved);
+      if (!active) return;
+      if (me) {
+        setToken(saved);
+        setAdmin(me);
+      } else {
+        try {
+          window.sessionStorage.removeItem(TOKEN_KEY);
+        } catch {
+          /* ignore */
+        }
+      }
+      setBooting(false);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [fetchMe]);
 
   useEffect(() => {
-    if (token) void load(tab);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, token]);
+    if (effectiveTab && effectiveTab !== tab) setTab(effectiveTab);
+  }, [effectiveTab, tab]);
+
+  useEffect(() => {
+    if (token && admin && effectiveTab) void load(effectiveTab);
+  }, [effectiveTab, token, admin, load]);
 
   async function signIn(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
     setError('');
+    setNotice('');
     const supabase = getBrowserSupabase();
     if (!supabase) {
       setError('Supabase auth is not configured on this deployment.');
@@ -113,21 +243,24 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
     try {
       const { data: auth, error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (authError || !auth.session) {
-        setError(authError?.message || 'Could not sign in.');
+        if (authError?.status === 429) setError('Too many sign-in attempts. Please wait a minute and try again.');
+        else setError(authError?.message || 'Could not sign in.');
         return;
       }
-      setPassword('');
       // Confirm the account actually has the admin role before showing anything.
-      const check = await fetch('/api/admin/overview', { headers: { Authorization: `Bearer ${auth.session.access_token}` } });
-      if (!check.ok) {
+      const me = await fetchMe(auth.session.access_token);
+      if (!me) {
         setError('This account does not have admin access.');
         void supabase.auth.signOut();
         return;
       }
+      setPassword('');
       window.sessionStorage.setItem(TOKEN_KEY, auth.session.access_token);
       setToken(auth.session.access_token);
+      setAdmin(me);
       setTab('overview');
-      await load('overview', auth.session.access_token);
+      setDataset(null);
+      setMsg('');
     } catch {
       setError('Network error. Please try again.');
     } finally {
@@ -135,20 +268,14 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
     }
   }
 
-  function signOut() {
-    window.sessionStorage.removeItem(TOKEN_KEY);
-    setToken(null);
-    setData(null);
-    setMsg('');
-    try {
-      void getBrowserSupabase()?.auth.signOut();
-    } catch {
-      /* noop */
-    }
+  async function refreshMe() {
+    if (!token) return;
+    const me = await fetchMe(token);
+    if (me) setAdmin(me);
   }
 
-  async function save(resource: string, body: Record<string, unknown>, successMsg = 'Saved.') {
-    if (!token) return;
+  async function save(resource: string, body: Record<string, unknown>, successMsg = 'Saved.'): Promise<boolean> {
+    if (!token) return false;
     setRowBusy(resource);
     setError('');
     setMsg('');
@@ -160,13 +287,20 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
       });
       const out = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (!res.ok || !out.ok) {
+        if (res.status === 401) {
+          clearSession('Your admin session expired. Please sign in again.');
+          return false;
+        }
         setError(out.error || 'Could not save.');
-        return;
+        return false;
       }
       setMsg(successMsg);
-      await load(tab);
+      if (resource === 'admins') void refreshMe();
+      await load(resource);
+      return true;
     } catch {
       setError('Network error while saving.');
+      return false;
     } finally {
       setRowBusy('');
     }
@@ -194,15 +328,28 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
     }
   }
 
-  if (!token) {
+  if (booting) {
+    return (
+      <div className="card flex items-center gap-3 p-6 text-sm text-muted">
+        <Loader2 size={17} className="animate-spin text-volt" aria-hidden /> Checking your admin session…
+      </div>
+    );
+  }
+
+  if (!token || !admin) {
     return (
       <div className="card mx-auto max-w-md p-6 md:p-8">
         <ShieldCheck size={28} className="text-volt" aria-hidden />
         <p className="kicker mt-3">Admin panel</p>
         <h2 className="display-italic mt-2 text-3xl text-paper">Staff sign in.</h2>
         <p className="mt-2 text-sm leading-relaxed text-muted">
-          Use the admin account created for the gym. Every change is logged in the audit trail.
+          Use the admin account created for the gym. Each admin sees only the sections their permissions allow, and every change is logged in the audit trail.
         </p>
+        {notice ? (
+          <p role="status" className="mt-4 rounded-xl border border-volt/30 bg-volt/5 px-4 py-3 text-sm text-paper">
+            {notice}
+          </p>
+        ) : null}
         {!supabaseConfigured ? (
           <p className="mt-4 rounded-xl border border-orange/40 bg-orange/10 px-4 py-3 text-sm text-paper">
             Supabase auth is not configured. Add the public Supabase URL and anon key to enable admin login.
@@ -216,10 +363,15 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
             <input id="ad-email" type="email" required autoComplete="username" className="field" value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
           <div>
-            <label htmlFor="ad-pass" className="label">
-              Password
-            </label>
-            <input id="ad-pass" type="password" required autoComplete="current-password" className="field" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="ad-pass" className="label !mb-0">
+                Password
+              </label>
+              <Link href="/admin/forgot-password" className="text-xs font-semibold text-volt underline underline-offset-2 hover:text-volt-2">
+                Forgot password?
+              </Link>
+            </div>
+            <input id="ad-pass" type="password" required autoComplete="current-password" className="field mt-1.5" value={password} onChange={(e) => setPassword(e.target.value)} />
           </div>
           {error ? (
             <p role="alert" className="rounded-xl border border-orange/40 bg-orange/10 px-4 py-3 text-sm text-paper">
@@ -234,40 +386,68 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
     );
   }
 
+  const data = dataset && dataset.resource === effectiveTab ? dataset.payload : null;
+  const exportTypes = can('exports.download')
+    ? EXPORT_CATALOGUE.filter((c) => can(c.view)).map((c) => c.type)
+    : [];
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="scrollbar-none flex gap-1.5 overflow-x-auto pb-1">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => {
-                setMsg('');
-                setError('');
-                setTab(t.id);
-              }}
-              className={`shrink-0 rounded-full border px-4 py-2 text-sm font-bold transition-colors ${
-                tab === t.id ? 'border-volt bg-volt text-ink' : 'border-line bg-ink/50 text-paper/80 hover:border-volt/50'
-              }`}
-            >
-              {t.label} {t.id === 'overview' && data?.counts ? '' : ''}
-            </button>
-          ))}
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-volt/40 bg-volt/10 text-volt">
+            <ShieldCheck size={17} aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold leading-tight text-paper">
+              {admin.name || 'Admin'}
+              {admin.is_super_admin ? (
+                <span className="rounded-full border border-volt/50 bg-volt/10 px-2 py-0.5 text-[0.6rem] font-bold uppercase tracking-wider text-volt">Super admin</span>
+              ) : (
+                <span className="rounded-full border border-line px-2 py-0.5 text-[0.6rem] font-bold uppercase tracking-wider text-muted">Staff admin</span>
+              )}
+            </p>
+            <p className="truncate text-xs text-muted">{admin.email}</p>
+          </div>
         </div>
         <div className="flex gap-2">
-          <button type="button" onClick={() => load(tab)} disabled={loading} className="btn btn-ghost px-4 py-2 text-sm">
+          <button type="button" onClick={() => effectiveTab && void load(effectiveTab)} disabled={loading} className="btn btn-ghost px-4 py-2 text-sm">
             {loading ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <RefreshCw size={15} aria-hidden />} Refresh
           </button>
-          <button type="button" onClick={signOut} className="btn btn-ghost px-4 py-2 text-sm">
+          <button type="button" onClick={() => clearSession()} className="btn btn-ghost px-4 py-2 text-sm">
             <LogOut size={15} aria-hidden /> Sign out
           </button>
         </div>
       </div>
 
+      {visibleTabs.length ? (
+        <div aria-label="Admin sections" className="-mx-1 flex flex-wrap gap-1.5 px-1">
+          {visibleTabs.map((t) => {
+            const Icon = t.icon;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => {
+                  setMsg('');
+                  setError('');
+                  setTab(t.id);
+                }}
+                aria-current={effectiveTab === t.id ? 'page' : undefined}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-bold transition-colors ${
+                  effectiveTab === t.id ? 'border-volt bg-volt text-ink' : 'border-line bg-ink/50 text-paper/80 hover:border-volt/50'
+                }`}
+              >
+                <Icon size={15} aria-hidden /> {t.label}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+
       {msg ? (
         <p role="status" className="flex items-center gap-2 rounded-xl border border-volt/30 bg-volt/5 px-4 py-3 text-sm text-paper">
-          <CheckCircle2 size={16} className="text-volt" aria-hidden /> {msg}
+          <CheckCircle2 size={16} className="shrink-0 text-volt" aria-hidden /> {msg}
         </p>
       ) : null}
       {error ? (
@@ -276,31 +456,54 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
         </p>
       ) : null}
 
-      {loading && !data ? (
+      {!effectiveTab ? (
+        <div className="card p-6 text-sm text-muted">
+          Your admin account has no sections enabled yet. Ask a super admin to tick the sections you need under <span className="text-paper">Admins</span>.
+        </div>
+      ) : null}
+
+      {effectiveTab && loading && !data ? (
         <div className="card flex items-center gap-3 p-6 text-sm text-muted">
           <Loader2 size={17} className="animate-spin text-volt" aria-hidden /> Loading…
         </div>
       ) : null}
 
-      {data && tab === 'overview' ? <Overview data={data} onExport={exportCsv} /> : null}
-      {data && tab === 'leads' ? <Leads rows={data.rows || []} onSave={(b) => save('leads', b, 'Lead updated.')} busy={rowBusy === 'leads'} /> : null}
-      {data && tab === 'trials' ? <Trials rows={data.rows || []} onSave={(b) => save('trials', b, 'Trial updated.')} busy={rowBusy === 'trials'} /> : null}
-      {data && tab === 'enquiries' ? <Enquiries rows={data.rows || []} onSave={(b) => save('enquiries', b, 'Enquiry updated.')} busy={rowBusy === 'enquiries'} /> : null}
-      {data && tab === 'memberships' ? <Memberships rows={data.rows || []} onAction={(b) => save('memberships', b, 'Membership updated.')} busy={rowBusy === 'memberships'} /> : null}
-      {data && tab === 'payments' ? <PaymentsTable rows={data.rows || []} onExport={() => exportCsv('payments')} /> : null}
-      {data && tab === 'plans' ? <Plans rows={data.rows || []} onSave={(b) => save('plans', b, 'Plan saved.')} busy={rowBusy === 'plans'} /> : null}
-      {data && tab === 'offers' ? <Offers rows={data.rows || []} onSave={(b) => save('offers', b, 'Offer saved.')} busy={rowBusy === 'offers'} /> : null}
-      {data && tab === 'trainers' ? <Trainers rows={data.rows || []} onSave={(b) => save('trainers', b, 'Trainer saved.')} busy={rowBusy === 'trainers'} /> : null}
-      {data && tab === 'gallery' ? <Gallery rows={data.rows || []} onSave={(b) => save('gallery', b, 'Gallery saved.')} busy={rowBusy === 'gallery'} /> : null}
-      {data && tab === 'audit' ? <SimpleTable rows={data.rows || []} cols={['created_at', 'actor_email', 'action', 'entity', 'entity_id', 'details']} /> : null}
-      {data && tab === 'webhooks' ? <SimpleTable rows={data.rows || []} cols={['processed_at', 'provider', 'event_type', 'event_id']} /> : null}
+      {data && effectiveTab === 'overview' ? <Overview data={data} onExport={exportCsv} exportTypes={exportTypes} /> : null}
+      {data && effectiveTab === 'leads' ? <LeadsTab rows={data.rows || []} canEdit={can('leads.edit')} canExport={can('exports.download')} onSave={(b, m) => save('leads', b, m)} /> : null}
+      {data && effectiveTab === 'trials' ? <TrialsTab rows={data.rows || []} canEdit={can('trials.edit')} canExport={can('exports.download')} onSave={(b, m) => save('trials', b, m)} /> : null}
+      {data && effectiveTab === 'enquiries' ? <EnquiriesTab rows={data.rows || []} canEdit={can('enquiries.edit')} canExport={can('exports.download')} onSave={(b, m) => save('enquiries', b, m)} /> : null}
+      {data && effectiveTab === 'memberships' ? (
+        <MembershipsTab
+          rows={data.rows || []}
+          canManage={can('memberships.manage')}
+          canRefund={can('payments.refund')}
+          canExport={can('exports.download')}
+          onSave={(b, m) => save('memberships', b, m)}
+          busy={rowBusy === 'memberships'}
+        />
+      ) : null}
+      {data && effectiveTab === 'payments' ? <PaymentsTab rows={data.rows || []} canExport={can('exports.download')} /> : null}
+      {data && effectiveTab === 'plans' ? <PlansTab rows={data.rows || []} canEdit={can('plans.edit')} canExport={can('exports.download')} onSave={(b, m) => save('plans', b, m)} /> : null}
+      {data && effectiveTab === 'offers' ? <OffersTab rows={data.rows || []} canEdit={can('offers.edit')} canExport={can('exports.download')} onSave={(b, m) => save('offers', b, m)} /> : null}
+      {data && effectiveTab === 'trainers' ? (
+        <TrainersTab rows={data.rows || []} canEdit={can('trainers.edit')} canExport={can('exports.download')} token={token} onSave={(b, m) => save('trainers', b, m)} />
+      ) : null}
+      {data && effectiveTab === 'gallery' ? (
+        <GalleryTab rows={data.rows || []} canEdit={can('gallery.edit')} canExport={can('exports.download')} token={token} onSave={(b, m) => save('gallery', b, m)} />
+      ) : null}
+      {data && effectiveTab === 'updates' ? (
+        <UpdatesTab rows={data.rows || []} canEdit={can('updates.edit')} canExport={can('exports.download')} token={token} onSave={(b, m) => save('updates', b, m)} />
+      ) : null}
+      {data && effectiveTab === 'admins' ? (
+        <AdminsTab rows={data.rows || []} me={data.me || { id: admin.id, is_super_admin: admin.is_super_admin }} canManage={can('admins.manage')} canExport={can('exports.download')} onSave={(b, m) => save('admins', b, m)} />
+      ) : null}
+      {data && effectiveTab === 'audit' ? <AuditTab logs={data.rows || []} webhooks={data.webhooks || []} canExport={can('exports.download')} /> : null}
     </div>
   );
 }
 
-/* ────────────────────────── small UI helpers ────────────────────────── */
+/* ────────────────────────── shared bits ────────────────────────── */
 
-const inputCls = 'field !py-2 !text-sm';
 const thCls = 'whitespace-nowrap px-3 py-2 text-left text-[0.7rem] font-bold uppercase tracking-wider text-muted';
 const tdCls = 'px-3 py-2.5 align-top text-sm text-paper/90';
 
@@ -316,7 +519,41 @@ function Panel({ title, children, right }: { title: string; children: React.Reac
   );
 }
 
-function Overview({ data, onExport }: { data: any; onExport: (type: string) => void }) {
+function StatusPill({ value }: { value: unknown }) {
+  const s = String(value ?? '');
+  if (!s) return <span className="text-muted">—</span>;
+  const good = /^(active|paid|captured|attended|verified|resolved|confirmed|live)$/i.test(s);
+  const bad = /(cancel|fail|refund|expire|lapsed|closed)/i.test(s);
+  return (
+    <span
+      className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[0.68rem] font-bold capitalize tracking-wide ${
+        good ? 'border-volt/45 bg-volt/10 text-volt' : bad ? 'border-orange/45 bg-orange/10 text-orange' : 'border-line text-paper/80'
+      }`}
+    >
+      {s.replace(/_/g, ' ')}
+    </span>
+  );
+}
+
+function EditButton({ onClick, label = 'Edit' }: { onClick: () => void; label?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-xs font-semibold text-paper/85 transition-colors hover:border-volt/60 hover:text-volt"
+    >
+      <Pencil size={12} aria-hidden /> {label}
+    </button>
+  );
+}
+
+function ReadOnlyHint({ what }: { what: string }) {
+  return <p className="mt-3 text-xs text-muted">Your admin account can view {what} but not change them.</p>;
+}
+
+/* ────────────────────────── overview ────────────────────────── */
+
+function Overview({ data, onExport, exportTypes }: { data: any; onExport: (type: string) => void; exportTypes: string[] }) {
   const c = data.counts || {};
   const cards = [
     { label: 'Leads', value: c.leads ?? 0, sub: `${c.new_leads ?? 0} new` },
@@ -339,13 +576,15 @@ function Overview({ data, onExport }: { data: any; onExport: (type: string) => v
       <Panel
         title="Export data (CSV)"
         right={
-          <div className="flex flex-wrap gap-2">
-            {['leads', 'trials', 'enquiries', 'memberships', 'payments'].map((t) => (
-              <button key={t} type="button" onClick={() => onExport(t)} className="btn btn-ghost px-3 py-1.5 text-xs capitalize">
-                <Download size={13} aria-hidden /> {t}
-              </button>
-            ))}
-          </div>
+          exportTypes.length ? (
+            <div className="flex flex-wrap gap-2">
+              {exportTypes.map((t) => (
+                <button key={t} type="button" onClick={() => onExport(t)} className="btn btn-ghost px-3 py-1.5 text-xs capitalize">
+                  {t}
+                </button>
+              ))}
+            </div>
+          ) : null
         }
       >
         <p className="text-sm text-muted">
@@ -354,21 +593,14 @@ function Overview({ data, onExport }: { data: any; onExport: (type: string) => v
           <span className="font-semibold text-paper">{data.config?.meta?.pixel ? 'configured' : 'off'}</span> · Meta CAPI{' '}
           <span className="font-semibold text-paper">{data.config?.meta?.capi ? 'configured' : 'off'}</span>
         </p>
+        {!exportTypes.length ? <p className="mt-2 text-xs text-muted">CSV export is not enabled for your admin account.</p> : null}
       </Panel>
       <div className="grid gap-5 lg:grid-cols-2">
         <Panel title="Recent leads">
-          <SimpleTable
-            rows={data.recent_leads || []}
-            cols={['created_at', 'name', 'phone', 'source', 'status']}
-            empty="No leads yet."
-          />
+          <SimpleTable rows={data.recent_leads || []} cols={['created_at', 'name', 'phone', 'source', 'status']} empty="No leads yet." />
         </Panel>
         <Panel title="Recent payments">
-          <SimpleTable
-            rows={data.recent_payments || []}
-            cols={['created_at', 'member_name', 'amount_inr', 'status', 'gateway']}
-            empty="No payments yet."
-          />
+          <SimpleTable rows={data.recent_payments || []} cols={['created_at', 'member_name', 'amount_inr', 'status', 'gateway']} empty="No payments yet." />
         </Panel>
       </div>
     </div>
@@ -379,7 +611,7 @@ function SimpleTable({ rows, cols, empty = 'Nothing here yet.' }: { rows: Row[];
   if (!rows.length) return <p className="text-sm text-muted">{empty}</p>;
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[560px] border-collapse">
+      <table className="w-full min-w-[460px] border-collapse">
         <thead className="border-b border-line">
           <tr>
             {cols.map((c) => (
@@ -398,7 +630,7 @@ function SimpleTable({ rows, cols, empty = 'Nothing here yet.' }: { rows: Row[];
                     ? '—'
                     : typeof r[c] === 'object'
                       ? JSON.stringify(r[c])
-                      : String(r[c]).slice(0, 160)}
+                      : String(r[c]).slice(0, 120)}
                 </td>
               ))}
             </tr>
@@ -409,331 +641,598 @@ function SimpleTable({ rows, cols, empty = 'Nothing here yet.' }: { rows: Row[];
   );
 }
 
-function Leads({ rows, onSave, busy }: { rows: Row[]; onSave: (b: Row) => void; busy: boolean }) {
-  return (
-    <Panel title={`Leads (${rows.length})`}>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[980px]">
-          <thead className="border-b border-line">
-            <tr>
-              {['When', 'Name / phone', 'Goal', 'Source / UTM', 'Status', 'Trial', 'Notes', ''].map((h) => (
-                <th key={h} className={thCls}>
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <LeadRow key={r.id} r={r} onSave={onSave} busy={busy} />
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {!rows.length ? <p className="text-sm text-muted">No leads yet.</p> : null}
-    </Panel>
-  );
-}
+/* ────────────────────────── leads / trials / enquiries ────────────────────────── */
 
-function LeadRow({ r, onSave, busy }: { r: Row; onSave: (b: Row) => void; busy: boolean }) {
-  const [status, setStatus] = useState(r.status || 'new');
-  const [trial, setTrial] = useState(r.trial_status || 'none');
-  const [notes, setNotes] = useState(r.notes || '');
-  return (
-    <tr className="border-b border-white/5 align-top last:border-0">
-      <td className={`${tdCls} whitespace-nowrap text-xs text-muted`}>{String(r.created_at || '').slice(0, 16).replace('T', ' ')}</td>
-      <td className={tdCls}>
-        <span className="font-semibold text-paper">{r.name}</span>
-        <br />
-        <a href={`tel:${r.phone}`} className="text-volt underline underline-offset-2">
+function LeadsTab({ rows, canEdit, canExport, onSave }: { rows: Row[]; canEdit: boolean; canExport: boolean; onSave: TabSave }) {
+  const [edit, setEdit] = useState<Row | null>(null);
+  const columns: DataColumn<Row>[] = [
+    { key: 'created_at', label: 'When', render: (r) => <span className="whitespace-nowrap text-xs text-muted">{fmtWhen(r.created_at)}</span> },
+    { key: 'name', label: 'Name', render: (r) => <span className="font-semibold text-paper">{r.name}</span> },
+    {
+      key: 'phone',
+      label: 'Phone',
+      render: (r) => (
+        <a href={`tel:${r.phone}`} className="whitespace-nowrap text-volt underline underline-offset-2">
           {r.phone}
         </a>
-        {r.email ? <div className="text-xs text-muted">{r.email}</div> : null}
-      </td>
-      <td className={`${tdCls} max-w-[160px] text-xs`}>{r.goal || '—'}</td>
-      <td className={`${tdCls} text-xs text-muted`}>
-        {r.source}
-        {r.utm_source ? <div>utm: {r.utm_source}{r.utm_campaign ? ` / ${r.utm_campaign}` : ''}</div> : null}
-        {r.fbclid ? <div>fbclid: {String(r.fbclid).slice(0, 10)}…</div> : null}
-      </td>
-      <td className={tdCls}>
-        <select value={status} onChange={(e) => setStatus(e.target.value)} className={inputCls} aria-label="Lead status">
-          {LEAD_STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
-      </td>
-      <td className={tdCls}>
-        <select value={trial} onChange={(e) => setTrial(e.target.value)} className={inputCls} aria-label="Trial status">
-          {TRIAL_FLAGS.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
-      </td>
-      <td className={tdCls}>
-        <input value={notes} onChange={(e) => setNotes(e.target.value)} className={`${inputCls} min-w-[140px]`} placeholder="Notes" aria-label="Lead notes" />
-      </td>
-      <td className={tdCls}>
-        <button type="button" disabled={busy} onClick={() => onSave({ id: r.id, status, trial_status: trial, notes })} className="btn btn-volt px-3 py-1.5 text-xs disabled:opacity-60">
-          Save
-        </button>
-      </td>
-    </tr>
+      ),
+    },
+    { key: 'email', label: 'Email', hideByDefault: true },
+    { key: 'goal', label: 'Goal', render: (r) => r.goal || <span className="text-muted">—</span> },
+    { key: 'source', label: 'Source' },
+    {
+      key: 'utm_source',
+      label: 'UTM',
+      exportValue: (r) => [r.utm_source, r.utm_medium, r.utm_campaign].filter(Boolean).join(' / '),
+      get: (r) => [r.utm_source, r.utm_medium, r.utm_campaign].filter(Boolean).join(' / '),
+      render: (r) =>
+        r.utm_source || r.utm_campaign ? (
+          <span className="text-xs text-muted">{[r.utm_source, r.utm_medium, r.utm_campaign].filter(Boolean).join(' / ')}</span>
+        ) : (
+          <span className="text-muted">—</span>
+        ),
+    },
+    { key: 'status', label: 'Status', render: (r) => <StatusPill value={r.status} /> },
+    { key: 'trial_status', label: 'Trial', render: (r) => <span className="capitalize">{String(r.trial_status || 'none').replace(/_/g, ' ')}</span> },
+    {
+      key: 'notes',
+      label: 'Notes',
+      render: (r) =>
+        r.notes ? (
+          <span className="line-clamp-3 block max-w-[220px] whitespace-pre-wrap break-words text-xs" title={r.notes}>
+            {r.notes}
+          </span>
+        ) : (
+          <span className="text-muted">—</span>
+        ),
+    },
+    { key: 'consent', label: 'Consent', hideByDefault: true },
+    { key: 'utm_medium', label: 'UTM medium', hideByDefault: true },
+    { key: 'utm_campaign', label: 'UTM campaign', hideByDefault: true },
+    { key: 'fbclid', label: 'fbclid', hideByDefault: true },
+  ];
+  return (
+    <>
+      <DataTable<Row>
+        rows={rows}
+        columns={columns}
+        rowKey={(r) => String(r.id)}
+        title="Leads"
+        subtitle="Every membership / trial enquiry captured on the website."
+        empty="No leads yet."
+        exportName="leads"
+        canExport={canExport || canEdit}
+        actions={canEdit ? (r) => <EditButton onClick={() => setEdit(r)} /> : undefined}
+      />
+      {!canEdit ? <ReadOnlyHint what="leads" /> : null}
+      {edit ? (
+        <LeadEditor
+          row={edit}
+          onClose={() => setEdit(null)}
+          onSave={async (body) => {
+            const ok = await onSave(body, 'Lead updated.');
+            if (ok) setEdit(null);
+          }}
+        />
+      ) : null}
+    </>
   );
 }
 
-function Trials({ rows, onSave, busy }: { rows: Row[]; onSave: (b: Row) => void; busy: boolean }) {
+function LeadEditor({ row, onClose, onSave }: { row: Row; onClose: () => void; onSave: (body: Row) => Promise<void> }) {
+  const [status, setStatus] = useState(row.status || 'new');
+  const [trial, setTrial] = useState(row.trial_status || 'none');
+  const [notes, setNotes] = useState(row.notes || '');
+  const [saving, setSaving] = useState(false);
   return (
-    <Panel title={`Trial requests (${rows.length})`}>
-      <div className="grid gap-3">
-        {rows.map((r) => (
-          <TrialRow key={r.id} r={r} onSave={onSave} busy={busy} />
-        ))}
-        {!rows.length ? <p className="text-sm text-muted">No trial requests yet.</p> : null}
-      </div>
-    </Panel>
-  );
-}
-
-function TrialRow({ r, onSave, busy }: { r: Row; onSave: (b: Row) => void; busy: boolean }) {
-  const [status, setStatus] = useState(r.status || 'requested');
-  const [notes, setNotes] = useState(r.notes || '');
-  return (
-    <div className="rounded-2xl border border-line bg-ink/40 p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="text-sm">
-          <p className="font-semibold text-paper">
-            {r.name} ·{' '}
-            <a href={`tel:${r.phone}`} className="text-volt underline underline-offset-2">
-              {r.phone}
-            </a>
+    <AdminModal
+      title={`Lead — ${row.name || 'Unnamed'}`}
+      subtitle={`${row.phone || ''}${row.email ? ` · ${row.email}` : ''} · received ${fmtWhen(row.created_at)}`}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" onClick={onClose} className="btn btn-ghost px-4 py-2 text-sm">
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={async () => {
+              setSaving(true);
+              await onSave({ id: row.id, status, trial_status: trial, notes });
+              setSaving(false);
+            }}
+            className="btn btn-volt px-4 py-2 text-sm disabled:opacity-60"
+          >
+            {saving ? 'Saving…' : 'Save lead'}
+          </button>
+        </>
+      }
+    >
+      <div className="space-y-3.5">
+        <div className="grid gap-3 rounded-xl border border-line bg-ink/40 p-3 text-xs text-muted sm:grid-cols-2">
+          <p>
+            <span className="block text-[0.65rem] font-bold uppercase tracking-wider">Goal</span>
+            <span className="text-paper/90">{row.goal || '—'}</span>
           </p>
-          <p className="mt-1 text-xs text-muted">
-            {r.preferred_date || 'Any day'} · {r.preferred_slot || 'any'} · {r.interest || 'general'} · requested{' '}
-            {String(r.created_at || '').slice(0, 16).replace('T', ' ')}
-            {r.email ? ` · ${r.email}` : ''}
+          <p>
+            <span className="block text-[0.65rem] font-bold uppercase tracking-wider">Source</span>
+            <span className="text-paper/90">
+              {row.source || '—'}
+              {row.utm_source ? ` · ${row.utm_source}` : ''}
+              {row.utm_campaign ? ` / ${row.utm_campaign}` : ''}
+            </span>
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <select value={status} onChange={(e) => setStatus(e.target.value)} className={inputCls} aria-label="Trial status">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="label" htmlFor="lead-status">
+              Lead status
+            </label>
+            <select id="lead-status" value={status} onChange={(e) => setStatus(e.target.value)} className={inputCls}>
+              {LEAD_STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {s.replace(/_/g, ' ')}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="label" htmlFor="lead-trial">
+              Trial status
+            </label>
+            <select id="lead-trial" value={trial} onChange={(e) => setTrial(e.target.value)} className={inputCls}>
+              {TRIAL_FLAGS.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <div>
+          <label className="label" htmlFor="lead-notes">
+            Internal notes
+          </label>
+          <textarea id="lead-notes" rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} className={`${inputCls} resize-y`} placeholder="Call summary, follow-up date…" />
+        </div>
+      </div>
+    </AdminModal>
+  );
+}
+
+function TrialsTab({ rows, canEdit, canExport, onSave }: { rows: Row[]; canEdit: boolean; canExport: boolean; onSave: TabSave }) {
+  const [edit, setEdit] = useState<Row | null>(null);
+  const columns: DataColumn<Row>[] = [
+    { key: 'created_at', label: 'Requested', render: (r) => <span className="whitespace-nowrap text-xs text-muted">{fmtWhen(r.created_at)}</span> },
+    { key: 'name', label: 'Name', render: (r) => <span className="font-semibold text-paper">{r.name}</span> },
+    {
+      key: 'phone',
+      label: 'Phone',
+      render: (r) => (
+        <a href={`tel:${r.phone}`} className="whitespace-nowrap text-volt underline underline-offset-2">
+          {r.phone}
+        </a>
+      ),
+    },
+    { key: 'email', label: 'Email', hideByDefault: true },
+    { key: 'preferred_date', label: 'Preferred date', render: (r) => r.preferred_date || <span className="text-muted">Any day</span> },
+    { key: 'preferred_slot', label: 'Slot', render: (r) => r.preferred_slot || <span className="text-muted">Any</span> },
+    { key: 'interest', label: 'Interest', render: (r) => r.interest || <span className="text-muted">—</span> },
+    { key: 'status', label: 'Status', render: (r) => <StatusPill value={r.status} /> },
+    {
+      key: 'notes',
+      label: 'Notes',
+      render: (r) =>
+        r.notes ? (
+          <span className="line-clamp-3 block max-w-[220px] whitespace-pre-wrap break-words text-xs" title={r.notes}>
+            {r.notes}
+          </span>
+        ) : (
+          <span className="text-muted">—</span>
+        ),
+    },
+    { key: 'consent', label: 'Consent', hideByDefault: true },
+    { key: 'lead_id', label: 'Lead ID', hideByDefault: true },
+  ];
+  return (
+    <>
+      <DataTable<Row>
+        rows={rows}
+        columns={columns}
+        rowKey={(r) => String(r.id)}
+        title="Trial requests"
+        subtitle="Free-trial enquiries submitted from the website."
+        empty="No trial requests yet."
+        exportName="trials"
+        canExport={canExport || canEdit}
+        actions={canEdit ? (r) => <EditButton onClick={() => setEdit(r)} /> : undefined}
+      />
+      {!canEdit ? <ReadOnlyHint what="trial requests" /> : null}
+      {edit ? (
+        <TrialEditor
+          row={edit}
+          onClose={() => setEdit(null)}
+          onSave={async (body) => {
+            const ok = await onSave(body, 'Trial updated.');
+            if (ok) setEdit(null);
+          }}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function TrialEditor({ row, onClose, onSave }: { row: Row; onClose: () => void; onSave: (body: Row) => Promise<void> }) {
+  const [status, setStatus] = useState(row.status || 'requested');
+  const [notes, setNotes] = useState(row.notes || '');
+  const [saving, setSaving] = useState(false);
+  return (
+    <AdminModal
+      title={`Trial — ${row.name || 'Unnamed'}`}
+      subtitle={`${row.phone || ''}${row.email ? ` · ${row.email}` : ''} · ${row.preferred_date || 'Any day'} · ${row.preferred_slot || 'any slot'} · ${row.interest || 'general'}`}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" onClick={onClose} className="btn btn-ghost px-4 py-2 text-sm">
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={async () => {
+              setSaving(true);
+              await onSave({ id: row.id, status, notes });
+              setSaving(false);
+            }}
+            className="btn btn-volt px-4 py-2 text-sm disabled:opacity-60"
+          >
+            {saving ? 'Saving…' : 'Save trial'}
+          </button>
+        </>
+      }
+    >
+      <div className="space-y-3.5">
+        <div>
+          <label className="label" htmlFor="trial-status">
+            Status
+          </label>
+          <select id="trial-status" value={status} onChange={(e) => setStatus(e.target.value)} className={inputCls}>
             {TRIAL_STATUSES.map((s) => (
               <option key={s} value={s}>
                 {s}
               </option>
             ))}
           </select>
-          <input value={notes} onChange={(e) => setNotes(e.target.value)} className={`${inputCls} w-44`} placeholder="Notes" aria-label="Trial notes" />
-          <button type="button" disabled={busy} onClick={() => onSave({ id: r.id, status, notes })} className="btn btn-volt px-3 py-1.5 text-xs disabled:opacity-60">
-            Save
+        </div>
+        <div>
+          <label className="label" htmlFor="trial-notes">
+            Notes
+          </label>
+          <textarea id="trial-notes" rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} className={`${inputCls} resize-y`} placeholder="Slot confirmed, attendance notes…" />
+        </div>
+      </div>
+    </AdminModal>
+  );
+}
+
+function EnquiriesTab({ rows, canEdit, canExport, onSave }: { rows: Row[]; canEdit: boolean; canExport: boolean; onSave: TabSave }) {
+  const [edit, setEdit] = useState<Row | null>(null);
+  const columns: DataColumn<Row>[] = [
+    { key: 'created_at', label: 'When', render: (r) => <span className="whitespace-nowrap text-xs text-muted">{fmtWhen(r.created_at)}</span> },
+    { key: 'name', label: 'Name', render: (r) => <span className="font-semibold text-paper">{r.name}</span> },
+    {
+      key: 'phone',
+      label: 'Phone',
+      render: (r) => (
+        <a href={`tel:${r.phone}`} className="whitespace-nowrap text-volt underline underline-offset-2">
+          {r.phone}
+        </a>
+      ),
+    },
+    { key: 'email', label: 'Email', hideByDefault: true },
+    { key: 'topic', label: 'Topic', render: (r) => r.topic || <span className="text-muted">General</span> },
+    {
+      key: 'message',
+      label: 'Message',
+      render: (r) => (
+        <span className="line-clamp-4 block max-w-[360px] min-w-[200px] whitespace-pre-wrap break-words text-xs leading-relaxed" title={r.message}>
+          {r.message}
+        </span>
+      ),
+    },
+    { key: 'status', label: 'Status', render: (r) => <StatusPill value={r.status} /> },
+    { key: 'source', label: 'Source', hideByDefault: true },
+    { key: 'consent', label: 'Consent', hideByDefault: true },
+  ];
+  return (
+    <>
+      <DataTable<Row>
+        rows={rows}
+        columns={columns}
+        rowKey={(r) => String(r.id)}
+        title="Contact enquiries"
+        subtitle="Messages sent through the website contact form."
+        empty="No enquiries yet."
+        exportName="enquiries"
+        canExport={canExport || canEdit}
+        actions={canEdit ? (r) => <EditButton onClick={() => setEdit(r)} /> : undefined}
+      />
+      {!canEdit ? <ReadOnlyHint what="enquiries" /> : null}
+      {edit ? (
+        <EnquiryEditor
+          row={edit}
+          onClose={() => setEdit(null)}
+          onSave={async (body) => {
+            const ok = await onSave(body, 'Enquiry updated.');
+            if (ok) setEdit(null);
+          }}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function EnquiryEditor({ row, onClose, onSave }: { row: Row; onClose: () => void; onSave: (body: Row) => Promise<void> }) {
+  const [status, setStatus] = useState(row.status || 'new');
+  const [saving, setSaving] = useState(false);
+  return (
+    <AdminModal
+      title={`Enquiry — ${row.name || 'Unnamed'}`}
+      subtitle={`${row.phone || ''}${row.email ? ` · ${row.email}` : ''} · ${row.topic || 'General'} · ${fmtWhen(row.created_at)}`}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" onClick={onClose} className="btn btn-ghost px-4 py-2 text-sm">
+            Cancel
           </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function Enquiries({ rows, onSave, busy }: { rows: Row[]; onSave: (b: Row) => void; busy: boolean }) {
-  return (
-    <Panel title={`Enquiries (${rows.length})`}>
-      <div className="grid gap-3">
-        {rows.map((r) => (
-          <EnquiryRow key={r.id} r={r} onSave={onSave} busy={busy} />
-        ))}
-        {!rows.length ? <p className="text-sm text-muted">No enquiries yet.</p> : null}
-      </div>
-    </Panel>
-  );
-}
-
-function EnquiryRow({ r, onSave, busy }: { r: Row; onSave: (b: Row) => void; busy: boolean }) {
-  const [status, setStatus] = useState(r.status || 'new');
-  return (
-    <div className="rounded-2xl border border-line bg-ink/40 p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="max-w-2xl text-sm">
-          <p className="font-semibold text-paper">
-            {r.name} ·{' '}
-            <a href={`tel:${r.phone}`} className="text-volt underline underline-offset-2">
-              {r.phone}
-            </a>
-            {r.email ? <span className="font-normal text-muted"> · {r.email}</span> : null}
-          </p>
-          <p className="mt-1 text-xs text-muted">
-            {r.topic || 'General'} · {String(r.created_at || '').slice(0, 16).replace('T', ' ')}
-          </p>
-          <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-paper/85">{r.message}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <select value={status} onChange={(e) => setStatus(e.target.value)} className={inputCls} aria-label="Enquiry status">
+          <button
+            type="button"
+            disabled={saving}
+            onClick={async () => {
+              setSaving(true);
+              await onSave({ id: row.id, status });
+              setSaving(false);
+            }}
+            className="btn btn-volt px-4 py-2 text-sm disabled:opacity-60"
+          >
+            {saving ? 'Saving…' : 'Save enquiry'}
+          </button>
+        </>
+      }
+    >
+      <div className="space-y-3.5">
+        <div className="rounded-xl border border-line bg-ink/40 p-3 text-sm leading-relaxed text-paper/90 whitespace-pre-wrap">{row.message}</div>
+        <div>
+          <label className="label" htmlFor="enq-status">
+            Status
+          </label>
+          <select id="enq-status" value={status} onChange={(e) => setStatus(e.target.value)} className={inputCls}>
             {ENQUIRY_STATUSES.map((s) => (
               <option key={s} value={s}>
-                {s}
+                {s.replace(/_/g, ' ')}
               </option>
             ))}
           </select>
-          <button type="button" disabled={busy} onClick={() => onSave({ id: r.id, status })} className="btn btn-volt px-3 py-1.5 text-xs disabled:opacity-60">
-            Save
-          </button>
         </div>
       </div>
-    </div>
+    </AdminModal>
   );
 }
 
-function Memberships({ rows, onAction, busy }: { rows: Row[]; onAction: (b: Row) => void; busy: boolean }) {
+/* ────────────────────────── memberships / payments ────────────────────────── */
+
+function MembershipsTab({
+  rows,
+  canManage,
+  canRefund,
+  canExport,
+  onSave,
+  busy,
+}: {
+  rows: Row[];
+  canManage: boolean;
+  canRefund: boolean;
+  canExport: boolean;
+  onSave: TabSave;
+  busy: boolean;
+}) {
+  const columns: DataColumn<Row>[] = [
+    {
+      key: 'member_name',
+      label: 'Member',
+      get: (r) => `${r.member_name || ''} ${r.member_phone || ''} ${r.member_email || ''}`,
+      exportValue: (r) => r.member_name,
+      render: (r) => (
+        <div className="min-w-[150px]">
+          <p className="font-semibold text-paper">{r.member_name}</p>
+          <a href={`tel:${r.member_phone}`} className="text-xs text-volt underline underline-offset-2">
+            {r.member_phone}
+          </a>
+          {r.member_email ? <div className="text-xs text-muted">{r.member_email}</div> : null}
+        </div>
+      ),
+    },
+    { key: 'plan_name', label: 'Plan', render: (r) => r.plan_name || <span className="text-muted">—</span> },
+    { key: 'status', label: 'Status', render: (r) => <StatusPill value={r.status} /> },
+    { key: 'start_date', label: 'Start', render: (r) => <span className="whitespace-nowrap text-xs text-muted">{r.start_date || '—'}</span> },
+    { key: 'expiry_date', label: 'Expiry', render: (r) => <span className="whitespace-nowrap text-xs text-muted">{r.expiry_date || '—'}</span> },
+    {
+      key: 'price_paid_inr',
+      label: 'Paid',
+      align: 'right',
+      render: (r) => (r.price_paid_inr !== null && r.price_paid_inr !== undefined ? <span className="font-semibold">{formatINR(r.price_paid_inr)}</span> : <span className="text-muted">—</span>),
+    },
+    { key: 'auto_renew', label: 'Auto-renew', hideByDefault: true },
+    { key: 'last_payment_status', label: 'Last payment', render: (r) => (r.last_payment_status ? <StatusPill value={r.last_payment_status} /> : <span className="text-muted">—</span>) },
+    { key: 'member_email', label: 'Email', hideByDefault: true },
+    { key: 'plan_slug', label: 'Plan slug', hideByDefault: true },
+    { key: 'created_at', label: 'Joined', hideByDefault: true, render: (r) => <span className="whitespace-nowrap text-xs text-muted">{fmtWhen(r.created_at)}</span> },
+  ];
+  const showActions = canManage || canRefund;
   return (
-    <Panel title={`Memberships (${rows.length})`}>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[1000px]">
-          <thead className="border-b border-line">
-            <tr>
-              {['Member', 'Plan', 'Status', 'Start', 'Expiry', 'Paid', 'Auto-renew', 'Last payment', 'Actions'].map((h) => (
-                <th key={h} className={thCls}>
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id} className="border-b border-white/5 align-top last:border-0">
-                <td className={tdCls}>
-                  <span className="font-semibold text-paper">{r.member_name}</span>
-                  <br />
-                  <a href={`tel:${r.member_phone}`} className="text-xs text-volt underline underline-offset-2">
-                    {r.member_phone}
-                  </a>
-                  {r.member_email ? <div className="text-xs text-muted">{r.member_email}</div> : null}
-                </td>
-                <td className={tdCls}>{r.plan_name || '—'}</td>
-                <td className={tdCls}>
-                  <span className="capitalize">{String(r.status).replace(/_/g, ' ')}</span>
-                </td>
-                <td className={`${tdCls} text-xs text-muted`}>{r.start_date || '—'}</td>
-                <td className={`${tdCls} text-xs text-muted`}>{r.expiry_date || '—'}</td>
-                <td className={tdCls}>{r.price_paid_inr !== null ? formatINR(r.price_paid_inr) : '—'}</td>
-                <td className={`${tdCls} text-xs`}>{r.auto_renew ? 'Yes' : 'No'}</td>
-                <td className={`${tdCls} text-xs text-muted`}>{r.last_payment_status || '—'}</td>
-                <td className={tdCls}>
-                  <div className="flex flex-wrap gap-1.5">
-                    {r.status !== 'active' ? (
-                      <button type="button" disabled={busy} onClick={() => onAction({ id: r.id, action: 'activate' })} className="btn btn-ghost px-2.5 py-1 text-xs disabled:opacity-60">
+    <>
+      <DataTable<Row>
+        rows={rows}
+        columns={columns}
+        rowKey={(r) => String(r.id)}
+        title="Memberships"
+        subtitle="Members and their plans. Activate, expire, cancel or refund from the actions column."
+        empty="No memberships yet."
+        exportName="memberships"
+        canExport={canExport || canManage || canRefund}
+        actions={
+          showActions
+            ? (r) => {
+                const status = String(r.status || '');
+                const closed = ['expired', 'refunded', 'cancelled'].includes(status);
+                return (
+                  <>
+                    {canManage && status !== 'active' ? (
+                      <button type="button" disabled={busy} onClick={() => void onSave({ id: r.id, action: 'activate' }, 'Membership activated.')} className="btn btn-ghost !px-2.5 !py-1 !text-xs disabled:opacity-60">
                         Activate
                       </button>
                     ) : null}
-                    {r.status === 'active' ? (
-                      <button type="button" disabled={busy} onClick={() => onAction({ id: r.id, action: 'mark_expiring' })} className="btn btn-ghost px-2.5 py-1 text-xs disabled:opacity-60">
+                    {canManage && status === 'active' ? (
+                      <button type="button" disabled={busy} onClick={() => void onSave({ id: r.id, action: 'mark_expiring' }, 'Membership marked expiring.')} className="btn btn-ghost !px-2.5 !py-1 !text-xs disabled:opacity-60">
                         Expiring
                       </button>
                     ) : null}
-                    {!['expired', 'refunded', 'cancelled'].includes(String(r.status)) ? (
+                    {canManage && !closed ? (
                       <>
-                        <button type="button" disabled={busy} onClick={() => onAction({ id: r.id, action: 'expire' })} className="btn btn-ghost px-2.5 py-1 text-xs disabled:opacity-60">
+                        <button type="button" disabled={busy} onClick={() => void onSave({ id: r.id, action: 'expire' }, 'Membership expired.')} className="btn btn-ghost !px-2.5 !py-1 !text-xs disabled:opacity-60">
                           Expire
                         </button>
                         <button
                           type="button"
                           disabled={busy}
-                          onClick={() => window.confirm('Cancel this membership?') && onAction({ id: r.id, action: 'cancel' })}
-                          className="btn btn-ghost px-2.5 py-1 text-xs disabled:opacity-60"
+                          onClick={() => window.confirm('Cancel this membership?') && void onSave({ id: r.id, action: 'cancel' }, 'Membership cancelled.')}
+                          className="btn btn-ghost !px-2.5 !py-1 !text-xs disabled:opacity-60"
                         >
                           Cancel
                         </button>
                       </>
                     ) : null}
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => {
-                        const notes = window.prompt('Refund note (optional)') ?? '';
-                        if (window.confirm('Mark this membership refunded and refund the captured payment where applicable?')) {
-                          onAction({ id: r.id, action: 'refund', notes });
-                        }
-                      }}
-                      className="btn btn-orange px-2.5 py-1 text-xs disabled:opacity-60"
-                    >
-                      Refund
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {!rows.length ? <p className="text-sm text-muted">No memberships yet.</p> : null}
-    </Panel>
+                    {canRefund ? (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => {
+                          const notes = window.prompt('Refund note (optional)');
+                          if (notes === null) return;
+                          if (window.confirm('Mark this membership refunded and refund the captured payment where applicable?')) {
+                            void onSave({ id: r.id, action: 'refund', notes }, 'Refund recorded.');
+                          }
+                        }}
+                        className="btn btn-orange !px-2.5 !py-1 !text-xs disabled:opacity-60"
+                      >
+                        Refund
+                      </button>
+                    ) : null}
+                  </>
+                );
+              }
+            : undefined
+        }
+      />
+      {!showActions ? <ReadOnlyHint what="memberships" /> : null}
+    </>
   );
 }
 
-function PaymentsTable({ rows, onExport }: { rows: Row[]; onExport: () => void }) {
+function PaymentsTab({ rows, canExport }: { rows: Row[]; canExport: boolean }) {
+  const columns: DataColumn<Row>[] = [
+    { key: 'created_at', label: 'When', render: (r) => <span className="whitespace-nowrap text-xs text-muted">{fmtWhen(r.created_at)}</span> },
+    {
+      key: 'member_name',
+      label: 'Member',
+      render: (r) => (
+        <div className="min-w-[120px]">
+          <p className="font-semibold text-paper">{r.member_name || '—'}</p>
+          {r.member_phone ? <div className="text-xs text-muted">{r.member_phone}</div> : null}
+        </div>
+      ),
+    },
+    { key: 'plan_name', label: 'Plan', hideByDefault: true },
+    { key: 'amount_inr', label: 'Amount', align: 'right', render: (r) => <span className="whitespace-nowrap font-semibold">{formatINR(r.amount_inr)}</span> },
+    { key: 'status', label: 'Status', render: (r) => <StatusPill value={r.status} /> },
+    {
+      key: 'gateway',
+      label: 'Gateway',
+      exportValue: (r) => `${r.gateway || ''}${r.method ? ` (${r.method})` : ''}`,
+      render: (r) => (
+        <span className="text-xs capitalize">
+          {r.gateway}
+          {r.method ? ` · ${r.method}` : ''}
+        </span>
+      ),
+    },
+    { key: 'razorpay_order_id', label: 'Order ID', hideByDefault: true, render: (r) => <span className="font-mono text-[0.68rem] text-muted">{r.razorpay_order_id || '—'}</span> },
+    { key: 'razorpay_payment_id', label: 'Payment ID', render: (r) => <span className="font-mono text-[0.68rem] text-muted">{r.razorpay_payment_id || '—'}</span> },
+    { key: 'refund_id', label: 'Refund ID', hideByDefault: true, render: (r) => <span className="font-mono text-[0.68rem] text-muted">{r.refund_id || '—'}</span> },
+    { key: 'method', label: 'Method', hideByDefault: true },
+    { key: 'currency', label: 'Currency', hideByDefault: true },
+    { key: 'failure_reason', label: 'Failure', hideByDefault: true, render: (r) => <span className="text-xs text-orange">{r.failure_reason || ''}</span> },
+    { key: 'verified_at', label: 'Verified', hideByDefault: true, render: (r) => <span className="whitespace-nowrap text-xs text-muted">{fmtWhen(r.verified_at)}</span> },
+  ];
   return (
-    <Panel
-      title={`Payments (${rows.length})`}
-      right={
-        <button type="button" onClick={onExport} className="btn btn-ghost px-3 py-1.5 text-xs">
-          <Download size={13} aria-hidden /> Export CSV
-        </button>
-      }
-    >
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[900px]">
-          <thead className="border-b border-line">
-            <tr>
-              {['When', 'Member', 'Plan', 'Amount', 'Status', 'Gateway', 'Order / payment', 'Refund', 'Failure'].map((h) => (
-                <th key={h} className={thCls}>
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id} className="border-b border-white/5 align-top last:border-0">
-                <td className={`${tdCls} whitespace-nowrap text-xs text-muted`}>{String(r.created_at || '').slice(0, 16).replace('T', ' ')}</td>
-                <td className={tdCls}>
-                  {r.member_name || '—'}
-                  {r.member_phone ? <div className="text-xs text-muted">{r.member_phone}</div> : null}
-                </td>
-                <td className={tdCls}>{r.plan_name || '—'}</td>
-                <td className={`${tdCls} font-semibold`}>{formatINR(r.amount_inr)}</td>
-                <td className={tdCls}>
-                  <span className="capitalize">{String(r.status).replace(/_/g, ' ')}</span>
-                </td>
-                <td className={`${tdCls} text-xs`}>{r.gateway}{r.method ? ` · ${r.method}` : ''}</td>
-                <td className={`${tdCls} break-all font-mono text-[0.68rem] text-muted`}>
-                  {r.razorpay_order_id || '—'}
-                  <br />
-                  {r.razorpay_payment_id || ''}
-                </td>
-                <td className={`${tdCls} break-all font-mono text-[0.68rem] text-muted`}>{r.refund_id || '—'}</td>
-                <td className={`${tdCls} text-xs text-orange`}>{r.failure_reason || ''}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {!rows.length ? <p className="text-sm text-muted">No payments yet.</p> : null}
-    </Panel>
+    <DataTable<Row>
+      rows={rows}
+      columns={columns}
+      rowKey={(r) => String(r.id)}
+      title="Payments"
+      subtitle="Captured, failed and refunded payments. Read-only — refunds are started from Memberships."
+      empty="No payments yet."
+      exportName="payments"
+      canExport={canExport}
+    />
   );
 }
 
-function Plans({ rows, onSave, busy }: { rows: Row[]; onSave: (b: Row) => void; busy: boolean }) {
+/* ────────────────────────── plans / offers ────────────────────────── */
+
+function PlansTab({ rows, canEdit, canExport, onSave }: { rows: Row[]; canEdit: boolean; canExport: boolean; onSave: TabSave }) {
+  if (!canEdit) {
+    const columns: DataColumn<Row>[] = [
+      { key: 'name', label: 'Plan', render: (r) => <span className="font-semibold text-paper">{r.name}</span> },
+      { key: 'slug', label: 'Slug', hideByDefault: true },
+      { key: 'price_inr', label: 'Price', align: 'right', render: (r) => (r.price_inr !== null && r.price_inr !== undefined ? formatINR(r.price_inr) : <span className="text-muted">—</span>) },
+      { key: 'duration_months', label: 'Months', align: 'right', render: (r) => (r.duration_months ? `${r.duration_months}` : <span className="text-muted">—</span>) },
+      {
+        key: 'public',
+        label: 'Visibility',
+        get: (r) => (r.active && r.terms_status === 'VERIFIED' && r.price_inr !== null && r.duration_months !== null ? 'Public' : 'Hidden'),
+        render: (r) => <StatusPill value={r.active && r.terms_status === 'VERIFIED' && r.price_inr !== null && r.duration_months !== null ? 'Public' : 'Hidden'} />,
+      },
+      { key: 'terms_status', label: 'Terms' },
+      { key: 'seats_sold', label: 'Sold', hideByDefault: true },
+      { key: 'seats_total', label: 'Seats', hideByDefault: true },
+      { key: 'features', label: 'Features', hideByDefault: true, exportValue: (r) => (Array.isArray(r.features) ? r.features.join('; ') : '') },
+    ];
+    return (
+      <>
+        <DataTable<Row> rows={rows} columns={columns} rowKey={(r) => String(r.id)} title="Membership plans" subtitle="Read-only view. A plan is public only when Active, VERIFIED and priced." empty="No plans found." exportName="plans" canExport={canExport} />
+        <ReadOnlyHint what="plans" />
+      </>
+    );
+  }
   return (
-    <div className="grid gap-3">
-      {rows.map((p) => (
-        <PlanEditor key={p.id} p={p} onSave={onSave} busy={busy} />
-      ))}
-      {!rows.length ? <p className="text-sm text-muted">No plans found.</p> : null}
+    <div className="space-y-4">
+      <div>
+        <h2 className="font-display text-lg font-bold uppercase tracking-wide text-paper">Membership plans ({rows.length})</h2>
+        <p className="mt-0.5 text-xs text-muted">A plan is only visible and purchasable publicly when it is Active, the terms are VERIFIED, and a confirmed price and duration are set.</p>
+      </div>
+      <div className="grid gap-3">
+        {rows.map((p) => (
+          <PlanEditor key={p.id} p={p} onSave={onSave} busy={false} />
+        ))}
+        {!rows.length ? <p className="text-sm text-muted">No plans found.</p> : null}
+      </div>
     </div>
   );
 }
 
-function PlanEditor({ p, onSave, busy }: { p: Row; onSave: (b: Row) => void; busy: boolean }) {
+function PlanEditor({ p, onSave }: { p: Row; onSave: TabSave; busy: boolean }) {
   const [name, setName] = useState(p.name || '');
   const [description, setDescription] = useState(p.description || '');
   const [duration, setDuration] = useState(p.duration_months === null || p.duration_months === undefined ? '' : String(p.duration_months));
@@ -745,13 +1244,36 @@ function PlanEditor({ p, onSave, busy }: { p: Row; onSave: (b: Row) => void; bus
   const [autoRenew, setAutoRenew] = useState(Boolean(p.auto_renew));
   const [terms, setTerms] = useState(p.terms_status || 'TERMS_PENDING');
   const [active, setActive] = useState(Boolean(p.active));
+  const [saving, setSaving] = useState(false);
   const published = active && terms === 'VERIFIED';
+
+  async function submit() {
+    setSaving(true);
+    await onSave(
+      {
+        slug: p.slug,
+        name,
+        description,
+        duration_months: duration === '' ? null : Number(duration),
+        price_inr: price === '' ? null : Number(price),
+        joining_fee_inr: joining === '' ? null : Number(joining),
+        seats_total: seats === '' ? null : Number(seats),
+        features: features.split('\n').map((s) => s.trim()).filter(Boolean),
+        pt_included: pt,
+        auto_renew: autoRenew,
+        terms_status: terms,
+        active,
+      },
+      'Plan saved.',
+    );
+    setSaving(false);
+  }
 
   return (
     <section className="card p-4 md:p-5">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="font-display text-lg font-bold uppercase tracking-wide text-paper">{p.name}</h2>
+          <h3 className="font-display text-lg font-bold uppercase tracking-wide text-paper">{p.name}</h3>
           <p className="font-mono text-xs text-muted">
             slug: {p.slug} · {published ? <span className="text-volt">PUBLIC</span> : <span className="text-orange">HIDDEN from public</span>}
           </p>
@@ -807,50 +1329,51 @@ function PlanEditor({ p, onSave, busy }: { p: Row; onSave: (b: Row) => void; bus
         <label className="inline-flex items-center gap-2 text-paper/85">
           <input type="checkbox" checked={autoRenew} onChange={(e) => setAutoRenew(e.target.checked)} className="h-4 w-4 accent-volt" /> Auto-renew
         </label>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() =>
-            onSave({
-              slug: p.slug,
-              name,
-              description,
-              duration_months: duration === '' ? null : Number(duration),
-              price_inr: price === '' ? null : Number(price),
-              joining_fee_inr: joining === '' ? null : Number(joining),
-              seats_total: seats === '' ? null : Number(seats),
-              features: features.split('\n').map((s) => s.trim()).filter(Boolean),
-              pt_included: pt,
-              auto_renew: autoRenew,
-              terms_status: terms,
-              active,
-            })
-          }
-          className="btn btn-volt ml-auto px-4 py-2 text-sm disabled:opacity-60"
-        >
-          Save plan
+        <button type="button" disabled={saving} onClick={() => void submit()} className="btn btn-volt ml-auto px-4 py-2 text-sm disabled:opacity-60">
+          {saving ? 'Saving…' : 'Save plan'}
         </button>
       </div>
-      <p className="mt-2 text-xs text-muted">
-        A plan is only visible and purchasable publicly when it is Active, the terms are VERIFIED, and a confirmed price and
-        duration are set.
-      </p>
     </section>
   );
 }
 
-function Offers({ rows, onSave, busy }: { rows: Row[]; onSave: (b: Row) => void; busy: boolean }) {
+function OffersTab({ rows, canEdit, canExport, onSave }: { rows: Row[]; canEdit: boolean; canExport: boolean; onSave: TabSave }) {
+  if (!canEdit) {
+    const columns: DataColumn<Row>[] = [
+      { key: 'title', label: 'Offer', render: (r) => <span className="font-semibold text-paper">{r.title}</span> },
+      { key: 'slug', label: 'Slug', hideByDefault: true },
+      { key: 'price_inr', label: 'Price', align: 'right', render: (r) => (r.price_inr !== null && r.price_inr !== undefined ? formatINR(r.price_inr) : <span className="text-muted">—</span>) },
+      { key: 'duration_months', label: 'Months', align: 'right' },
+      { key: 'public', label: 'Visibility', get: (r) => (r.active && r.terms_status === 'VERIFIED' ? 'Public' : 'Hidden'), render: (r) => <StatusPill value={r.active && r.terms_status === 'VERIFIED' ? 'Public' : 'Hidden'} /> },
+      { key: 'terms_status', label: 'Terms' },
+      { key: 'valid_from', label: 'From', hideByDefault: true },
+      { key: 'valid_to', label: 'To', hideByDefault: true },
+      { key: 'description', label: 'Description', hideByDefault: true },
+    ];
+    return (
+      <>
+        <DataTable<Row> rows={rows} columns={columns} rowKey={(r) => String(r.id)} title="Offers" subtitle="Read-only view. Offers are public only when Active and VERIFIED." empty="No offers found." exportName="offers" canExport={canExport} />
+        <ReadOnlyHint what="offers" />
+      </>
+    );
+  }
   return (
-    <div className="grid gap-3">
-      {rows.map((o) => (
-        <OfferEditor key={o.id} o={o} onSave={onSave} busy={busy} />
-      ))}
-      {!rows.length ? <p className="text-sm text-muted">No offers found.</p> : null}
+    <div className="space-y-4">
+      <div>
+        <h2 className="font-display text-lg font-bold uppercase tracking-wide text-paper">Offers ({rows.length})</h2>
+        <p className="mt-0.5 text-xs text-muted">An offer is public only when Active and its terms are VERIFIED with a confirmed price and duration. Nothing is invented — enter only gym-approved terms.</p>
+      </div>
+      <div className="grid gap-3">
+        {rows.map((o) => (
+          <OfferEditor key={o.id} o={o} onSave={onSave} />
+        ))}
+        {!rows.length ? <p className="text-sm text-muted">No offers found.</p> : null}
+      </div>
     </div>
   );
 }
 
-function OfferEditor({ o, onSave, busy }: { o: Row; onSave: (b: Row) => void; busy: boolean }) {
+function OfferEditor({ o, onSave }: { o: Row; onSave: TabSave }) {
   const [title, setTitle] = useState(o.title || '');
   const [description, setDescription] = useState(o.description || '');
   const [price, setPrice] = useState(o.price_inr === null || o.price_inr === undefined ? '' : String(o.price_inr));
@@ -861,10 +1384,33 @@ function OfferEditor({ o, onSave, busy }: { o: Row; onSave: (b: Row) => void; bu
   const [validTo, setValidTo] = useState(o.valid_to || '');
   const [terms, setTerms] = useState(o.terms_status || 'TERMS_PENDING');
   const [active, setActive] = useState(Boolean(o.active));
+  const [saving, setSaving] = useState(false);
+
+  async function submit() {
+    setSaving(true);
+    await onSave(
+      {
+        id: o.id,
+        title,
+        description,
+        price_inr: price === '' ? null : Number(price),
+        duration_months: duration === '' ? null : Number(duration),
+        inclusions: inclusions.split('\n').map((s) => s.trim()).filter(Boolean),
+        terms_notes: notes,
+        valid_from: validFrom || null,
+        valid_to: validTo || null,
+        terms_status: terms,
+        active,
+      },
+      'Offer saved.',
+    );
+    setSaving(false);
+  }
+
   return (
     <section className="card p-4 md:p-5">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display text-lg font-bold uppercase tracking-wide text-paper">{o.title}</h2>
+        <h3 className="font-display text-lg font-bold uppercase tracking-wide text-paper">{o.title}</h3>
         <span className={`text-xs font-bold uppercase tracking-wider ${active && terms === 'VERIFIED' ? 'text-volt' : 'text-orange'}`}>
           {active && terms === 'VERIFIED' ? 'PUBLIC' : 'HIDDEN from public'}
         </span>
@@ -916,37 +1462,42 @@ function OfferEditor({ o, onSave, busy }: { o: Row; onSave: (b: Row) => void; bu
         </div>
       </div>
       <div className="mt-4 flex justify-end">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() =>
-            onSave({
-              id: o.id,
-              title,
-              description,
-              price_inr: price === '' ? null : Number(price),
-              duration_months: duration === '' ? null : Number(duration),
-              inclusions: inclusions.split('\n').map((s) => s.trim()).filter(Boolean),
-              terms_notes: notes,
-              valid_from: validFrom || null,
-              valid_to: validTo || null,
-              terms_status: terms,
-              active,
-            })
-          }
-          className="btn btn-volt px-4 py-2 text-sm disabled:opacity-60"
-        >
-          Save offer
+        <button type="button" disabled={saving} onClick={() => void submit()} className="btn btn-volt px-4 py-2 text-sm disabled:opacity-60">
+          {saving ? 'Saving…' : 'Save offer'}
         </button>
       </div>
     </section>
   );
 }
 
+/* ────────────────────────── trainers / gallery ────────────────────────── */
+
 const EMPTY_TRAINER = { id: '', name: '', role_title: '', specializations: '', bio: '', photo_url: '', verified: false, active: false, sort_order: 0 };
 
-function Trainers({ rows, onSave, busy }: { rows: Row[]; onSave: (b: Row) => void; busy: boolean }) {
+function TrainersTab({ rows, canEdit, canExport, token, onSave }: { rows: Row[]; canEdit: boolean; canExport: boolean; token: string | null; onSave: TabSave }) {
   const [form, setForm] = useState({ ...EMPTY_TRAINER });
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  if (!canEdit) {
+    const columns: DataColumn<Row>[] = [
+      { key: 'name', label: 'Trainer', render: (r) => <span className="font-semibold text-paper">{r.name}</span> },
+      { key: 'role_title', label: 'Role', render: (r) => r.role_title || <span className="text-muted">—</span> },
+      { key: 'specializations', label: 'Specializations', exportValue: (r) => (Array.isArray(r.specializations) ? r.specializations.join(', ') : ''), render: (r) => (Array.isArray(r.specializations) && r.specializations.length ? r.specializations.join(', ') : <span className="text-muted">—</span>) },
+      { key: 'verified', label: 'Verified' },
+      { key: 'active', label: 'Active' },
+      { key: 'bio', label: 'Bio', hideByDefault: true },
+      { key: 'sort_order', label: 'Order', hideByDefault: true },
+    ];
+    return (
+      <>
+        <DataTable<Row> rows={rows} columns={columns} rowKey={(r) => String(r.id)} title="Trainers" subtitle="Read-only view. Public pages only show verified, active profiles." empty="No trainer profiles yet." exportName="trainers" canExport={canExport} />
+        <ReadOnlyHint what="trainers" />
+      </>
+    );
+  }
+
   const edit = (r: Row) =>
     setForm({
       id: r.id,
@@ -959,24 +1510,59 @@ function Trainers({ rows, onSave, busy }: { rows: Row[]; onSave: (b: Row) => voi
       active: Boolean(r.active),
       sort_order: r.sort_order ?? 0,
     });
+
+  async function submit() {
+    setSaving(true);
+    const ok = await onSave(
+      {
+        id: form.id || undefined,
+        name: form.name,
+        role_title: form.role_title,
+        specializations: form.specializations.split(',').map((s) => s.trim()).filter(Boolean),
+        bio: form.bio,
+        photo_url: form.photo_url,
+        verified: form.verified,
+        active: form.active,
+        sort_order: Number(form.sort_order) || 0,
+      },
+      'Trainer saved.',
+    );
+    setSaving(false);
+    if (ok) setForm({ ...EMPTY_TRAINER });
+  }
+
+  async function pickPhoto(file: File | undefined) {
+    if (!file || !token) return;
+    setUploading(true);
+    const out = await uploadImage(token, file, 'trainers');
+    setUploading(false);
+    if (fileRef.current) fileRef.current.value = '';
+    if (!out.ok) {
+      window.alert(out.error);
+      return;
+    }
+    setForm((f) => ({ ...f, photo_url: out.url }));
+  }
+
   return (
     <div className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
-      <Panel title={`Trainers (${rows.length})`}>
-        <div className="grid gap-2.5">
-          {rows.map((r) => (
-            <button key={r.id} type="button" onClick={() => edit(r)} className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-ink/40 p-3.5 text-left transition-colors hover:border-volt/50">
-              <span>
-                <span className="block font-semibold text-paper">{r.name}</span>
-                <span className="block text-xs text-muted">{r.role_title || 'No role title'}</span>
-              </span>
-              <span className={`text-[0.65rem] font-bold uppercase tracking-wider ${r.active && r.verified ? 'text-volt' : 'text-orange'}`}>
-                {r.active && r.verified ? 'Public' : 'Hidden'}
-              </span>
-            </button>
-          ))}
-          {!rows.length ? <p className="text-sm text-muted">No trainer profiles yet. Public pages stay hidden until a verified, active profile exists.</p> : null}
-        </div>
-      </Panel>
+      <DataTable<Row>
+        rows={rows}
+        columns={[
+          { key: 'name', label: 'Trainer', render: (r) => <span className="font-semibold text-paper">{r.name}</span> },
+          { key: 'role_title', label: 'Role', render: (r) => r.role_title || <span className="text-muted">—</span> },
+          { key: 'verified', label: 'Verified' },
+          { key: 'active', label: 'Active' },
+          { key: 'specializations', label: 'Specializations', hideByDefault: true, exportValue: (r) => (Array.isArray(r.specializations) ? r.specializations.join(', ') : '') },
+          { key: 'sort_order', label: 'Order', hideByDefault: true },
+        ]}
+        rowKey={(r) => String(r.id)}
+        title="Trainers"
+        empty="No trainer profiles yet. Public pages stay hidden until a verified, active profile exists."
+        exportName="trainers"
+        canExport={canExport}
+        actions={(r) => <EditButton onClick={() => edit(r)} />}
+      />
       <Panel title={form.id ? 'Edit trainer' : 'Add trainer'}>
         <div className="grid gap-3">
           <div>
@@ -996,8 +1582,15 @@ function Trainers({ rows, onSave, busy }: { rows: Row[]; onSave: (b: Row) => voi
             <textarea rows={3} value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} className={`${inputCls} resize-y`} />
           </div>
           <div>
-            <label className="label">Photo URL</label>
-            <input value={form.photo_url} onChange={(e) => setForm({ ...form, photo_url: e.target.value })} className={inputCls} placeholder="/images/trainers/..." />
+            <label className="label">Photo</label>
+            <div className="flex flex-wrap items-center gap-2">
+              <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={(e) => void pickPhoto(e.target.files?.[0])} />
+              <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading || !token} className="btn btn-ghost px-3 py-1.5 text-xs disabled:opacity-60">
+                <Upload size={13} aria-hidden /> {uploading ? 'Uploading…' : 'Upload photo'}
+              </button>
+              {form.photo_url ? <img src={form.photo_url} alt="" className="h-12 w-12 rounded-lg border border-line object-cover" /> : null}
+            </div>
+            <input value={form.photo_url} onChange={(e) => setForm({ ...form, photo_url: e.target.value })} className={`${inputCls} mt-2`} placeholder="/images/trainers/… or https://…" aria-label="Photo URL" />
           </div>
           <div className="flex flex-wrap gap-4 text-sm">
             <label className="inline-flex items-center gap-2 text-paper/85">
@@ -1008,25 +1601,12 @@ function Trainers({ rows, onSave, busy }: { rows: Row[]; onSave: (b: Row) => voi
             </label>
           </div>
           <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() =>
-                onSave({
-                  id: form.id || undefined,
-                  name: form.name,
-                  role_title: form.role_title,
-                  specializations: form.specializations.split(',').map((s) => s.trim()).filter(Boolean),
-                  bio: form.bio,
-                  photo_url: form.photo_url,
-                  verified: form.verified,
-                  active: form.active,
-                  sort_order: Number(form.sort_order) || 0,
-                })
-              }
-              className="btn btn-volt px-4 py-2 text-sm disabled:opacity-60"
-            >
-              {form.id ? 'Save trainer' : <><Plus size={15} aria-hidden /> Add trainer</>}
+            <button type="button" disabled={saving} onClick={() => void submit()} className="btn btn-volt px-4 py-2 text-sm disabled:opacity-60">
+              {form.id ? (saving ? 'Saving…' : 'Save trainer') : (
+                <>
+                  <Plus size={15} aria-hidden /> Add trainer
+                </>
+              )}
             </button>
             {form.id ? (
               <button type="button" onClick={() => setForm({ ...EMPTY_TRAINER })} className="btn btn-ghost px-4 py-2 text-sm">
@@ -1042,8 +1622,38 @@ function Trainers({ rows, onSave, busy }: { rows: Row[]; onSave: (b: Row) => voi
 
 const EMPTY_GALLERY = { id: '', title: '', alt_text: '', image_url: '', category: '', credit: '', approved: true, sort_order: 0 };
 
-function Gallery({ rows, onSave, busy }: { rows: Row[]; onSave: (b: Row) => void; busy: boolean }) {
+function GalleryTab({ rows, canEdit, canExport, token, onSave }: { rows: Row[]; canEdit: boolean; canExport: boolean; token: string | null; onSave: TabSave }) {
   const [form, setForm] = useState({ ...EMPTY_GALLERY });
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  if (!canEdit) {
+    const columns: DataColumn<Row>[] = [
+      {
+        key: 'title',
+        label: 'Image',
+        render: (r) => (
+          <div className="flex items-center gap-2.5">
+            <img src={r.image_url} alt="" className="h-10 w-14 shrink-0 rounded-lg border border-line object-cover" />
+            <span className="font-semibold text-paper">{r.title}</span>
+          </div>
+        ),
+      },
+      { key: 'category', label: 'Category', render: (r) => r.category || <span className="text-muted">—</span> },
+      { key: 'approved', label: 'Approved' },
+      { key: 'sort_order', label: 'Order', hideByDefault: true },
+      { key: 'credit', label: 'Credit', hideByDefault: true },
+      { key: 'alt_text', label: 'Alt text', hideByDefault: true },
+    ];
+    return (
+      <>
+        <DataTable<Row> rows={rows} columns={columns} rowKey={(r) => String(r.id)} title="Gallery media" subtitle="Read-only view. Only approved images appear on the public gallery." empty="No gallery items." exportName="gallery" canExport={canExport} />
+        <ReadOnlyHint what="gallery images" />
+      </>
+    );
+  }
+
   const edit = (r: Row) =>
     setForm({
       id: r.id,
@@ -1055,6 +1665,44 @@ function Gallery({ rows, onSave, busy }: { rows: Row[]; onSave: (b: Row) => void
       approved: Boolean(r.approved),
       sort_order: r.sort_order ?? 0,
     });
+
+  async function submit() {
+    setSaving(true);
+    const ok = await onSave(
+      {
+        id: form.id || undefined,
+        title: form.title,
+        alt_text: form.alt_text,
+        image_url: form.image_url,
+        category: form.category,
+        credit: form.credit,
+        approved: form.approved,
+        sort_order: Number(form.sort_order) || 0,
+      },
+      'Gallery saved.',
+    );
+    setSaving(false);
+    if (ok) setForm({ ...EMPTY_GALLERY });
+  }
+
+  async function remove(r: Row) {
+    if (!window.confirm('Delete this gallery item?')) return;
+    await onSave({ action: 'delete', id: r.id }, 'Gallery item deleted.');
+  }
+
+  async function pickImage(file: File | undefined) {
+    if (!file || !token) return;
+    setUploading(true);
+    const out = await uploadImage(token, file, 'gallery');
+    setUploading(false);
+    if (fileRef.current) fileRef.current.value = '';
+    if (!out.ok) {
+      window.alert(out.error);
+      return;
+    }
+    setForm((f) => ({ ...f, image_url: out.url }));
+  }
+
   return (
     <div className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
       <Panel title={`Gallery media (${rows.length})`}>
@@ -1070,8 +1718,7 @@ function Gallery({ rows, onSave, busy }: { rows: Row[]; onSave: (b: Row) => void
               </button>
               <button
                 type="button"
-                disabled={busy}
-                onClick={() => window.confirm('Delete this gallery item?') && onSave({ action: 'delete', id: r.id })}
+                onClick={() => void remove(r)}
                 className="rounded-full border border-line p-2 text-muted transition-colors hover:border-orange/60 hover:text-orange"
                 aria-label={`Delete ${r.title}`}
               >
@@ -1079,6 +1726,7 @@ function Gallery({ rows, onSave, busy }: { rows: Row[]; onSave: (b: Row) => void
               </button>
             </div>
           ))}
+          {!rows.length ? <p className="text-sm text-muted">No gallery items yet.</p> : null}
         </div>
       </Panel>
       <Panel title={form.id ? 'Edit image' : 'Add image'}>
@@ -1088,8 +1736,16 @@ function Gallery({ rows, onSave, busy }: { rows: Row[]; onSave: (b: Row) => void
             <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className={inputCls} />
           </div>
           <div>
-            <label className="label">Image URL</label>
-            <input value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} className={inputCls} placeholder="/images/gallery/..." />
+            <label className="label">Image</label>
+            <div className="flex flex-wrap items-center gap-2">
+              <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={(e) => void pickImage(e.target.files?.[0])} />
+              <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading || !token} className="btn btn-ghost px-3 py-1.5 text-xs disabled:opacity-60">
+                <Upload size={13} aria-hidden /> {uploading ? 'Uploading…' : 'Upload image'}
+              </button>
+              <span className="text-[0.7rem] text-muted">JPG, PNG, WebP or GIF · up to 5 MB</span>
+            </div>
+            {form.image_url ? <img src={form.image_url} alt="" className="mt-2 h-24 w-full max-w-[220px] rounded-xl border border-line object-cover" /> : null}
+            <input value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} className={`${inputCls} mt-2`} placeholder="/images/gallery/… or https://…" aria-label="Image URL" />
           </div>
           <div>
             <label className="label">Alt text (describe the image)</label>
@@ -1113,24 +1769,14 @@ function Gallery({ rows, onSave, busy }: { rows: Row[]; onSave: (b: Row) => void
             <input type="checkbox" checked={form.approved} onChange={(e) => setForm({ ...form, approved: e.target.checked })} className="h-4 w-4 accent-volt" /> Approved (visible on site)
           </label>
           <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={busy || !form.title || !form.alt_text || !form.image_url}
-              onClick={() =>
-                onSave({
-                  id: form.id || undefined,
-                  title: form.title,
-                  alt_text: form.alt_text,
-                  image_url: form.image_url,
-                  category: form.category,
-                  credit: form.credit,
-                  approved: form.approved,
-                  sort_order: Number(form.sort_order) || 0,
-                })
-              }
-              className="btn btn-volt px-4 py-2 text-sm disabled:opacity-60"
-            >
-              {form.id ? 'Save image' : <><Plus size={15} aria-hidden /> Add image</>}
+            <button type="button" disabled={saving || !form.title || !form.alt_text || !form.image_url} onClick={() => void submit()} className="btn btn-volt px-4 py-2 text-sm disabled:opacity-60">
+              {form.id ? (
+                saving ? 'Saving…' : 'Save image'
+              ) : (
+                <>
+                  <Plus size={15} aria-hidden /> Add image
+                </>
+              )}
             </button>
             {form.id ? (
               <button type="button" onClick={() => setForm({ ...EMPTY_GALLERY })} className="btn btn-ghost px-4 py-2 text-sm">
@@ -1140,6 +1786,64 @@ function Gallery({ rows, onSave, busy }: { rows: Row[]; onSave: (b: Row) => void
           </div>
         </div>
       </Panel>
+    </div>
+  );
+}
+
+/* ────────────────────────── audit log / webhooks ────────────────────────── */
+
+function AuditTab({ logs, webhooks, canExport }: { logs: Row[]; webhooks: Row[]; canExport: boolean }) {
+  const logColumns: DataColumn<Row>[] = [
+    { key: 'created_at', label: 'When', render: (r) => <span className="whitespace-nowrap text-xs text-muted">{fmtWhen(r.created_at)}</span> },
+    { key: 'actor_email', label: 'Actor', render: (r) => <span className="text-xs">{r.actor_email || '—'}</span> },
+    { key: 'action', label: 'Action', render: (r) => <span className="font-mono text-[0.72rem] text-volt">{r.action}</span> },
+    { key: 'entity', label: 'Entity', render: (r) => <span className="text-xs">{r.entity || '—'}</span> },
+    { key: 'entity_id', label: 'Entity ID', hideByDefault: true, render: (r) => <span className="font-mono text-[0.68rem] text-muted">{r.entity_id || '—'}</span> },
+    {
+      key: 'details',
+      label: 'Details',
+      exportValue: (r) => (r.details === null || r.details === undefined ? '' : typeof r.details === 'string' ? r.details : JSON.stringify(r.details)),
+      render: (r) => {
+        const text = r.details === null || r.details === undefined ? '' : typeof r.details === 'string' ? r.details : JSON.stringify(r.details);
+        return text ? (
+          <span className="line-clamp-3 block max-w-[380px] break-all font-mono text-[0.68rem] text-muted" title={text}>
+            {text}
+          </span>
+        ) : (
+          <span className="text-muted">—</span>
+        );
+      },
+    },
+  ];
+  const webhookColumns: DataColumn<Row>[] = [
+    { key: 'processed_at', label: 'Processed', render: (r) => <span className="whitespace-nowrap text-xs text-muted">{fmtWhen(r.processed_at)}</span> },
+    { key: 'provider', label: 'Provider' },
+    { key: 'event_type', label: 'Event type' },
+    { key: 'event_id', label: 'Event ID', render: (r) => <span className="font-mono text-[0.68rem] text-muted">{r.event_id}</span> },
+  ];
+  return (
+    <div className="space-y-6">
+      <DataTable<Row>
+        rows={logs}
+        columns={logColumns}
+        rowKey={(r, i) => String(r.id || i)}
+        title="Audit log"
+        subtitle="Every admin action is recorded here (newest first)."
+        empty="No audit entries yet."
+        exportName="audit-log"
+        canExport={canExport}
+        initialPageSize={25}
+      />
+      <DataTable<Row>
+        rows={webhooks}
+        columns={webhookColumns}
+        rowKey={(r, i) => String(r.id || i)}
+        title="Payment webhook events"
+        empty="No webhook events yet."
+        exportName="webhooks"
+        canExport={canExport}
+        initialPageSize={10}
+      />
     </div>
   );
 }

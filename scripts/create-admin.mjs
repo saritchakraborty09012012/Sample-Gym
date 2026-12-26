@@ -53,3 +53,11 @@ const { error: profileError } = await supabase.from('profiles').upsert(
 );
 if (profileError) throw profileError;
 console.log('Admin profile role=admin ensured. Password was read from ADMIN_PASSWORD and not printed.');
+
+// D-032: every admin needs a permission row; bootstrap accounts are super admins.
+const { error: permError } = await supabase.from('admin_permissions').upsert(
+  { admin_id: user.id, is_super_admin: true, permissions: [] },
+  { onConflict: 'admin_id' }
+);
+if (permError) throw permError;
+console.log('Super-admin permission row ensured (full access).');

@@ -98,9 +98,64 @@ export const adminMembershipUpdateSchema = z.object({
   notes: z.string().max(500).optional().or(z.literal('')),
 });
 
+/* ── admin dashboard (updates, admins) ───────────────────────────────────── */
+
+const optionalLink = z
+  .string()
+  .trim()
+  .max(700)
+  .refine((v) => v === '' || /^https?:\/\//i.test(v) || /^\/(?!\/)/.test(v), 'Use a /path or a full https:// URL');
+
+const optionalDateTime = z
+  .string()
+  .trim()
+  .max(40)
+  .refine((v) => v === '' || !Number.isNaN(Date.parse(v)), 'Enter a valid date and time');
+
+export const siteUpdateSchema = z
+  .object({
+    id: z.string().uuid().optional().or(z.literal('')),
+    title: z.string().trim().min(2, 'Enter an update title').max(140),
+    body: z.string().trim().min(2, 'Write the update message').max(4000),
+    image_url: optionalLink.optional().or(z.literal('')),
+    link_url: optionalLink.optional().or(z.literal('')),
+    link_label: z.string().trim().max(60).optional().or(z.literal('')),
+    display_mode: z.enum(['popup', 'banner', 'both', 'page']),
+    active: z.boolean(),
+    pinned: z.boolean(),
+    priority: z.number().int().min(-100).max(100),
+    dismissible: z.boolean(),
+    starts_at: optionalDateTime.optional().or(z.literal('')),
+    ends_at: optionalDateTime.optional().or(z.literal('')),
+  })
+  .superRefine((v, ctx) => {
+    if (v.starts_at && v.ends_at && Date.parse(v.ends_at) <= Date.parse(v.starts_at)) {
+      ctx.addIssue({ code: 'custom', path: ['ends_at'], message: 'End time must be after the start time.' });
+    }
+    if (v.link_label && !v.link_url) {
+      ctx.addIssue({ code: 'custom', path: ['link_url'], message: 'Add a link URL for the button label.' });
+    }
+  });
+
+export const adminAddSchema = z.object({
+  email: z.string().trim().toLowerCase().email('Enter a valid email address').max(160),
+  full_name: z.string().trim().min(2, 'Enter the admin name').max(80),
+  password: z.string().max(72).optional().or(z.literal('')),
+  permissions: z.array(z.string().max(60)).max(60).optional(),
+  is_super_admin: z.boolean().optional(),
+});
+
+export const adminUpdateSchema = z.object({
+  id: z.string().uuid(),
+  full_name: z.string().trim().min(2, 'Enter the admin name').max(80),
+  permissions: z.array(z.string().max(60)).max(60).optional(),
+  is_super_admin: z.boolean().optional(),
+});
+
 export type LeadInput = z.infer<typeof leadSchema>;
 export type TrialInput = z.infer<typeof trialSchema>;
 export type EnquiryInput = z.infer<typeof enquirySchema>;
+export type SiteUpdateInput = z.infer<typeof siteUpdateSchema>;
 
 export function firstIssue(error: z.ZodError): string {
   return error.issues[0]?.message || 'Please check the form fields';
