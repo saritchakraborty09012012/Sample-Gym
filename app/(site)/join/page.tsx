@@ -7,7 +7,7 @@ import { SITE } from '@/lib/site';
 export const metadata: Metadata = {
   title: 'Join Club T3 GYM — Sector 4, Bokaro | Membership Enquiry',
   description:
-    'A new premium gym on the 2nd floor of Shree Mansion, City Centre, Sector 4, Bokaro Steel City. Strength, cardio, functional turf and studio floor. Send an enquiry — the gym shares current plans, timings and trial slots.',
+    'A new premium gym on the 2nd floor of Shree Mansion, City Centre, Sector 4, Bokaro Steel City. Strength, cardio, functional turf and studio floor. Compare membership plans, then send an enquiry for timings and trial slots.',
   alternates: { canonical: '/join' },
 };
 
@@ -21,7 +21,10 @@ const HIGHLIGHTS = [
 const FAQ = [
   { q: 'Where exactly is the gym?', a: '2nd Floor, Shree Mansion, Plot no. A/17, City Centre, Sector 4, Bokaro Steel City, Jharkhand 827004 — above Kisna Jewellers.' },
   { q: 'What are the timings?', a: 'Monday to Saturday, 6:00 AM to 9:30 PM. Closed on Sundays.' },
-  { q: 'How much is membership?', a: 'Plans and prices are confirmed by the gym directly. Send your number and the team will share current plans on call.' },
+  {
+    q: 'How much is membership?',
+    a: 'Three plans are available: Ignite at ₹1,499 for 1 month, Momentum at ₹3,999 for 3 months and Elite at ₹11,999 for 12 months. Every plan includes full access to the gym floor. See the Membership page for full details.',
+  },
   { q: 'Is there a free trial?', a: 'Yes — ask for a trial slot. The gym confirms availability on call.' },
 ];
 
@@ -48,8 +51,8 @@ export default function JoinPage() {
               A new premium gym in <span className="text-volt">Sector 4.</span>
             </h1>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-paper/85 sm:text-lg">
-              Strength, functional training, cardio and a studio floor — all on one level at Shree Mansion, City Centre. Send
-              your details and the gym team will share current membership plans, timings and trial slots.
+              Strength, functional training, cardio and a studio floor — all on one level at Shree Mansion, City Centre. Compare
+              three simple plans online, then send your details and the gym team will help you get started.
             </p>
             <ul className="mt-6 grid gap-2.5 text-sm text-paper/90 sm:grid-cols-2">
               {['2nd floor, Shree Mansion — above Kisna Jewellers', 'Strength · Cardio · Turf lane · Studio', 'Unisex & air-conditioned', 'Mon–Sat · 6:00 AM – 9:30 PM'].map((t) => (
@@ -59,6 +62,9 @@ export default function JoinPage() {
               ))}
             </ul>
             <div className="mt-7 flex flex-wrap gap-3">
+              <Link href="/membership" className="btn btn-volt px-5 py-2.5 text-sm">
+                View plans &amp; pricing <ArrowRight size={15} aria-hidden />
+              </Link>
               <a href={SITE.phoneTel} className="btn btn-ghost px-5 py-2.5 text-sm">
                 <Phone size={16} aria-hidden /> {SITE.phoneDisplay}
               </a>
@@ -75,8 +81,8 @@ export default function JoinPage() {
             <p className="kicker">Membership enquiry</p>
             <h2 className="display-italic mt-2 text-3xl text-paper sm:text-4xl">Tell us how to reach you.</h2>
             <p className="mt-2 text-sm leading-relaxed text-muted">
-              Name, mobile number and (optionally) your goal. The gym will call you with current plans and trial slots — no
-              payment is collected on this page.
+              Name, mobile number and (optionally) your goal. The gym will call you to help with plans, timings and trial slots —
+              no payment is collected on this page.
             </p>
             <div className="mt-5">
               <LeadForm source="meta_join" submitLabel="Get plans & trial slot" showGoal />

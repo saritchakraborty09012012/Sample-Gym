@@ -79,23 +79,23 @@ export default function CheckoutClient({ plans }: { plans: PayablePlan[] }) {
   if (plans.length === 0) {
     return (
       <div className="card max-w-2xl p-6 md:p-8">
-        <p className="kicker">Online checkout is closed</p>
-        <h2 className="display-italic mt-3 text-3xl text-paper md:text-4xl">No verified plans are open for online purchase yet.</h2>
+        <p className="kicker">Online checkout is opening soon</p>
+        <h2 className="display-italic mt-3 text-3xl text-paper md:text-4xl">Join today at the gym or on WhatsApp.</h2>
         <p className="mt-3 text-sm leading-relaxed text-muted md:text-base">
-          Membership plans, prices and offer terms are shared only after the gym confirms them. Call, WhatsApp or send an
-          enquiry and the team will guide you through the current options. Please do not send money to any link that is not from
-          the gym.
+          Our three membership plans are live on the Membership page. Online payment on this website will switch on shortly —
+          until then, message us on WhatsApp or visit the gym desk and the team will get you started. Please do not send money
+          to any link that is not from the gym.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <a href={SITE.phoneTel} className="btn btn-volt">
-            <Phone size={16} aria-hidden /> Call {SITE.phoneDisplay}
-          </a>
+          <Link href="/membership" className="btn btn-volt">
+            View membership plans <ArrowRight size={16} aria-hidden />
+          </Link>
           <a href={SITE.whatsappUrl} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
             <MessageCircle size={16} aria-hidden /> WhatsApp
           </a>
-          <Link href="/join" className="btn btn-ghost">
-            Send an enquiry <ArrowRight size={15} aria-hidden />
-          </Link>
+          <a href={SITE.phoneTel} className="btn btn-ghost">
+            <Phone size={16} aria-hidden /> Call {SITE.phoneDisplay}
+          </a>
         </div>
       </div>
     );

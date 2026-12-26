@@ -1,7 +1,8 @@
 /**
  * Single source of truth for verified business facts and site content.
  * Every value here is either sourced in FACTS.md or explicitly hidden/enquiry-only.
- * No prices, trainers, schedules or reviews are invented.
+ * Exception: the three launch plans in lib/plans.ts are owner-approved display
+ * placeholders (D-034) until final prices and inclusions are confirmed.
  */
 
 import { SITE_URL } from '@/lib/site-url';
@@ -220,15 +221,15 @@ export const FAQS = [
   },
   {
     q: 'What are the membership prices?',
-    a: 'Membership plans and prices are being finalised and are not published on this website yet. Call or WhatsApp the gym for current plans and offers.',
+    a: 'Club T3 GYM has three plans: Ignite at ₹1,499 for 1 month, Momentum at ₹3,999 for 3 months and Elite at ₹11,999 for 12 months. Every plan includes full access to the strength, cardio, turf and studio floor. See the Membership page for details.',
   },
   {
     q: 'Do you offer personal training and yoga?',
-    a: 'Yes — personal training and yoga are offered as enquiry-only services. Ask the gym for current packages, coach availability and class timings.',
+    a: 'Yes - personal training and yoga are offered as enquiry-only services. Ask the gym for current packages, coach availability and class timings.',
   },
   {
     q: 'Can I pay membership fees online?',
-    a: 'Online payments are enabled only when the gym confirms its plans and payment gateway. Until then, please pay at the gym or call to confirm the process.',
+    a: 'Online checkout on this website opens once the payment gateway is live. Until then, join at the gym desk or on WhatsApp and the team will confirm your slot and payment option.',
   },
 ] as const;
 
@@ -273,7 +274,7 @@ export const JOURNEY = [
   { id: 'strength', name: 'Strength', from: 70, to: 78, title: 'Strength', copy: 'Free weights, racks and machines for structured progression.', cta: { href: '/programs', label: 'Strength training' } },
   { id: 'cardio', name: 'Cardio', from: 78, to: 84, title: 'Cardio', copy: 'Treadmills, spin bikes and a rower in one dedicated strip.', cta: { href: '/programs', label: 'Cardio workouts' } },
   { id: 'yoga', name: 'Studio & yoga', from: 84, to: 89, title: 'Studio, yoga & coaching', copy: 'Warm wood floor, mirror wall and space to reset.', cta: { href: '/trial', label: 'Book a trial' } },
-  { id: 'membership', name: 'Membership', from: 89, to: 95, title: 'Membership', copy: 'Plans are being finalised. Call or WhatsApp for current options.', cta: { href: '/membership', label: 'Membership details' } },
+  { id: 'membership', name: 'Membership', from: 89, to: 95, title: 'Membership', copy: 'Three simple plans from ₹1,499 — full access to strength, cardio, turf and studio.', cta: { href: '/membership', label: 'View plans' } },
   { id: 'join', name: 'Join', from: 95, to: 100, title: 'Your first session starts here.', copy: 'Call, WhatsApp or send an enquiry — the gym will confirm plans and slots.', cta: { href: '/trial', label: 'Book a free trial' } },
 ] as const;
 

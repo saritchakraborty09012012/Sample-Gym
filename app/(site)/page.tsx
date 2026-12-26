@@ -22,8 +22,10 @@ import StatusPill from '@/components/site/StatusPill';
 import FaqList from '@/components/site/FaqList';
 import CtaBand from '@/components/site/CtaBand';
 import JsonLd from '@/components/site/JsonLd';
+import PlanGrid from '@/components/site/PlanGrid';
 import { getPrograms, getPublicPlans } from '@/lib/content';
-import { FAQS, GYM_AMENITIES, SITE, formatINR } from '@/lib/site';
+import { getPaymentsMode } from '@/lib/payments';
+import { FAQS, GYM_AMENITIES, SITE } from '@/lib/site';
 
 export const dynamic = 'force-dynamic';
 
@@ -86,7 +88,7 @@ const STEPS = [
   {
     n: '03',
     title: 'Choose your plan',
-    copy: 'Current plans, prices and coaching options are confirmed by the gym. Online payment opens only once plans are verified.',
+    copy: 'Pick Ignite, Momentum or Elite. Every plan includes full access to the strength, cardio, turf and studio floor.',
   },
   {
     n: '04',
@@ -97,6 +99,7 @@ const STEPS = [
 
 export default async function HomePage() {
   const [programs, plans] = await Promise.all([getPrograms(), getPublicPlans()]);
+  const onlinePayments = getPaymentsMode() !== 'disabled';
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -377,73 +380,49 @@ export default async function HomePage() {
       {/* ── Membership teaser ─────────────────────────────────────────── */}
       <section className="border-b border-line bg-ink-2/40 py-12 md:py-24">
         <div className="mx-auto max-w-7xl px-4 md:px-6">
-          <div className="grid gap-7 lg:grid-cols-2 lg:items-center lg:gap-8">
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <Reveal>
               <SectionHeading
                 kicker="Membership"
                 title={
                   <>
-                    Simple plans. <span className="text-volt">Confirmed before you pay.</span>
+                    Pick your plan. <span className="text-volt">Start training.</span>
                   </>
                 }
-                copy="We only publish membership prices and offer terms once the gym has verified them. Until then, call or WhatsApp for the current plans — or leave your number and the team will share details."
+                copy="Three straightforward memberships, every one with full access to the floor. Train month to month, or commit for longer and bring your monthly cost down."
               />
-              <ul className="mt-5 space-y-2.5 text-[0.86rem] text-paper/85 sm:mt-6 sm:text-sm">
-                <li className="flex gap-2.5">
-                  <Check size={17} className="mt-0.5 shrink-0 text-volt" aria-hidden /> Plans are confirmed by the gym directly.
-                </li>
-                <li className="flex gap-2.5">
-                  <Check size={17} className="mt-0.5 shrink-0 text-volt" aria-hidden /> Online payment opens only when verified plans and gateway keys are live.
-                </li>
-                <li className="flex gap-2.5">
-                  <Check size={17} className="mt-0.5 shrink-0 text-volt" aria-hidden /> You can always ask for a trial slot before committing.
-                </li>
-              </ul>
-              <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:gap-3 md:mt-7">
-                <Link href="/membership" className="btn btn-volt">
-                  Membership details <ArrowRight size={16} aria-hidden />
-                </Link>
-                <a href={SITE.whatsappUrl} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
-                  <MessageCircle size={16} aria-hidden /> Ask on WhatsApp
-                </a>
+            </Reveal>
+            <Reveal delay={100} className="flex shrink-0 flex-col gap-2.5 sm:flex-row sm:flex-wrap lg:justify-end">
+              <Link href="/membership" className="btn btn-volt">
+                Compare plans <ArrowRight size={16} aria-hidden />
+              </Link>
+              <a href={SITE.whatsappUrl} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
+                <MessageCircle size={16} aria-hidden /> Ask on WhatsApp
+              </a>
+            </Reveal>
+          </div>
+
+          <div className="mt-8 md:mt-10">
+            {plans.length > 0 ? (
+              <PlanGrid plans={plans} onlinePayments={onlinePayments} />
+            ) : (
+              <div className="card relative overflow-hidden p-6 md:p-8">
+                <div className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-volt/10 blur-3xl" aria-hidden />
+                <p className="kicker">Plans</p>
+                <h3 className="display-italic mt-3 text-[2rem] text-paper sm:text-3xl md:text-4xl">Join the floor today.</h3>
+                <p className="mt-3 text-sm leading-relaxed text-muted md:text-base">
+                  Message the gym on WhatsApp or visit the desk and the team will help you pick the right plan.
+                </p>
+                <div className="relative mt-5 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:gap-3 md:mt-6">
+                  <a href={SITE.whatsappUrl} target="_blank" rel="noopener noreferrer" className="btn btn-volt px-5 py-2.5 text-sm">
+                    <MessageCircle size={16} aria-hidden /> WhatsApp the gym
+                  </a>
+                  <a href={SITE.phoneTel} className="btn btn-ghost px-5 py-2.5 text-sm">
+                    <Phone size={16} aria-hidden /> Call the gym
+                  </a>
+                </div>
               </div>
-            </Reveal>
-            <Reveal delay={120}>
-              {plans.length > 0 ? (
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {plans.slice(0, 2).map((p) => (
-                    <div key={p.id} className="card p-5 sm:p-6">
-                      <p className="kicker">{p.duration_months ? `${p.duration_months} months` : 'Plan'}</p>
-                      <h3 className="display-italic mt-2 text-2xl text-paper">{p.name}</h3>
-                      {p.price_inr !== null ? (
-                        <p className="font-display mt-3 text-4xl font-bold text-volt">{formatINR(p.price_inr)}</p>
-                      ) : null}
-                      <Link href={`/checkout?plan=${encodeURIComponent(p.slug)}`} className="btn btn-volt mt-5 w-full py-2.5 text-sm">
-                        Join online
-                      </Link>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="card relative overflow-hidden p-5 sm:p-6 md:p-8">
-                  <div className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-volt/10 blur-3xl" aria-hidden />
-                  <p className="kicker">Plans being finalised</p>
-                  <h3 className="display-italic mt-3 text-[2rem] text-paper sm:text-3xl md:text-4xl">Prices launch soon.</h3>
-                  <p className="mt-3 text-sm leading-relaxed text-muted md:text-base">
-                    Membership tiers and offer terms are not published on this website yet. Share your number and the gym will
-                    send the current plans, or call directly for a quick answer.
-                  </p>
-                  <div className="relative mt-5 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:gap-3 md:mt-6">
-                    <Link href="/join" className="btn btn-volt px-5 py-2.5 text-sm">
-                      Get plan details <ArrowRight size={16} aria-hidden />
-                    </Link>
-                    <a href={SITE.phoneTel} className="btn btn-ghost px-5 py-2.5 text-sm">
-                      <Phone size={16} aria-hidden /> Call the gym
-                    </a>
-                  </div>
-                </div>
-              )}
-            </Reveal>
+            )}
           </div>
         </div>
       </section>

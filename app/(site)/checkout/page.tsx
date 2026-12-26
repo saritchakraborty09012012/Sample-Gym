@@ -1,19 +1,21 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import CheckoutClient from '@/components/forms/CheckoutClient';
-import { getPublicPlans } from '@/lib/content';
+import { getCheckoutPlans } from '@/lib/content';
+import { getPaymentsMode } from '@/lib/payments';
 
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Membership Checkout',
-  description: 'Complete your Club T3 GYM Sector 4 membership. Prices and plan status are always read from the gym database.',
+  description: 'Complete your Club T3 GYM Sector 4 membership online. Choose a plan, enter your details and pay securely.',
   robots: { index: false, follow: false },
   alternates: { canonical: '/checkout' },
 };
 
 export default async function CheckoutPage() {
-  const plans = await getPublicPlans();
+  const onlinePayments = getPaymentsMode() !== 'disabled';
+  const plans = onlinePayments ? await getCheckoutPlans() : [];
   const payable = plans
     .filter((p) => p.price_inr !== null && p.duration_months !== null)
     .map((p) => ({
@@ -34,8 +36,9 @@ export default async function CheckoutPage() {
           Join <span className="text-volt">Club T3 GYM.</span>
         </h1>
         <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted">
-          Choose a verified plan and complete the details. Payment is processed securely by the configured gateway; memberships
-          activate only after the payment is verified.
+          {payable.length > 0
+            ? 'Choose a plan and complete the details. Payment is processed securely by the configured gateway; memberships activate only after the payment is verified.'
+            : 'Online checkout is opening soon. See the membership plans and join on WhatsApp or at the gym today.'}
         </p>
         <div className="mt-8">
           <Suspense fallback={<div className="card p-6 text-sm text-muted">Loading checkout…</div>}>

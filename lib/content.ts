@@ -1,27 +1,9 @@
 import 'server-only';
 import { safeQuery } from './db';
+import { PLAN_FALLBACK, type Plan } from './plans';
 import { GALLERY_FALLBACK, PROGRAM_FALLBACK, type GalleryItem, type Program } from './site';
 
-export type Plan = {
-  id: string;
-  slug: string;
-  name: string;
-  description: string | null;
-  duration_months: number | null;
-  price_inr: number | null;
-  joining_fee_inr: number | null;
-  features: string[];
-  pt_included: boolean;
-  seats_total: number | null;
-  seats_sold: number;
-  valid_from: string | null;
-  valid_to: string | null;
-  auto_renew: boolean;
-  active: boolean;
-  terms_status: 'VERIFIED' | 'TERMS_PENDING';
-  terms_notes: string | null;
-  sort_order: number;
-};
+export type { Plan } from './plans';
 
 export type Offer = {
   id: string;
@@ -76,7 +58,10 @@ export async function getGallery(): Promise<GalleryItem[]> {
   }, GALLERY_FALLBACK);
 }
 
-/** Only active, VERIFIED plans are ever public. */
+/**
+ * Public plans for display. Database plans (active + VERIFIED) win; when the
+ * database is empty or unreachable, the owner-approved launch plans are shown.
+ */
 export async function getPublicPlans(): Promise<Plan[]> {
   return safeQuery(async (sql) => {
     const rows = await sql<Plan[]>`
@@ -87,8 +72,26 @@ export async function getPublicPlans(): Promise<Plan[]> {
       where active = true and terms_status = 'VERIFIED'
       order by sort_order asc
     `;
+    return rows.length ? rows.map((r) => ({ ...r, features: asArray(r.features) })) : PLAN_FALLBACK;
+  }, PLAN_FALLBACK);
+}
+
+/**
+ * Plans that can be paid for online. Strictly from the database - launch
+ * placeholder plans are never offered for payment.
+ */
+export async function getCheckoutPlans(): Promise<Plan[]> {
+  return safeQuery(async (sql) => {
+    const rows = await sql<Plan[]>`
+      select id, slug, name, description, duration_months, price_inr, joining_fee_inr, features,
+             pt_included, seats_total, seats_sold, valid_from::text, valid_to::text, auto_renew,
+             active, terms_status, terms_notes, sort_order
+      from public.membership_plans
+      where active = true and terms_status = 'VERIFIED'
+      order by sort_order asc
+    `;
     return rows.map((r) => ({ ...r, features: asArray(r.features) }));
-  }, []);
+  }, [] as Plan[]);
 }
 
 export async function getPublicPlanBySlug(slug: string): Promise<Plan | null> {
