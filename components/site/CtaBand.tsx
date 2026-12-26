@@ -4,7 +4,7 @@ import { SITE } from '@/lib/site';
 
 export default function CtaBand({
   title = 'Your first session starts here.',
-  copy = 'Call, WhatsApp or send an enquiry. The gym will confirm current plans, timings and trial slots directly with you.',
+  copy = 'Call, WhatsApp or send an enquiry. The gym team will help you pick a plan and confirm timings and trial slots with you.',
 }: {
   title?: string;
   copy?: string;

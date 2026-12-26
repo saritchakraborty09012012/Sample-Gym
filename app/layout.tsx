@@ -72,6 +72,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <MetaPixel />
         <ConsentBanner />
         <noscript>
+          {/* Without JavaScript the IntersectionObserver-driven .reveal cards would stay hidden. */}
+          <style>{'.reveal{opacity:1 !important;transform:none !important}'}</style>
           <div style={{ padding: 12, textAlign: 'center', background: '#12151a', color: '#f5f7f2' }}>
             {SITE.name} — {SITE.addressLine1}, {SITE.addressLine2}. Call {SITE.phoneDisplay}.
           </div>

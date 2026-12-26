@@ -31,6 +31,7 @@ import { getBrowserSupabase } from '@/lib/supabase-browser';
 import { formatINR } from '@/lib/site';
 import type { AdminPermission } from '@/lib/admin-permissions';
 import DataTable, { type DataColumn } from './DataTable';
+import ExportList, { type ExportItem } from './ExportList';
 import AdminModal from './AdminModal';
 import UpdatesTab from './UpdatesTab';
 import AdminsTab from './AdminsTab';
@@ -183,6 +184,28 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
         setError('Network error while loading admin data.');
       } finally {
         setLoading(false);
+      }
+    },
+    [authHeaders, clearSession, token],
+  );
+
+  // Row loader for the Overview export list preview tables (permission-checked server-side).
+  const loadExportRows = useCallback(
+    async (resource: string): Promise<{ rows?: Row[]; error?: string }> => {
+      if (!token) return { error: 'Not signed in.' };
+      try {
+        const res = await fetch(`/api/admin/${resource}`, { headers: authHeaders(token), cache: 'no-store' });
+        const out = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; rows?: Row[] };
+        if (!res.ok || !out.ok) {
+          if (res.status === 401) {
+            clearSession('Your admin session expired. Please sign in again.');
+            return { error: 'Your admin session expired. Please sign in again.' };
+          }
+          return { error: out.error || 'Could not load data.' };
+        }
+        return { rows: Array.isArray(out.rows) ? out.rows : [] };
+      } catch {
+        return { error: 'Network error while loading data.' };
       }
     },
     [authHeaders, clearSession, token],
@@ -387,8 +410,8 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
   }
 
   const data = dataset && dataset.resource === effectiveTab ? dataset.payload : null;
-  const exportTypes = can('exports.download')
-    ? EXPORT_CATALOGUE.filter((c) => can(c.view)).map((c) => c.type)
+  const exportItems: ExportItem[] = can('exports.download')
+    ? EXPORT_CATALOGUE.filter((c) => can(c.view)).map((c) => ({ type: c.type, label: c.label }))
     : [];
 
   return (
@@ -468,7 +491,9 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
         </div>
       ) : null}
 
-      {data && effectiveTab === 'overview' ? <Overview data={data} onExport={exportCsv} exportTypes={exportTypes} /> : null}
+      {data && effectiveTab === 'overview' ? (
+        <Overview data={data} onExport={exportCsv} exportItems={exportItems} loadRows={loadExportRows} />
+      ) : null}
       {data && effectiveTab === 'leads' ? <LeadsTab rows={data.rows || []} canEdit={can('leads.edit')} canExport={can('exports.download')} onSave={(b, m) => save('leads', b, m)} /> : null}
       {data && effectiveTab === 'trials' ? <TrialsTab rows={data.rows || []} canEdit={can('trials.edit')} canExport={can('exports.download')} onSave={(b, m) => save('trials', b, m)} /> : null}
       {data && effectiveTab === 'enquiries' ? <EnquiriesTab rows={data.rows || []} canEdit={can('enquiries.edit')} canExport={can('exports.download')} onSave={(b, m) => save('enquiries', b, m)} /> : null}
@@ -553,7 +578,17 @@ function ReadOnlyHint({ what }: { what: string }) {
 
 /* ────────────────────────── overview ────────────────────────── */
 
-function Overview({ data, onExport, exportTypes }: { data: any; onExport: (type: string) => void; exportTypes: string[] }) {
+function Overview({
+  data,
+  onExport,
+  exportItems,
+  loadRows,
+}: {
+  data: any;
+  onExport: (type: string) => void | Promise<void>;
+  exportItems: ExportItem[];
+  loadRows: (resource: string) => Promise<{ rows?: Row[]; error?: string }>;
+}) {
   const c = data.counts || {};
   const cards = [
     { label: 'Leads', value: c.leads ?? 0, sub: `${c.new_leads ?? 0} new` },
@@ -573,27 +608,18 @@ function Overview({ data, onExport, exportTypes }: { data: any; onExport: (type:
           </div>
         ))}
       </div>
-      <Panel
-        title="Export data (CSV)"
-        right={
-          exportTypes.length ? (
-            <div className="flex flex-wrap gap-2">
-              {exportTypes.map((t) => (
-                <button key={t} type="button" onClick={() => onExport(t)} className="btn btn-ghost px-3 py-1.5 text-xs capitalize">
-                  {t}
-                </button>
-              ))}
-            </div>
-          ) : null
-        }
-      >
-        <p className="text-sm text-muted">
+      <Panel title="Export data (CSV)">
+        {exportItems.length ? (
+          <ExportList items={exportItems} onExport={onExport} loadRows={loadRows} />
+        ) : (
+          <p className="text-sm text-muted">CSV export is not enabled for your admin account.</p>
+        )}
+        <p className="mt-4 text-sm text-muted">
           Config: payments <span className="font-semibold text-paper">{data.config?.paymentsMode}</span> · database{' '}
           <span className="font-semibold text-paper">{data.config?.database ? 'connected' : 'not set'}</span> · Meta Pixel{' '}
           <span className="font-semibold text-paper">{data.config?.meta?.pixel ? 'configured' : 'off'}</span> · Meta CAPI{' '}
           <span className="font-semibold text-paper">{data.config?.meta?.capi ? 'configured' : 'off'}</span>
         </p>
-        {!exportTypes.length ? <p className="mt-2 text-xs text-muted">CSV export is not enabled for your admin account.</p> : null}
       </Panel>
       <div className="grid gap-5 lg:grid-cols-2">
         <Panel title="Recent leads">
