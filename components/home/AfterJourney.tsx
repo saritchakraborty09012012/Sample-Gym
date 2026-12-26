@@ -256,6 +256,10 @@ export default function AfterJourney({
     const goalArticles = Array.from(root.querySelectorAll<HTMLElement>('.t3-goal'));
     let raf = 0;
     let active = false;
+    /** Glide time constant (ms): the pinned scenes trail the native scroll slightly so wheel/touch steps ease in. */
+    const GLIDE_MS = 55;
+    let smoothY = 0;
+    let lastT = 0;
 
     const io = new IntersectionObserver(
       (entries) => {
@@ -289,9 +293,12 @@ export default function AfterJourney({
         (copy as HTMLElement & { inert: boolean }).inert = c <= 0.5;
       }
       sec.querySelectorAll<HTMLElement>('.t3-arrival-row').forEach((row, idx) => {
-        const dir = idx % 2 === 0 ? -1 : 1;
-        const base = idx === 0 ? -2 : idx === 1 ? -12 : -20;
-        const dx = base + dir * part(p, 0, 0.82) * (small ? 20 : 30);
+        // Long sweep: rows 1 and 3 run left, the outlined middle row runs right.
+        // Start offsets keep every row covering the full stage width at every p.
+        const rightward = idx === 1;
+        const travel = small ? 76 : 88;
+        const from = rightward ? (small ? -86 : -102) : idx === 0 ? (small ? -3 : -4) : small ? -18 : -24;
+        const dx = from + (rightward ? 1 : -1) * part(p, 0, 0.92) * travel;
         row.style.transform = `translate3d(${dx.toFixed(2)}vw, 0, 0)`;
       });
     }
@@ -337,12 +344,6 @@ export default function AfterJourney({
         const art = a.querySelector<HTMLElement>('.t3-goal-art');
         if (art) art.style.transform = `translate3d(0, ${((1 - near) * (small ? 22 : 42)).toFixed(1)}px, 0) scale(${(small ? 0.94 + 0.06 * near : 0.9 + 0.1 * near).toFixed(3)})`;
       });
-      const plate = sec.querySelector<HTMLElement>('.t3-plate');
-      if (plate) {
-        const tray = sec.querySelector<HTMLElement>('.t3-goals-plate-track');
-        const trayMax = tray ? Math.max(0, tray.clientWidth - 150) : max;
-        plate.style.transform = `translate3d(${(prog * trayMax).toFixed(1)}px, 0, 0) rotate(${(prog * 900).toFixed(1)}deg)`;
-      }
       sec.style.setProperty('--goals-line', prog.toFixed(3));
       // Keep the visible article's CTA reachable by keyboard only once it is near the centre.
       goalArticles.forEach((a) => {
@@ -389,14 +390,25 @@ export default function AfterJourney({
     function update() {
       raf = 0;
       if (!active) return;
+      const now = performance.now();
+      const dt = lastT && now - lastT < 120 ? now - lastT : 16.7;
+      lastT = now;
+      const y = window.scrollY;
+      const gap = y - smoothY;
+      if (Math.abs(gap) < 0.3) smoothY = y;
+      else smoothY += gap * (1 - Math.exp(-dt / GLIDE_MS));
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       const small = vw <= 760;
+      // Where the real scroll is relative to the gliding one: section progress is read at smoothY.
+      const shift = smoothY - y;
       for (const sec of pins) {
         const r = sec.getBoundingClientRect();
-        if (r.bottom < -vh * 0.3 || r.top > vh * 1.3) continue;
+        const top = r.top - shift;
+        const bottom = top + r.height;
+        if (bottom < -vh * 0.3 || top > vh * 1.3) continue;
         const total = Math.max(1, r.height - vh);
-        const p = clamp(-r.top / total);
+        const p = clamp(-top / total);
         const kind = sec.dataset.pin;
         if (kind === 'arrival') updateArrival(sec, p, small);
         else if (kind === 'gym') updateGym(sec, p, small);
@@ -411,6 +423,9 @@ export default function AfterJourney({
         row.style.setProperty('--wt', String(Math.round(500 + 400 * Math.pow(near, 1.2))));
       });
       host.querySelectorAll<HTMLElement>('.t3-scene').forEach((sec) => updateScene(sec, vh));
+      // Keep gliding until the smoothed scroll has caught up with the real one.
+      if (smoothY !== y) raf = window.requestAnimationFrame(update);
+      else lastT = 0;
     }
 
     /** Undo every script-driven state so reduced-motion / cleanup shows static, focusable content. */
@@ -418,7 +433,7 @@ export default function AfterJourney({
       pins.forEach((sec) => sec.removeAttribute('style'));
       host
         .querySelectorAll<HTMLElement>(
-          '.t3-arrival-media img, .t3-arrival-row, .t3-gym-tile, .t3-goal-art, .t3-goals-track, .t3-plate, .t3-train-card, .t3-scene-img',
+          '.t3-arrival-media img, .t3-arrival-row, .t3-gym-tile, .t3-goal-art, .t3-goals-track, .t3-train-card, .t3-scene-img',
         )
         .forEach((el) => {
           el.style.transform = '';
@@ -451,7 +466,14 @@ export default function AfterJourney({
     };
     const enableMotion = () => {
       active = true;
+      smoothY = window.scrollY;
+      lastT = 0;
       root.classList.add('is-mo');
+      request();
+    };
+    const onResize = () => {
+      smoothY = window.scrollY;
+      lastT = 0;
       request();
     };
     const onMotionChange = () => {
@@ -468,7 +490,7 @@ export default function AfterJourney({
 
     if (!mq.matches) enableMotion();
     window.addEventListener('scroll', request, { passive: true });
-    window.addEventListener('resize', request);
+    window.addEventListener('resize', onResize);
     mq.addEventListener?.('change', onMotionChange);
 
     return () => {
@@ -476,7 +498,7 @@ export default function AfterJourney({
       if (raf) window.cancelAnimationFrame(raf);
       io.disconnect();
       window.removeEventListener('scroll', request);
-      window.removeEventListener('resize', request);
+      window.removeEventListener('resize', onResize);
       mq.removeEventListener?.('change', onMotionChange);
       root.classList.remove('is-mo');
       resetMotion();
@@ -602,7 +624,7 @@ export default function AfterJourney({
         </div>
       </section>
 
-      {/* ── Goals: horizontal track + rolling plate ──────────────────── */}
+      {/* ── Goals: horizontal track + progress rail ──────────────────── */}
       <section id="goals" className="t3-goals" data-pin="goals" aria-labelledby="goals-title">
         <div className="t3-goals-stage">
           <header className="t3-goals-head">
@@ -636,23 +658,6 @@ export default function AfterJourney({
           </div>
 
           <div className="t3-goals-foot" aria-hidden="true">
-            <div className="t3-goals-plate-track">
-              <div className="t3-plate">
-                <svg viewBox="0 0 200 200" className="t3-plate-svg">
-                  <circle cx="100" cy="100" r="94" fill="#07080a" stroke="#c8f53b" strokeWidth="5" />
-                  <circle cx="100" cy="100" r="76" fill="none" stroke="#c8f53b" strokeOpacity=".5" strokeWidth="2" strokeDasharray="5 8" />
-                  <circle cx="88" cy="88" r="14" fill="#07080a" stroke="#c8f53b" strokeWidth="3" />
-                  <circle cx="114" cy="114" r="14" fill="#07080a" stroke="#c8f53b" strokeWidth="3" />
-                  <circle cx="100" cy="100" r="24" fill="#c8f53b" />
-                  <text x="100" y="44" textAnchor="middle" fill="#f5f7f2" fontFamily="Saira Condensed, Arial Narrow, sans-serif" fontWeight="900" fontStyle="italic" fontSize="24" letterSpacing="2">
-                    CLUB T3
-                  </text>
-                  <text x="100" y="166" textAnchor="middle" fill="#c8f53b" fontFamily="Saira Condensed, Arial Narrow, sans-serif" fontWeight="700" fontSize="16" letterSpacing="3">
-                    SECTOR 4
-                  </text>
-                </svg>
-              </div>
-            </div>
             <div className="t3-goals-progress">
               <span style={{ transform: 'scaleX(var(--goals-line, 0))' }} />
             </div>

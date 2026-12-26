@@ -93,13 +93,7 @@ export default function SiteFooter() {
           <p>
             © {new Date().getFullYear()} {SITE.legalName}, Bokaro. All rights reserved.
           </p>
-          <p className="max-w-xl md:text-right">
-            3D scenes are in-house approximate reconstructions. City geometry and road outlines include map data ©{' '}
-            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline hover:text-paper">
-              OpenStreetMap contributors
-            </a>{' '}
-            (ODbL). Third-party tenant names are not reproduced.
-          </p>
+          <p className="max-w-xl md:text-right">3D scenes are in-house approximate reconstructions.</p>
         </div>
       </div>
     </footer>
