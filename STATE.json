@@ -8,8 +8,8 @@
   },
   "session": {
     "started": "2026-12-25",
-    "last_updated": "2026-12-26 13:50 IST (D-032 admin dashboard built and verified locally; live Vercel env vars still pending)",
-    "current_task": "D-032 full admin dashboard (permissions, admins, updates with images, forgot/reset flow, Excel-style tables) implemented, tested locally (tsc 0, 84/84 unit, E2E API 66/0, UI Playwright 24/24) and documented (docs/ADMIN_GUIDE.md); pending commit/push + Vercel deploy. Vercel env vars still not set (live /admin shows config notice until owner adds them). Owner login admin@clubt3gym.local with the temporary 4-digit PIN (shared privately, not stored in repo) works against local/Supabase; reset emails need a real-email admin + Supabase redirect/template settings."
+    "last_updated": "2026-12-26 13:56 IST (D-032 admin dashboard committed e03cacc, pushed and LIVE on Vercel; live env vars still pending)",
+    "current_task": "D-032 full admin dashboard (permissions, admins, updates with images, forgot/reset flow, Excel-style tables) implemented, tested locally (tsc 0, 84/84 unit, E2E API 66/0, UI Playwright 24/24) and documented (docs/ADMIN_GUIDE.md); committed e03cacc, pushed and LIVE on Vercel (deployment success 13:52 IST). Vercel env vars still not set (live /admin shows config notice until owner adds them). Owner login admin@clubt3gym.local with the temporary 4-digit PIN (shared privately, not stored in repo) works against local/Supabase; reset emails need a real-email admin + Supabase redirect/template settings."
   },
   "environment": {
     "os": "Windows (win32)",
@@ -129,7 +129,7 @@
     },
     "admin_dashboard_d032": {
       "date": "2026-12-26",
-      "status": "IMPLEMENTED + VERIFIED LOCALLY (uncommitted at time of writing); live Vercel needs env vars + Supabase dashboard steps",
+      "status": "IMPLEMENTED + VERIFIED + LIVE on Vercel (commit e03cacc, deployment success 13:52 IST); live /admin shows Supabase-not-configured notice until owner adds Vercel env vars + Supabase dashboard steps",
       "migration": "supabase/migrations/0002_admin_dashboard.sql applied via npm run db:migrate (admin_permissions, site_updates, RLS, updates_public_active policy, bucket site-media 5MB jpeg/png/webp/gif)",
       "owner_login": "admin@clubt3gym.local + temporary 4-digit PIN (shared privately, not stored in repo); super admin; password set directly in DB crypt() because Supabase API min length is 6; auth uid c1ef0c74-c656-4fd0-b8b4-d2496ec2ea97",
       "unit_tests": "84/84 pass (6 files; +21 in tests/unit/admin-dashboard.test.ts)",
@@ -189,16 +189,17 @@
       "project": "club-t3-gym",
       "git_repo": "https://github.com/saritchakraborty09012012/Sample-Gym.git",
       "branch": "main",
-      "live_commit": "fe91b01",
+      "live_commit": "e03cacc",
       "first_commit": "81b6d41",
-      "status": "live (12:36-12:44 IST: all 16 public routes HTTP 200; Instagram glyph verified on all 16; deployment fe91b01 status success 12:36:19 IST)",
+      "status": "live (commit e03cacc D-032, deployment success 13:52 IST: 16 public routes + /updates = 200; /admin, /admin/forgot-password, /admin/reset-password = 200 with X-Robots-Tag noindex, nofollow, noarchive; /api/updates 200 {ok:true,updates:[]}; sitemap includes /updates; footer link present; /api/health still db=false supabase=false - Vercel env vars not set)",
       "fix": "vercel.json framework=nextjs + buildCommand=npm run build (D-030); initial deployment served public/ static only -> 404 on app routes",
       "env": "NOT configured in Vercel: /api/health db=false, supabase=false; paymentsMode=disabled; meta pixel/capi false. Public pages use fallbacks.",
       "custom_domain": "none attached",
       "commits_live": [
         "81b6d41 initial",
         "ede5677 vercel.json Next.js fix (D-030)",
-        "fe91b01 Instagram icon fix (D-031)"
+        "fe91b01 Instagram icon fix (D-031)",
+        "e03cacc admin dashboard D-032 (live 13:52 IST)"
       ],
       "icon_check": "16/16 public routes 200; glyph M16 11.37A4 present for every @clubt3gym.sec4 (footer 1x, /contact 2x); no old lucide-camera next to handle"
     }

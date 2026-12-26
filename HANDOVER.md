@@ -2,7 +2,7 @@
 
 **Project:** Commercial 3D website for **Club T3 GYM — Sector 4 Branch, Shree Mansion, City Centre, Sector 4, Bokaro Steel City** (NoirDemons / NDE).
 **Workspace:** `D:\SARIT\NOVEXA- NoirDemons\club t3 gym` (git repository, initialized 2026-12-26; commit created; push to `https://github.com/saritchakraborty09012012/Sample-Gym.git` was attempted).
-**Status (2026-12-26):** Built, locally verified, and **live on Vercel** at `https://club-t3-gym.vercel.app` (Git integration from `saritchakraborty09012012/Sample-Gym` `main`; live commit verified for `fe91b01`, D-031). **D-032 full admin dashboard** is built and verified locally (pending commit/push + Vercel deploy). Awaiting owner review, owner-supplied business facts, and Vercel environment variables. Live state is in `STATE.json`; decisions in `DECISIONS.md`; evidence in `LOG.md`; owner admin guide in `docs/ADMIN_GUIDE.md`.
+**Status (2026-12-26):** Built, locally verified, and **live on Vercel** at `https://club-t3-gym.vercel.app` (Git integration from `saritchakraborty09012012/Sample-Gym` `main`; live commit `e03cacc`, D-032, Vercel deployment success 13:52 IST). **D-032 full admin dashboard** is built, verified locally, committed and live (admin features on the live site need the Vercel env vars listed below). Awaiting owner review, owner-supplied business facts, and Vercel environment variables. Live state is in `STATE.json`; decisions in `DECISIONS.md`; evidence in `LOG.md`; owner admin guide in `docs/ADMIN_GUIDE.md`.
 
 ## What is in the handover
 
