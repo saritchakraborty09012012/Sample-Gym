@@ -70,6 +70,7 @@ export default function Journey() {
 
   const [mode, setMode] = useState<Mode>('pending');
   const [fallbackReason, setFallbackReason] = useState<string>('');
+  const [inView, setInView] = useState(true);
   const [tier, setTier] = useState<'high' | 'low'>('high');
   const [ready, setReady] = useState(false);
   const [baseReady, setBaseReady] = useState(false);
@@ -149,6 +150,23 @@ export default function Journey() {
     const t = window.setTimeout(() => setHint(false), 5600);
     return () => window.clearTimeout(t);
   }, [ready]);
+
+  /* D-040: pause the WebGL loop while the journey section is out of view.
+     Without this the canvas kept drawing the full scene every frame (~11k draw calls/s at DPR 2)
+     behind the post-3D home sections, starving the scroll-driven text motion there. */
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || !('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1];
+        if (entry) setInView(entry.isIntersecting);
+      },
+      { threshold: 0 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   /* keep refs in sync with state */
   useEffect(() => {
@@ -388,6 +406,7 @@ export default function Journey() {
             style={{ touchAction: 'pan-y' }}
           >
             <JourneyCanvas
+              active={inView}
               progressRef={progressRef}
               lookRef={lookRef}
               draggingRef={draggingRef}

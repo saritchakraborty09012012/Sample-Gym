@@ -14,6 +14,8 @@ useGLTF.setDecoderPath('/draco/');
 export type { WarmGroup };
 
 export type JourneyCanvasProps = {
+  /** false while the journey section is scrolled out of view: the render loop is paused (D-040) */
+  active: boolean;
   progressRef: React.MutableRefObject<number>;
   lookRef: React.MutableRefObject<{ x: number; y: number }>;
   draggingRef: React.MutableRefObject<boolean>;
@@ -563,7 +565,7 @@ function Atmosphere({
 /* ────────────────────────── canvas ────────────────────────── */
 
 export default function JourneyCanvas(props: JourneyCanvasProps) {
-  const { progressRef, lookRef, draggingRef, stage, explore, zone, night, tier, onReady, onFatal, onBaseReady, onEquipReady, onWarm } = props;
+  const { active, progressRef, lookRef, draggingRef, stage, explore, zone, night, tier, onReady, onFatal, onBaseReady, onEquipReady, onWarm } = props;
   // D-039: layers mount as soon as their models are warm (pre-mounted while hidden and precompiled),
   // so reaching a new chapter only flips visibility instead of mounting + compiling on the spot.
   const [warmed, setWarmed] = useState<Record<WarmGroup, boolean>>({ mansion: false, stairs: false, base: false, equip: false });
@@ -578,6 +580,7 @@ export default function JourneyCanvas(props: JourneyCanvasProps) {
   );
   return (
     <Canvas
+      frameloop={active ? 'always' : 'never'}
       dpr={[1, tier === 'high' ? 2 : 1.5]}
       gl={{ antialias: true, powerPreference: 'high-performance', alpha: false, stencil: false, depth: true }}
       camera={{ fov: 55, near: 0.08, far: 2800, position: [0, 17, 62] }}

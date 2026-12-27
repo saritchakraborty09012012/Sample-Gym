@@ -254,12 +254,57 @@ export default function AfterJourney({
     if (!('IntersectionObserver' in window)) return;
 
     const host: HTMLElement = root;
-    const pins = Array.from(root.querySelectorAll<HTMLElement>('[data-pin]'));
     const inEls = Array.from(root.querySelectorAll<HTMLElement>('[data-in]'));
     const askRows = Array.from(root.querySelectorAll<HTMLElement>('.t3-ask-row'));
-    const trainCards = Array.from(root.querySelectorAll<HTMLElement>('.t3-train-card'));
-    const trainCount = root.querySelector<HTMLElement>('.t3-train-count');
     const goalArticles = Array.from(root.querySelectorAll<HTMLElement>('.t3-goal'));
+    // D-040: resolve every element once instead of querying the DOM on each animation frame.
+    type Pin = {
+      sec: HTMLElement;
+      kind: string | undefined;
+      img: HTMLElement | null;
+      copy: HTMLElement | null;
+      rows: HTMLElement[];
+      tiles: HTMLElement[];
+      overlay: HTMLElement | null;
+      track: HTMLElement | null;
+      arts: (HTMLElement | null)[];
+      ctas: (HTMLElement | null)[];
+      cards: HTMLElement[];
+      count: HTMLElement | null;
+    };
+    const pin = (sec: HTMLElement): Pin => ({
+      sec,
+      kind: sec.dataset.pin,
+      img: sec.querySelector<HTMLElement>('.t3-arrival-media img'),
+      copy: sec.querySelector<HTMLElement>('.t3-arrival-copy'),
+      rows: Array.from(sec.querySelectorAll<HTMLElement>('.t3-arrival-row')),
+      tiles: Array.from(sec.querySelectorAll<HTMLElement>('.t3-gym-tile')),
+      overlay: sec.querySelector<HTMLElement>('.t3-gym-overlay'),
+      track: sec.querySelector<HTMLElement>('.t3-goals-track'),
+      arts: goalArticles.map((a) => a.querySelector<HTMLElement>('.t3-goal-art')),
+      ctas: goalArticles.map((a) => a.querySelector<HTMLElement>('.t3-goal-cta')),
+      cards: Array.from(sec.querySelectorAll<HTMLElement>('.t3-train-card')),
+      count: sec.querySelector<HTMLElement>('.t3-train-count'),
+    });
+    const pins = Array.from(root.querySelectorAll<HTMLElement>('[data-pin]')).map(pin);
+    const goalsPin = pins.find((p) => p.kind === 'goals');
+    const scenes = Array.from(root.querySelectorAll<HTMLElement>('.t3-scene')).map((sec) => ({
+      sec,
+      imgs: Array.from(sec.querySelectorAll<HTMLElement>('.t3-scene-img')),
+    }));
+    // Last written values for guarded writes (avoids re-dirtying layout for unchanged state).
+    let lastCopyLive: boolean | null = null;
+    let lastOverlayLive: boolean | null = null;
+    let lastCount = '';
+    const lastAskWt: (number | null)[] = askRows.map(() => null);
+    const lastGoalWt: (number | null)[] = goalArticles.map(() => null);
+    const lastCtaLive: (boolean | null)[] = goalArticles.map(() => null);
+    /**
+     * D-040: Saira Condensed ships as static 500–900 faces, so the browser already snaps every
+     * requested weight to the next face up. Writing that same face value keeps the look identical
+     * while avoiding a full text relayout on every scroll frame.
+     */
+    const faceFor = (wt: number) => Math.min(900, Math.ceil(wt / 100) * 100);
     let raf = 0;
     let active = false;
     /** Glide time constant (ms): the pinned scenes trail the native scroll slightly so wheel/touch steps ease in. */
@@ -277,7 +322,8 @@ export default function AfterJourney({
     );
     inEls.forEach((el) => io.observe(el));
 
-    function updateArrival(sec: HTMLElement, p: number, small: boolean) {
+    function updateArrival(pin: Pin, p: number, small: boolean) {
+      const sec = pin.sec;
       const e = ease(part(p, 0.06, 0.72));
       const top = (small ? 25 : 13) * (1 - e);
       const side = (small ? 12 : 36) * (1 - e);
@@ -289,16 +335,18 @@ export default function AfterJourney({
       sec.style.setProperty('--copy-o', c.toFixed(3));
       sec.style.setProperty('--copy-y', `${((1 - c) * 46).toFixed(1)}px`);
       sec.style.setProperty('--cue-o', (1 - part(p, 0.02, 0.14)).toFixed(3));
-      const img = sec.querySelector<HTMLElement>('.t3-arrival-media img');
-      if (img) {
-        img.style.transform = `translate3d(0, ${(-3 * part(p, 0, 0.82)).toFixed(2)}%, 0) scale(${(1.08 - 0.08 * e).toFixed(4)})`;
+      if (pin.img) {
+        pin.img.style.transform = `translate3d(0, ${(-3 * part(p, 0, 0.82)).toFixed(2)}%, 0) scale(${(1.08 - 0.08 * e).toFixed(4)})`;
       }
-      const copy = sec.querySelector<HTMLElement>('.t3-arrival-copy');
-      if (copy) {
-        copy.style.pointerEvents = c > 0.5 ? 'auto' : 'none';
-        (copy as HTMLElement & { inert: boolean }).inert = c <= 0.5;
+      if (pin.copy) {
+        const live = c > 0.5;
+        if (lastCopyLive !== live) {
+          lastCopyLive = live;
+          pin.copy.style.pointerEvents = live ? 'auto' : 'none';
+          (pin.copy as HTMLElement & { inert: boolean }).inert = !live;
+        }
       }
-      sec.querySelectorAll<HTMLElement>('.t3-arrival-row').forEach((row, idx) => {
+      pin.rows.forEach((row, idx) => {
         // Long sweep: rows 1 and 3 run left, the outlined middle row runs right.
         // Start offsets keep every row covering the full stage width at every p.
         const rightward = idx === 1;
@@ -309,9 +357,10 @@ export default function AfterJourney({
       });
     }
 
-    function updateGym(sec: HTMLElement, p: number, small: boolean) {
+    function updateGym(pin: Pin, p: number, small: boolean) {
+      const sec = pin.sec;
       const q = ease(part(p, small ? 0.08 : 0.2, small ? 0.7 : 0.72));
-      sec.querySelectorAll<HTMLElement>('.t3-gym-tile').forEach((tile, i) => {
+      pin.tiles.forEach((tile, i) => {
         const s = small ? MSCATTER[i % MSCATTER.length] : SCATTER[i % SCATTER.length];
         const rot = s.r * (1 - q);
         const from = small ? 0.74 : 0.64;
@@ -326,49 +375,72 @@ export default function AfterJourney({
       sec.style.setProperty('--word-o', w.toFixed(3));
       sec.style.setProperty('--word-s', (0.86 + 0.14 * w).toFixed(3));
       sec.style.setProperty('--word-y', `${((1 - w) * 34).toFixed(1)}px`);
-      const overlay = sec.querySelector<HTMLElement>('.t3-gym-overlay');
-      if (overlay) {
-        overlay.style.pointerEvents = w > 0.5 ? 'auto' : 'none';
-        (overlay as HTMLElement & { inert: boolean }).inert = w <= 0.5;
+      if (pin.overlay) {
+        const live = w > 0.5;
+        if (lastOverlayLive !== live) {
+          lastOverlayLive = live;
+          pin.overlay.style.pointerEvents = live ? 'auto' : 'none';
+          (pin.overlay as HTMLElement & { inert: boolean }).inert = !live;
+        }
       }
     }
 
-    function updateGoals(sec: HTMLElement, p: number, vw: number, small: boolean) {
-      const track = sec.querySelector<HTMLElement>('.t3-goals-track');
-      if (!track) return;
-      const max = Math.max(0, track.scrollWidth - vw);
-      const prog = ease(part(p, 0.06, 0.94));
-      track.style.transform = `translate3d(${(-max * prog).toFixed(1)}px, 0, 0)`;
-      const center = vw / 2;
-      goalArticles.forEach((a) => {
+    // D-040: the goals track used to read getBoundingClientRect() for every card after writing styles,
+    // which forced several synchronous layouts per frame. Measure the track once (and on resize /
+    // font load) and derive card centres from the known track offset instead.
+    let goalsMax = 0;
+    let goalsCenters: number[] = [];
+    function measureGoals() {
+      const track = goalsPin?.track;
+      if (!track || !host.classList.contains('is-mo')) return;
+      const tf = getComputedStyle(track).transform;
+      const txNow = tf && tf !== 'none' ? new DOMMatrixReadOnly(tf).m41 : 0;
+      goalsMax = Math.max(0, track.scrollWidth - window.innerWidth);
+      goalsCenters = goalArticles.map((a) => {
         const r = a.getBoundingClientRect();
-        const c = r.left + r.width / 2;
-        const dist = Math.min(1, Math.abs(c - center) / (vw * (small ? 0.82 : 0.56)));
-        const near = 1 - dist;
-        const wt = Math.round(500 + 400 * Math.pow(near, 1.35));
-        a.style.setProperty('--wt', String(wt));
-        const art = a.querySelector<HTMLElement>('.t3-goal-art');
-        if (art) art.style.transform = `translate3d(0, ${((1 - near) * (small ? 22 : 42)).toFixed(1)}px, 0) scale(${(small ? 0.94 + 0.06 * near : 0.9 + 0.1 * near).toFixed(3)})`;
-      });
-      sec.style.setProperty('--goals-line', prog.toFixed(3));
-      // Keep the visible article's CTA reachable by keyboard only once it is near the centre.
-      goalArticles.forEach((a) => {
-        const r = a.getBoundingClientRect();
-        const c = r.left + r.width / 2;
-        const near = 1 - Math.min(1, Math.abs(c - center) / (vw * 0.6));
-        const cta = a.querySelector<HTMLElement>('.t3-goal-cta');
-        if (cta) {
-          cta.style.pointerEvents = near > 0.25 ? 'auto' : 'none';
-          (cta as HTMLElement & { inert: boolean }).inert = near <= 0.25;
-        }
+        return r.left + r.width / 2 - txNow;
       });
     }
 
-    function updateTrain(sec: HTMLElement, p: number, small: boolean) {
-      const n = trainCards.length;
+    function updateGoals(pin: Pin, p: number, vw: number, small: boolean) {
+      const sec = pin.sec;
+      const track = pin.track;
+      if (!track) return;
+      const prog = ease(part(p, 0.06, 0.94));
+      const tx = Number((-goalsMax * prog).toFixed(1));
+      track.style.transform = `translate3d(${tx.toFixed(1)}px, 0, 0)`;
+      const center = vw / 2;
+      const ctaRange = vw * 0.6;
+      for (let i = 0; i < goalArticles.length; i += 1) {
+        const a = goalArticles[i];
+        const c = (goalsCenters[i] ?? center) + tx;
+        const dist = Math.min(1, Math.abs(c - center) / (vw * (small ? 0.82 : 0.56)));
+        const near = 1 - dist;
+        const wt = faceFor(Math.round(500 + 400 * Math.pow(near, 1.35)));
+        if (lastGoalWt[i] !== wt) {
+          lastGoalWt[i] = wt;
+          a.style.setProperty('--wt', String(wt));
+        }
+        const art = pin.arts[i];
+        if (art) art.style.transform = `translate3d(0, ${((1 - near) * (small ? 22 : 42)).toFixed(1)}px, 0) scale(${(small ? 0.94 + 0.06 * near : 0.9 + 0.1 * near).toFixed(3)})`;
+        // Keep the visible article's CTA reachable by keyboard only once it is near the centre.
+        const ctaNear = 1 - Math.min(1, Math.abs(c - center) / ctaRange);
+        const live = ctaNear > 0.25;
+        const cta = pin.ctas[i];
+        if (cta && lastCtaLive[i] !== live) {
+          lastCtaLive[i] = live;
+          cta.style.pointerEvents = live ? 'auto' : 'none';
+          (cta as HTMLElement & { inert: boolean }).inert = !live;
+        }
+      }
+      sec.style.setProperty('--goals-line', prog.toFixed(3));
+    }
+
+    function updateTrain(pin: Pin, p: number, small: boolean) {
+      const n = pin.cards.length;
       if (!n) return;
       const spacing = small ? 72 : 70;
-      trainCards.forEach((card, i) => {
+      pin.cards.forEach((card, i) => {
         const y = (p * (n - 1) - i) * spacing;
         const dir = i % 2 === 0 ? -1 : 1;
         const x = dir * (small ? 5 : 17) * (0.55 + 0.45 * part(p, 0.02, 0.98));
@@ -378,26 +450,23 @@ export default function AfterJourney({
         card.style.transform = `translate(-50%, -50%) translate3d(${x.toFixed(2)}vw, ${y.toFixed(2)}vh, 0) rotate(${rot.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
         card.style.opacity = near.toFixed(3);
       });
-      if (trainCount) {
+      if (pin.count) {
         const idx = Math.min(n, Math.max(1, Math.round(p * (n - 1)) + 1));
-        trainCount.textContent = `${String(idx).padStart(2, '0')} / ${String(n).padStart(2, '0')}`;
+        const label = `${String(idx).padStart(2, '0')} / ${String(n).padStart(2, '0')}`;
+        if (label !== lastCount) {
+          lastCount = label;
+          pin.count.textContent = label;
+        }
       }
-    }
-
-    function updateScene(sec: HTMLElement, vh: number) {
-      sec.querySelectorAll<HTMLElement>('.t3-scene-img').forEach((img) => {
-        const r = sec.getBoundingClientRect();
-        const center = r.top + r.height / 2;
-        const q = clamp((center - vh / 2) / (vh + r.height));
-        img.style.transform = `translate3d(0, ${((q - 0.5) * 14).toFixed(2)}%, 0) scale(1.14)`;
-      });
     }
 
     function update() {
       raf = 0;
       if (!active) return;
       const now = performance.now();
-      const dt = lastT && now - lastT < 120 ? now - lastT : 16.7;
+      // Use the real frame time (capped) so the glide still settles on time when a frame is slow;
+      // the old 16.7ms fallback after a >120ms frame stretched the glide over extra frames.
+      const dt = lastT ? Math.min(250, Math.max(0, now - lastT)) : 16.7;
       lastT = now;
       const y = window.scrollY;
       const gap = y - smoothY;
@@ -408,27 +477,50 @@ export default function AfterJourney({
       const small = vw <= 760;
       // Where the real scroll is relative to the gliding one: section progress is read at smoothY.
       const shift = smoothY - y;
-      for (const sec of pins) {
-        const r = sec.getBoundingClientRect();
+
+      // Read phase (D-040): collect every measurement first, then do all style writes below.
+      // Reading a rect after writing styles in the same frame forces a synchronous layout,
+      // which was the main source of stutter in the goals / ask sections.
+      const pinFrames: { pin: Pin; p: number }[] = [];
+      for (const pinItem of pins) {
+        const r = pinItem.sec.getBoundingClientRect();
         const top = r.top - shift;
         const bottom = top + r.height;
         if (bottom < -vh * 0.3 || top > vh * 1.3) continue;
         const total = Math.max(1, r.height - vh);
-        const p = clamp(-top / total);
-        const kind = sec.dataset.pin;
-        if (kind === 'arrival') updateArrival(sec, p, small);
-        else if (kind === 'gym') updateGym(sec, p, small);
-        else if (kind === 'goals') updateGoals(sec, p, vw, small);
-        else if (kind === 'train') updateTrain(sec, p, small);
+        pinFrames.push({ pin: pinItem, p: clamp(-top / total) });
       }
-      askRows.forEach((row) => {
-        const r = row.getBoundingClientRect();
-        if (r.bottom < 0 || r.top > vh) return;
+      const askFrames: { i: number; wt: number }[] = [];
+      for (let i = 0; i < askRows.length; i += 1) {
+        const r = askRows[i].getBoundingClientRect();
+        if (r.bottom < 0 || r.top > vh) continue;
         const c = r.top + r.height / 2;
         const near = clamp(1 - Math.abs(c - vh / 2) / (vh * 0.62));
-        row.style.setProperty('--wt', String(Math.round(500 + 400 * Math.pow(near, 1.2))));
-      });
-      host.querySelectorAll<HTMLElement>('.t3-scene').forEach((sec) => updateScene(sec, vh));
+        askFrames.push({ i, wt: faceFor(Math.round(500 + 400 * Math.pow(near, 1.2))) });
+      }
+      const sceneFrames: { imgs: HTMLElement[]; q: number }[] = [];
+      for (const scene of scenes) {
+        const r = scene.sec.getBoundingClientRect();
+        const center = r.top + r.height / 2;
+        sceneFrames.push({ imgs: scene.imgs, q: clamp((center - vh / 2) / (vh + r.height)) });
+      }
+
+      // Write phase.
+      for (const { pin: pinItem, p } of pinFrames) {
+        if (pinItem.kind === 'arrival') updateArrival(pinItem, p, small);
+        else if (pinItem.kind === 'gym') updateGym(pinItem, p, small);
+        else if (pinItem.kind === 'goals') updateGoals(pinItem, p, vw, small);
+        else if (pinItem.kind === 'train') updateTrain(pinItem, p, small);
+      }
+      for (const a of askFrames) {
+        if (lastAskWt[a.i] === a.wt) continue;
+        lastAskWt[a.i] = a.wt;
+        askRows[a.i].style.setProperty('--wt', String(a.wt));
+      }
+      for (const s of sceneFrames) {
+        const t = `translate3d(0, ${((s.q - 0.5) * 14).toFixed(2)}%, 0) scale(1.14)`;
+        for (const img of s.imgs) img.style.transform = t;
+      }
       // Keep gliding until the smoothed scroll has caught up with the real one.
       if (smoothY !== y) raf = window.requestAnimationFrame(update);
       else lastT = 0;
@@ -436,7 +528,7 @@ export default function AfterJourney({
 
     /** Undo every script-driven state so reduced-motion / cleanup shows static, focusable content. */
     function resetMotion() {
-      pins.forEach((sec) => sec.removeAttribute('style'));
+      pins.forEach((p) => p.sec.removeAttribute('style'));
       host
         .querySelectorAll<HTMLElement>(
           '.t3-arrival-media img, .t3-arrival-row, .t3-gym-tile, .t3-goal-art, .t3-goals-track, .t3-train-card, .t3-scene-img',
@@ -464,6 +556,14 @@ export default function AfterJourney({
         }
       });
       askRows.forEach((row) => row.style.removeProperty('--wt'));
+      lastCopyLive = null;
+      lastOverlayLive = null;
+      lastCount = '';
+      lastAskWt.fill(null);
+      lastGoalWt.fill(null);
+      lastCtaLive.fill(null);
+      goalsMax = 0;
+      goalsCenters = [];
     }
 
     const request = () => {
@@ -475,11 +575,13 @@ export default function AfterJourney({
       smoothY = window.scrollY;
       lastT = 0;
       root.classList.add('is-mo');
+      measureGoals();
       request();
     };
     const onResize = () => {
       smoothY = window.scrollY;
       lastT = 0;
+      measureGoals();
       request();
     };
     const onMotionChange = () => {
@@ -494,12 +596,21 @@ export default function AfterJourney({
       }
     };
 
+    let disposed = false;
+    // webfonts can settle after the first paint: re-measure the goals track once they do
+    document.fonts?.ready?.then(() => {
+      if (disposed || !active) return;
+      measureGoals();
+      request();
+    });
+
     if (!mq.matches) enableMotion();
     window.addEventListener('scroll', request, { passive: true });
     window.addEventListener('resize', onResize);
     mq.addEventListener?.('change', onMotionChange);
 
     return () => {
+      disposed = true;
       active = false;
       if (raf) window.cancelAnimationFrame(raf);
       io.disconnect();
