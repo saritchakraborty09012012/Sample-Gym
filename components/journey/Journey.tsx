@@ -20,6 +20,8 @@ import {
 import clsx from 'clsx';
 import { JOURNEY } from '@/lib/site';
 import JourneyFallback from './JourneyFallback';
+import type { WarmGroup } from './modelPrefetch';
+import { prefetchJourneyModels } from './modelPrefetch';
 import {
   EXPLORE_ZONES,
   HOTSPOTS,
@@ -72,6 +74,9 @@ export default function Journey() {
   const [ready, setReady] = useState(false);
   const [baseReady, setBaseReady] = useState(false);
   const [equipReady, setEquipReady] = useState(false);
+  // background warm-up (D-039): which model groups are already decoded and cached before their scroll stage
+  const [warm, setWarm] = useState<Record<WarmGroup, boolean>>({ mansion: false, stairs: false, base: false, equip: false });
+  const [loadingNote, setLoadingNote] = useState<string | null>(null);
   const [hint, setHint] = useState(false);
   const [chapterIdx, setChapterIdx] = useState(0);
   const [stage, setStage] = useState(0);
@@ -117,6 +122,8 @@ export default function Journey() {
       setMode('fallback');
     } else {
       setMode('3d');
+      // D-039: start streaming the story-order model queue right now, while the three.js chunk is still loading.
+      prefetchJourneyModels();
     }
   }, []);
 
@@ -130,8 +137,11 @@ export default function Journey() {
   }, []);
   const onBaseReady = useCallback(() => setBaseReady(true), []);
   const onEquipReady = useCallback(() => setEquipReady(true), []);
+  const onWarm = useCallback((group: WarmGroup) => {
+    setWarm((w) => (w[group] ? w : { ...w, [group]: true }));
+  }, []);
   // explore can be opened before the journey has streamed the interior, so the floor has its own loading state
-  const interiorReady = baseReady && equipReady;
+  const interiorReady = (baseReady && equipReady) || (warm.base && warm.equip);
 
   /* the "drag to look around" hint is transient on touch screens */
   useEffect(() => {
@@ -181,8 +191,19 @@ export default function Journey() {
       }
       // explore mode overrides the scroll camera: hide flight-only overlays so they never sit on top of the floor view
       if (flashRef.current) flashRef.current.style.opacity = (exploreRef.current ? 0 : flashOpacity(p)).toFixed(3);
+
+      // D-039: never cross-fade to an empty dark canvas. Until the model group for the current stage has
+      // finished warming, the night-sky photo stays at full opacity as the backdrop (with a loading pill
+      // saying what is opening) and cuts/dissolves to the decoded 3D scene as soon as that group is warm.
+      // Boundaries match the layers in JourneyCanvas: mansion 0.30–0.452, stairs 0.438–0.598 (takes over
+      // at 0.452 when the mansion hides), interior from 0.592.
+      const sceneWarm = 0.592 <= p ? interiorReady : 0.452 <= p ? warm.stairs : warm.mansion;
+      let holdSky = false;
+      if (exploreRef.current) holdSky = !interiorReady;
+      else if (p >= 0.3) holdSky = !sceneWarm;
+
       if (skyRef.current) {
-        const a = exploreRef.current ? 0 : skyAmount(p);
+        const a = holdSky ? 1 : exploreRef.current ? 0 : skyAmount(p);
         const s = skyRef.current.style;
         s.opacity = a.toFixed(3);
         s.visibility = a > 0.002 ? 'visible' : 'hidden';
@@ -193,6 +214,20 @@ export default function Journey() {
           s.transform = `scale(${(1.04 + 0.15 * e).toFixed(4)}) translate3d(${(Math.sin(t * Math.PI) * -1.4).toFixed(2)}%, ${(1.2 - 2.8 * e).toFixed(2)}%, 0)`;
         }
       }
+
+      // loading pill copy: what the visitor is waiting for (null = nothing pending, pill hidden)
+      let note: string | null = null;
+      if (exploreRef.current) {
+        if (!interiorReady) note = 'Opening the floor…';
+      } else if (p >= 0.592) {
+        if (!interiorReady) note = 'Opening the gym floor…';
+      } else if (p >= 0.452) {
+        if (!warm.stairs) note = 'Opening the stairs…';
+      } else if (p >= 0.3) {
+        if (!warm.mansion) note = 'Opening Shree Mansion…';
+      }
+      setLoadingNote((prev) => (prev === note ? prev : note));
+
       if (speedRef.current) speedRef.current.style.opacity = (exploreRef.current ? 0 : diveAmount(p) * 0.55).toFixed(3);
       if (barRef.current) barRef.current.style.transform = `scaleX(${p.toFixed(4)})`;
 
@@ -219,7 +254,7 @@ export default function Journey() {
       window.removeEventListener('resize', onScroll);
       if (raf) window.cancelAnimationFrame(raf);
     };
-  }, [mode, explore]);
+  }, [mode, explore, warm, interiorReady]);
 
   useEffect(() => {
     return () => {
@@ -320,7 +355,10 @@ export default function Journey() {
 
   return (
     <section ref={sectionRef} id="journey" aria-label="Club T3 GYM 3D journey" className="relative h-[950vh] md:h-[1250vh]">
-      <div className="sticky top-0 h-[100svh] w-full overflow-hidden bg-ink">
+      <div
+        className="sticky top-0 h-[100svh] w-full overflow-hidden bg-ink"
+        data-warm={(['mansion', 'stairs', 'base', 'equip'] as const).filter((k) => warm[k]).join(' ')}
+      >
         {/* poster sits underneath while the WebGL canvas streams in */}
         <img
           src="/images/journey-poster.webp"
@@ -362,6 +400,7 @@ export default function Journey() {
               onFatal={onFatal}
               onBaseReady={onBaseReady}
               onEquipReady={onEquipReady}
+              onWarm={onWarm}
             />
           </div>
         ) : null}
@@ -477,11 +516,11 @@ export default function Journey() {
           </div>
         ) : null}
 
-        {/* loading pill (canvas boot, then the floor when explore is opened before the interior has streamed) */}
-        {mode === '3d' && (!ready || (explore && !interiorReady)) ? (
+        {/* loading pill (canvas boot, then whichever scene group is still warming up, or the floor in explore mode) */}
+        {mode === '3d' && (!ready || loadingNote) ? (
           <div className="pointer-events-none absolute left-1/2 top-1/2 z-30 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/15 bg-black/55 px-5 py-2.5 text-sm font-semibold text-paper backdrop-blur">
             <span className="inline-flex items-center gap-2">
-              <Loader2 size={16} className="animate-spin text-volt" aria-hidden /> {explore && ready ? 'Opening the floor…' : 'Opening the sky…'}
+              <Loader2 size={16} className="animate-spin text-volt" aria-hidden /> {!ready ? 'Opening the sky…' : loadingNote}
             </span>
           </div>
         ) : null}

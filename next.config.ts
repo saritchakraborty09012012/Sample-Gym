@@ -10,6 +10,12 @@ const securityHeaders = [
 
 const noindexHeaders = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' }];
 
+// D-039: 3D journey assets are content-addressed by filename (`.draco.glb` / `_v01` names are bumped on
+// every edit; the decoder files are pinned to the installed three.js release), so returning visitors
+// never re-download or revalidate them. Bump the filename whenever one of these files changes.
+const immutableAssetHeaders = [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }];
+const journeyImageHeaders = [{ key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=604800' }];
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
@@ -20,6 +26,11 @@ const nextConfig: NextConfig = {
       // Staff-only admin screens stay out of search engines (also disallowed in robots.ts).
       { source: '/admin', headers: noindexHeaders },
       { source: '/admin/:path*', headers: noindexHeaders },
+      // Long-lived caching for the 3D journey payload (models, Draco decoder, sky/poster backdrops).
+      { source: '/models/:path*', headers: immutableAssetHeaders },
+      { source: '/draco/:path*', headers: immutableAssetHeaders },
+      { source: '/images/journey-poster.webp', headers: journeyImageHeaders },
+      { source: '/images/journey-night-sky.webp', headers: journeyImageHeaders },
     ];
   },
 };

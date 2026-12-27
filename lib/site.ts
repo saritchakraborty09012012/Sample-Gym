@@ -242,24 +242,29 @@ export const GYM_AMENITIES = [
   'Air-conditioned interiors',
 ] as const;
 
-/** Internal model catalogue (16 Blender assets live under /public/models; the night sky flight is a NASA public-domain photo). */
+/**
+ * Internal model catalogue (16 Blender assets live under /public/models; the night sky flight is a NASA public-domain photo).
+ * The journey loads the `.draco.glb` copies (D-039: same geometry, vertices/triangles compressed with KHR_draco_mesh_compression,
+ * embedded textures untouched) so the 16 assets transfer ~2.8x smaller. The original `_v01.glb` files stay for QA/lineage.
+ * Bump the filename whenever a model changes: `/models/*` is served immutable.
+ */
 export const MODELS = {
-  mansion: '/models/T3_CITY_ShreeMansion_v01.glb',
-  stair: '/models/T3_ENTRY_StairDoors_v01.glb',
-  shell: '/models/T3_GYM_Shell_v01.glb',
-  floor: '/models/T3_GYM_FloorSet_v01.glb',
-  lights: '/models/T3_GYM_CeilingLights_v01.glb',
-  fans: '/models/T3_GYM_FansChandelier_v01.glb',
-  turf: '/models/T3_GYM_TurfLane_v01.glb',
-  signage: '/models/T3_GYM_WallSignage_v01.glb',
-  artwork: '/models/T3_GYM_ArtworkPanel_v01.glb',
-  treadmill: '/models/T3_GYM_Treadmill_v01.glb',
-  spinbike: '/models/T3_GYM_SpinBike_v01.glb',
-  rower: '/models/T3_GYM_Rower_v01.glb',
-  bench: '/models/T3_GYM_BenchDumbbell_v01.glb',
-  squatrack: '/models/T3_GYM_SquatRack_v01.glb',
-  cable: '/models/T3_GYM_CableMachine_v01.glb',
-  yoga: '/models/T3_GYM_YogaProps_v01.glb',
+  mansion: '/models/T3_CITY_ShreeMansion_v01.draco.glb',
+  stair: '/models/T3_ENTRY_StairDoors_v01.draco.glb',
+  shell: '/models/T3_GYM_Shell_v01.draco.glb',
+  floor: '/models/T3_GYM_FloorSet_v01.draco.glb',
+  lights: '/models/T3_GYM_CeilingLights_v01.draco.glb',
+  fans: '/models/T3_GYM_FansChandelier_v01.draco.glb',
+  turf: '/models/T3_GYM_TurfLane_v01.draco.glb',
+  signage: '/models/T3_GYM_WallSignage_v01.draco.glb',
+  artwork: '/models/T3_GYM_ArtworkPanel_v01.draco.glb',
+  treadmill: '/models/T3_GYM_Treadmill_v01.draco.glb',
+  spinbike: '/models/T3_GYM_SpinBike_v01.draco.glb',
+  rower: '/models/T3_GYM_Rower_v01.draco.glb',
+  bench: '/models/T3_GYM_BenchDumbbell_v01.draco.glb',
+  squatrack: '/models/T3_GYM_SquatRack_v01.draco.glb',
+  cable: '/models/T3_GYM_CableMachine_v01.draco.glb',
+  yoga: '/models/T3_GYM_YogaProps_v01.draco.glb',
 } as const;
 
 /** Journey chapters — mirrors site_settings.journey (scroll range 0..100). */

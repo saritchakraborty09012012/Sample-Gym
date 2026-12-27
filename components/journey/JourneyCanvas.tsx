@@ -1,11 +1,17 @@
 'use client';
 
-import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { MODELS } from '@/lib/site';
 import { CAMERA_KEYS, EXPLORE_ZONES, STAGE_THRESHOLDS, adaptiveFov, type ZoneId } from './journeyData';
+import { MODEL_QUEUE, isModelPrefetched, prefetchModel, type WarmGroup } from './modelPrefetch';
+
+// KHR_draco_mesh_compression decoder is self-hosted under /public/draco (never a third-party CDN).
+useGLTF.setDecoderPath('/draco/');
+
+export type { WarmGroup };
 
 export type JourneyCanvasProps = {
   progressRef: React.MutableRefObject<number>;
@@ -22,6 +28,8 @@ export type JourneyCanvasProps = {
   onBaseReady: () => void;
   /** the equipment models for the floor have resolved */
   onEquipReady: () => void;
+  /** background warm-up finished for a model group (fired before its scroll stage is reached) */
+  onWarm: (group: WarmGroup) => void;
 };
 
 /* ────────────────────────── error boundary ────────────────────────── */
@@ -38,6 +46,98 @@ class ModelBoundary extends Component<{ children: ReactNode; onError: () => void
   render() {
     return this.state.failed ? null : this.props.children;
   }
+}
+
+/* ────────────────────────── background warm-up queue ────────────────────────── */
+
+/**
+ * D-039: decode + cache every journey model as its prefetched bytes land, strictly in story order
+ * (Shree Mansion → stairs → interior shell → equipment). Each resolved GLTF lands in drei's shared
+ * loader cache, so the stage layers below mount without a network wait, and the scene can keep the
+ * night-sky photo up (see Journey.tsx) instead of showing an empty dark canvas. Purely additive: if a
+ * warm-up load fails here we skip it and let the stage layer's own error boundary handle it on mount.
+ */
+function WarmModel({ url, onDone }: { url: string; onDone: () => void }) {
+  useGLTF(url);
+  const doneRef = useRef(onDone);
+  doneRef.current = onDone;
+  const fired = useRef(false);
+  useEffect(() => {
+    if (fired.current) return;
+    fired.current = true;
+    doneRef.current();
+  }, [url]);
+  return null;
+}
+
+class WarmBoundary extends Component<{ children: ReactNode; onSkip: () => void }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(err: unknown) {
+    console.warn('[journey] warm-up decode failed; the scene layer will retry it when needed', err);
+    this.props.onSkip();
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+function WarmQueue({ onWarm }: { onWarm: (group: WarmGroup) => void }) {
+  const [idx, setIdx] = useState(0);
+  const [readyUrl, setReadyUrl] = useState<string | null>(() => {
+    const first = MODEL_QUEUE[0];
+    return first && isModelPrefetched(first.url) ? first.url : null;
+  });
+  const item = idx < MODEL_QUEUE.length ? MODEL_QUEUE[idx] : null;
+  const url = item?.url ?? '';
+
+  // Wait for the prefetch bytes before mounting <WarmModel> (GLTFLoader then reads the HTTP cache, so
+  // the file is never downloaded twice while the prefetch is still in flight).
+  useEffect(() => {
+    if (!url || readyUrl === url) return;
+    let alive = true;
+    prefetchModel(url).then(() => {
+      if (alive) setReadyUrl(url);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [url, readyUrl]);
+
+  if (!item || readyUrl !== item.url) return null;
+  const onDone = () => {
+    if (item.last) onWarm(item.group);
+    setIdx((i) => i + 1);
+  };
+  return (
+    <WarmBoundary key={item.url} onSkip={onDone}>
+      <Suspense fallback={null}>
+        <WarmModel url={item.url} onDone={onDone} />
+      </Suspense>
+    </WarmBoundary>
+  );
+}
+
+/**
+ * Delays GLTFLoader until the single prefetch request for this URL has landed (bytes in the HTTP
+ * cache), so a fast scroll or "Explore" tap can never race the prefetch queue into a second download.
+ * If the prefetch failed, it settles anyway and GLTFLoader retries normally.
+ */
+function PrefetchGate({ url, children }: { url: string; children: ReactNode }) {
+  const [readyUrl, setReadyUrl] = useState<string | null>(() => (isModelPrefetched(url) ? url : null));
+  useEffect(() => {
+    if (readyUrl === url) return;
+    let alive = true;
+    prefetchModel(url).then(() => {
+      if (alive) setReadyUrl(url);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [url, readyUrl]);
+  return readyUrl === url ? <>{children}</> : null;
 }
 
 /* ────────────────────────── camera path ────────────────────────── */
@@ -158,7 +258,15 @@ type ModelProps = {
   configure?: (scene: THREE.Object3D) => void;
 };
 
-function Model({ url, position, rotation, scale, configure }: ModelProps) {
+function Model(props: ModelProps) {
+  return (
+    <PrefetchGate url={props.url}>
+      <GltfModel {...props} />
+    </PrefetchGate>
+  );
+}
+
+function GltfModel({ url, position, rotation, scale, configure }: ModelProps) {
   const gltf = useGLTF(url);
   const object = useMemo(() => {
     const clone = gltf.scene.clone(true);
@@ -200,6 +308,33 @@ function configureMansion(object: THREE.Object3D) {
 /* ────────────────────────── stage layers ────────────────────────── */
 
 /**
+ * D-039: compile the shaders for this layer's materials as soon as its models are in the scene
+ * tree, even while the group is still hidden behind the night-sky photo. Without this, the first
+ * frame that reveals a layer (a fast scroll into the gym floor) stalls while WebGL compiles its
+ * programs, which used to read as a short dark flash. Purely a warm-up hint — failures are ignored.
+ */
+function Precompile({ interiorLights }: { interiorLights?: React.MutableRefObject<THREE.Group | null> }) {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const camera = useThree((s) => s.camera);
+  useEffect(() => {
+    // The interior point-light rig is hidden until the gym floor is visible; show it for the compile
+    // call so those materials are compiled once, with the same lights they will actually render with.
+    const lights = interiorLights?.current ?? null;
+    const restore = lights && !lights.visible;
+    if (restore && lights) lights.visible = true;
+    try {
+      gl.compile(scene, camera);
+    } catch {
+      /* non-fatal */
+    } finally {
+      if (restore && lights) lights.visible = false;
+    }
+  }, [gl, scene, camera, interiorLights]);
+  return null;
+}
+
+/**
  * The above-clouds night flight (0–~0.35) is a public-domain NASA photo layered over the canvas
  * (see Journey.tsx), so there is no sky or city GLB to stream. Signal ready once the canvas is live.
  */
@@ -220,6 +355,7 @@ function MansionLayer({ progressRef, explore }: { progressRef: React.MutableRefO
   return (
     <group ref={ref}>
       <Model url={MODELS.mansion} configure={configureMansion} />
+      <Precompile />
     </group>
   );
 }
@@ -233,6 +369,7 @@ function StairsLayer({ progressRef, explore }: { progressRef: React.MutableRefOb
   return (
     <group ref={ref}>
       <Model url={MODELS.stair} />
+      <Precompile />
     </group>
   );
 }
@@ -267,6 +404,8 @@ function InteriorLayer({
   progressRef,
   stage,
   explore,
+  equipMounted,
+  lightsRef,
   onError,
   onBaseReady,
   onEquipReady,
@@ -274,6 +413,9 @@ function InteriorLayer({
   progressRef: React.MutableRefObject<number>;
   stage: number;
   explore: boolean;
+  /** equipment is in the scene tree: warm, explore mode, or the strength stage has been reached */
+  equipMounted: boolean;
+  lightsRef: React.MutableRefObject<THREE.Group | null>;
   onError: () => void;
   onBaseReady: () => void;
   onEquipReady: () => void;
@@ -298,7 +440,7 @@ function InteriorLayer({
           <LoadProbe onReady={onBaseReady} />
         </Suspense>
       </ModelBoundary>
-      {explore || stage >= 5 ? (
+      {equipMounted || explore || stage >= 5 ? (
         <ModelBoundary onError={onError}>
           <Suspense fallback={null}>
             {EQUIPMENT.map((e, i) => (
@@ -308,6 +450,7 @@ function InteriorLayer({
           </Suspense>
         </ModelBoundary>
       ) : null}
+      <Precompile interiorLights={lightsRef} />
     </group>
   );
 }
@@ -349,10 +492,12 @@ function Atmosphere({
   progressRef,
   night,
   explore,
+  lightsRef,
 }: {
   progressRef: React.MutableRefObject<number>;
   night: boolean;
   explore: boolean;
+  lightsRef: React.MutableRefObject<THREE.Group | null>;
 }) {
   const { scene } = useThree();
   const bg = useMemo(() => new THREE.Color('#070b1c'), []);
@@ -360,7 +505,6 @@ function Atmosphere({
   const dirRef = useRef<THREE.DirectionalLight>(null!);
   const hemiRef = useRef<THREE.HemisphereLight>(null!);
   const ambRef = useRef<THREE.AmbientLight>(null!);
-  const lightsRef = useRef<THREE.Group>(null!);
 
   useEffect(() => {
     scene.background = bg;
@@ -419,7 +563,19 @@ function Atmosphere({
 /* ────────────────────────── canvas ────────────────────────── */
 
 export default function JourneyCanvas(props: JourneyCanvasProps) {
-  const { progressRef, lookRef, draggingRef, stage, explore, zone, night, tier, onReady, onFatal, onBaseReady, onEquipReady } = props;
+  const { progressRef, lookRef, draggingRef, stage, explore, zone, night, tier, onReady, onFatal, onBaseReady, onEquipReady, onWarm } = props;
+  // D-039: layers mount as soon as their models are warm (pre-mounted while hidden and precompiled),
+  // so reaching a new chapter only flips visibility instead of mounting + compiling on the spot.
+  const [warmed, setWarmed] = useState<Record<WarmGroup, boolean>>({ mansion: false, stairs: false, base: false, equip: false });
+  // interior point-light rig, owned here so layer precompile can temporarily enable it (see Precompile)
+  const lightsRef = useRef<THREE.Group | null>(null);
+  const handleWarm = useCallback(
+    (group: WarmGroup) => {
+      setWarmed((w) => (w[group] ? w : { ...w, [group]: true }));
+      onWarm(group);
+    },
+    [onWarm],
+  );
   return (
     <Canvas
       dpr={[1, tier === 'high' ? 2 : 1.5]}
@@ -440,30 +596,33 @@ export default function JourneyCanvas(props: JourneyCanvasProps) {
       }}
       className="h-full w-full"
     >
-      <Atmosphere progressRef={progressRef} night={night} explore={explore} />
+      <Atmosphere progressRef={progressRef} night={night} explore={explore} lightsRef={lightsRef} />
       <CameraRig progressRef={progressRef} lookRef={lookRef} draggingRef={draggingRef} explore={explore} zone={zone} />
       <ModelBoundary onError={onFatal}>
         <ReadyProbe onReady={onReady} />
       </ModelBoundary>
-      {stage >= 2 ? (
+      <WarmQueue onWarm={handleWarm} />
+      {warmed.mansion || stage >= 2 ? (
         <ModelBoundary onError={onFatal}>
           <Suspense fallback={null}>
             <MansionLayer progressRef={progressRef} explore={explore} />
           </Suspense>
         </ModelBoundary>
       ) : null}
-      {stage >= 3 ? (
+      {warmed.stairs || stage >= 3 ? (
         <ModelBoundary onError={onFatal}>
           <Suspense fallback={null}>
             <StairsLayer progressRef={progressRef} explore={explore} />
           </Suspense>
         </ModelBoundary>
       ) : null}
-      {stage >= 4 || explore ? (
+      {warmed.base || stage >= 4 || explore ? (
         <InteriorLayer
           progressRef={progressRef}
           stage={stage}
           explore={explore}
+          equipMounted={warmed.equip}
+          lightsRef={lightsRef}
           onError={onFatal}
           onBaseReady={onBaseReady}
           onEquipReady={onEquipReady}

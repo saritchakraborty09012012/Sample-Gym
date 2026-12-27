@@ -4,9 +4,16 @@ import JsonLd from '@/components/site/JsonLd';
 import AfterJourney from '@/components/home/AfterJourney';
 import { getPrograms, getPublicPlans } from '@/lib/content';
 import { getPaymentsMode } from '@/lib/payments';
-import { FAQS, GYM_AMENITIES, SITE } from '@/lib/site';
+import { FAQS, GYM_AMENITIES, MODELS, SITE } from '@/lib/site';
 
 export const dynamic = 'force-dynamic';
+
+// D-039: begin downloading the first (largest) 3D journey model during HTML parse, before the JS
+// needed for hydration has arrived. Same eligibility guards as Journey's capability check (no
+// reduced motion, no data saver, WebGL present), low priority so it never delays critical assets.
+// The hydration-time prefetch queue in components/journey/modelPrefetch.ts picks these bytes up
+// from the HTTP cache (cache lock dedupes the in-flight request; verified 1 network response).
+const EARLY_MODEL_PREFETCH = `(function(){try{var r=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)");if(r&&r.matches)return;var c=navigator.connection;if(c&&c.saveData)return;var v=document.createElement("canvas");if(!(v.getContext("webgl2")||v.getContext("webgl")))return;fetch(${JSON.stringify(MODELS.mansion)},{priority:"low"}).catch(function(){});}catch(e){}})();`;
 
 export default async function HomePage() {
   const [programs, plans] = await Promise.all([getPrograms(), getPublicPlans()]);
@@ -59,6 +66,7 @@ export default async function HomePage() {
     <>
       <JsonLd data={jsonLd} />
       <JsonLd data={faqLd} />
+      <script dangerouslySetInnerHTML={{ __html: EARLY_MODEL_PREFETCH }} />
 
       <Journey />
 
