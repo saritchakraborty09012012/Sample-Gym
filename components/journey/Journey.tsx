@@ -31,6 +31,8 @@ import {
   diveAmount,
   flashOpacity,
   skyAmount,
+  SKY_FADE_END,
+  SKY_FADE_START,
   type ZoneId,
 } from './journeyData';
 
@@ -213,12 +215,12 @@ export default function Journey() {
       // D-039: never cross-fade to an empty dark canvas. Until the model group for the current stage has
       // finished warming, the night-sky photo stays at full opacity as the backdrop (with a loading pill
       // saying what is opening) and cuts/dissolves to the decoded 3D scene as soon as that group is warm.
-      // Boundaries match the layers in JourneyCanvas: mansion 0.30–0.452, stairs 0.438–0.598 (takes over
-      // at 0.452 when the mansion hides), interior from 0.592.
+      // Boundaries match the layers in JourneyCanvas: mansion 0.22–0.452 (D-041: opens as the sky starts
+      // fading), stairs 0.438–0.598 (takes over at 0.452 when the mansion hides), interior from 0.592.
       const sceneWarm = 0.592 <= p ? interiorReady : 0.452 <= p ? warm.stairs : warm.mansion;
       let holdSky = false;
       if (exploreRef.current) holdSky = !interiorReady;
-      else if (p >= 0.3) holdSky = !sceneWarm;
+      else if (p >= SKY_FADE_START) holdSky = !sceneWarm;
 
       if (skyRef.current) {
         const a = holdSky ? 1 : exploreRef.current ? 0 : skyAmount(p);
@@ -227,7 +229,7 @@ export default function Journey() {
         s.visibility = a > 0.002 ? 'visible' : 'hidden';
         if (a > 0.002) {
           // slow push-in through the cloud deck so the night-flight photo reacts to scroll
-          const t = Math.min(1, p / 0.405);
+          const t = Math.min(1, p / SKY_FADE_END);
           const e = t * t * (3 - 2 * t);
           s.transform = `scale(${(1.04 + 0.15 * e).toFixed(4)}) translate3d(${(Math.sin(t * Math.PI) * -1.4).toFixed(2)}%, ${(1.2 - 2.8 * e).toFixed(2)}%, 0)`;
         }
@@ -241,7 +243,7 @@ export default function Journey() {
         if (!interiorReady) note = 'Opening the gym floor…';
       } else if (p >= 0.452) {
         if (!warm.stairs) note = 'Opening the stairs…';
-      } else if (p >= 0.3) {
+      } else if (p >= SKY_FADE_START) {
         if (!warm.mansion) note = 'Opening Shree Mansion…';
       }
       setLoadingNote((prev) => (prev === note ? prev : note));

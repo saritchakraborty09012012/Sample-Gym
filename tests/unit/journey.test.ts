@@ -111,12 +111,13 @@ describe('journey transition helpers', () => {
     }
   });
 
-  it('night-sky photo backdrop is visible until ~0.345 and cross-fades out by 0.405', () => {
+  it('night-sky photo backdrop is visible until ~0.22 and cross-fades out by 0.30 (D-041)', () => {
     expect(skyAmount(0)).toBe(1);
     expect(skyAmount(0.14)).toBe(1);
-    expect(skyAmount(0.345)).toBe(1);
-    expect(skyAmount(0.375)).toBeCloseTo(0.5, 6);
-    expect(skyAmount(0.405)).toBe(0);
+    expect(skyAmount(0.22)).toBe(1);
+    expect(skyAmount(0.26)).toBeCloseTo(0.5, 6);
+    expect(skyAmount(0.3)).toBe(0);
+    expect(skyAmount(0.32)).toBe(0); // Shree Mansion chapter starts on the 3D building, not the photo
     expect(skyAmount(0.5)).toBe(0);
     expect(skyAmount(1)).toBe(0);
     for (let p = 0; p <= 1; p += 0.005) {

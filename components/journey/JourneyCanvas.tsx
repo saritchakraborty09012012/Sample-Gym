@@ -5,7 +5,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { MODELS } from '@/lib/site';
-import { CAMERA_KEYS, EXPLORE_ZONES, STAGE_THRESHOLDS, adaptiveFov, type ZoneId } from './journeyData';
+import { CAMERA_KEYS, EXPLORE_ZONES, SKY_FADE_END, SKY_FADE_START, STAGE_THRESHOLDS, adaptiveFov, type ZoneId } from './journeyData';
 import { MODEL_QUEUE, isModelPrefetched, prefetchModel, type WarmGroup } from './modelPrefetch';
 
 // KHR_draco_mesh_compression decoder is self-hosted under /public/draco (never a third-party CDN).
@@ -285,6 +285,27 @@ function GltfModel({ url, position, rotation, scale, configure }: ModelProps) {
   return <primitive object={object} position={position} rotation={rotation} scale={scale} dispose={null} />;
 }
 
+/**
+ * D-041: the night-sky photo now clears while the camera is still gliding toward the street, and at
+ * that distance the authored 190×84 `MN_NightSky` backdrop quad (sized for the close-up hero framing)
+ * would show its rectangular edge mid-screen. The same artwork is rendered as the scene background
+ * during the Shree Mansion fly-in instead (see Atmosphere): it fills every viewport edge-to-edge at any
+ * aspect, stays pixel-consistent with the hero framing, and the quad itself is hidden so no seam exists.
+ */
+let mansionSkyTexture: THREE.Texture | null = null;
+
+function configureMansionBackdrop(object: THREE.Object3D) {
+  object.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    const mat = mats.find((m) => m && /NightSky/i.test(m.name)) as THREE.MeshStandardMaterial | undefined;
+    if (!mat) return;
+    mansionSkyTexture = mat.map ?? mat.emissiveMap ?? null;
+    mesh.visible = false;
+  });
+}
+
 function configureMansion(object: THREE.Object3D) {
   // night Shree Mansion GLB: alpha-cut leaf cards + slightly lifted practicals
   object.traverse((o) => {
@@ -305,6 +326,7 @@ function configureMansion(object: THREE.Object3D) {
       m.needsUpdate = true;
     }
   });
+  configureMansionBackdrop(object);
 }
 
 /* ────────────────────────── stage layers ────────────────────────── */
@@ -337,8 +359,8 @@ function Precompile({ interiorLights }: { interiorLights?: React.MutableRefObjec
 }
 
 /**
- * The above-clouds night flight (0–~0.35) is a public-domain NASA photo layered over the canvas
- * (see Journey.tsx), so there is no sky or city GLB to stream. Signal ready once the canvas is live.
+ * The above-clouds night flight (photo visible until ~0.22, gone by 0.30, D-041) is a public-domain NASA
+ * photo layered over the canvas (see Journey.tsx), so there is no sky or city GLB to stream. Signal ready once the canvas is live.
  */
 function ReadyProbe({ onReady }: { onReady: () => void }) {
   useEffect(() => {
@@ -351,8 +373,10 @@ function MansionLayer({ progressRef, explore }: { progressRef: React.MutableRefO
   const ref = useRef<THREE.Group>(null!);
   useFrame(() => {
     const p = progressRef.current;
-    // explore mode always shows the gym floor, never the street scene
-    if (ref.current) ref.current.visible = !explore && p >= 0.3 && p < 0.452;
+    // explore mode always shows the gym floor, never the street scene.
+    // D-041: the layer opens as soon as the night-sky photo starts fading (SKY_FADE_START) so the
+    // cross-fade ends on the 3D building instead of leaving the photo up through the Shree Mansion chapter.
+    if (ref.current) ref.current.visible = !explore && p >= SKY_FADE_START && p < 0.452;
   });
   return (
     <group ref={ref}>
@@ -524,12 +548,18 @@ function Atmosphere({
     sampleBg(p, _bgO);
     const k = 1 - Math.exp(-delta * 3.5);
     bg.lerp(_bgO, k);
+    // D-041: full-frame night-sky artwork behind the Shree Mansion fly-in (photo fade start → street
+    // exit), then the sampled night/interior colour takes over again for stairs and the gym floor.
+    const skyTex = !explore && p >= SKY_FADE_START && p < 0.452 ? mansionSkyTexture : null;
+    const nextBg: THREE.Color | THREE.Texture = skyTex ?? bg;
+    if (scene.background !== nextBg) scene.background = nextBg;
     fog.color.copy(bg).lerp(_bgB.set('#ffffff'), 0.08);
     const ext = seg(p, 0.16, 0.19) * (1 - seg(p, 0.43, 0.46));
     const inside = seg(p, 0.585, 0.6);
-    // the Shree Mansion asset is a night street scene -> dim the key light while it is on screen
-    const mnight = seg(p, 0.3, 0.355) * (1 - seg(p, 0.43, 0.465));
-    const targetFog = seg(p, 0.3, 0.34) * (1 - seg(p, 0.42, 0.45)) * (night ? 0.0011 : 0.00065);
+    // the Shree Mansion asset is a night street scene -> dim the key light with the D-041 sky cross-fade
+    // (SKY_FADE_START..SKY_FADE_END), so the street is already night-lit when the photo clears
+    const mnight = seg(p, SKY_FADE_START, SKY_FADE_END) * (1 - seg(p, 0.43, 0.465));
+    const targetFog = seg(p, SKY_FADE_START, SKY_FADE_END) * (1 - seg(p, 0.42, 0.45)) * (night ? 0.0011 : 0.00065);
     fog.density = THREE.MathUtils.damp(fog.density, targetFog, 3, delta);
     if (dirRef.current) dirRef.current.intensity = ext * (night ? 0.55 : 2.5) * (1 - 0.92 * mnight);
     if (hemiRef.current) hemiRef.current.intensity = 0.18 + ext * (night ? 0.4 : 0.95) * (1 - 0.6 * mnight) + mnight * 0.16;

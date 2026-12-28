@@ -14,7 +14,7 @@ export const CAMERA_KEYS: Keyframe[] = [
   { p: 0.1, pos: [2, 30, 16], tgt: [-24, 70, -320], fov: 62 },
   { p: 0.14, pos: [-6, 165, -80], tgt: [-20, 100, -330], fov: 66 },
   { p: 0.17, pos: [-95, 255, 215], tgt: [0, 30, 0], fov: 58 },
-  // S2 — night sky flight above the city lights (photo backdrop cross-fades into the 3D street scene ~0.30–0.35)
+  // S2 — night sky flight above the city lights (photo backdrop cross-fades into the 3D street scene 0.22–0.30, D-041)
   { p: 0.19, pos: [-360, 225, 450], tgt: [0, 16, 0], fov: 50 },
   { p: 0.25, pos: [-235, 132, 335], tgt: [0, 16, 0], fov: 48 },
   { p: 0.32, pos: [-94, 50, 120], tgt: [0, 14, 0], fov: 45 },
@@ -155,11 +155,19 @@ export function flashOpacity(p: number) {
   return Math.min(1, 0.9 * Math.pow(1 - d, 1.4));
 }
 
+/**
+ * D-041: the night-sky photo is only the opening flight backdrop. It holds through the sky / cloud-dive
+ * chapters and the first half of "Bokaro", then cross-fades into the 3D Shree Mansion street scene so the
+ * 3D building is already on screen when the "Shree Mansion" chapter (p >= 0.32) starts.
+ */
+export const SKY_FADE_START = 0.22;
+export const SKY_FADE_END = 0.3;
+
 /** 0..1 visibility of the above-clouds night photo backdrop; it cross-fades into the 3D Shree Mansion street scene. */
 export function skyAmount(p: number) {
-  if (p <= 0.345) return 1;
-  if (p >= 0.405) return 0;
-  const t = (p - 0.345) / (0.405 - 0.345);
+  if (p <= SKY_FADE_START) return 1;
+  if (p >= SKY_FADE_END) return 0;
+  const t = (p - SKY_FADE_START) / (SKY_FADE_END - SKY_FADE_START);
   return 1 - t * t * (3 - 2 * t);
 }
 
