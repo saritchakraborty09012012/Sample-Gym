@@ -1,0 +1,27 @@
+{
+  "pack": "D-042 runtime PBR material pass - blind A/B realism check (final = pass 3)",
+  "date": "2026-12-28",
+  "what_is_compared": "Same browser frames before (commit b67539c, D-041 build) vs after (D-042 pass 3 build). LEFT/RIGHT labels were swapped per row and per judge; the judges saw only the contact sheet and did not know which side was new.",
+  "judging_scale": "0-100 single criterion 'material realism in web 3D' per panel (not the 6-criterion asset gate rubric); 90+ nearly photographic, 70 clearly CG, 50 flat plastic game-block look",
+  "sheet_files": "judge1_sheet.png, judge2_sheet.png (temp working copies were C:/Users/sarit/AppData/Local/Temp/opencode/d042/judge_final/; not committed - regenerate from the frames listed in key.json)",
+  "judges": {
+    "judge_01": { "session": "ses_d439adde8ffe3v6An5geipjGRY", "report": "judge_01.json", "raw_label_preference": "B", "before_sum": 387, "after_sum": 387 },
+    "judge_02": { "session": "ses_d439adde6ffeFDvN82sql6YJ3z", "report": "judge_02.json", "raw_label_preference": "B", "before_sum": 400, "after_sum": 402 }
+  },
+  "rows": [
+    { "row": 1, "scene": "strength (squat rack + plates + mirror wall)", "before": "d041b-desktop-strength.png (p=0.74)", "after": "d042c-p740.png", "judge_01": { "A": "before 58", "B": "after 60" }, "judge_02": { "A": "after 58", "B": "before 59" } },
+    { "row": 2, "scene": "cardio (treadmill, spin bikes, rower, mirrors)", "before": "d041b-desktop-cardio.png (p=0.82)", "after": "d042c-p820.png", "judge_01": { "A": "after 55", "B": "before 57" }, "judge_02": { "A": "before 56", "B": "after 58" } },
+    { "row": 3, "scene": "studio (yoga props, wood floor, slat wall)", "before": "d041b-desktop-studio.png (p=0.875)", "after": "d042c-p875.png", "judge_01": { "A": "before 55", "B": "after 57" }, "judge_02": { "A": "after 60", "B": "before 62" } },
+    { "row": 4, "scene": "turf lane (columns, ceiling, turf)", "before": "d041b-desktop-turf.png (p=0.65)", "after": "d042c-p650.png", "judge_01": { "A": "after 58", "B": "before 59" }, "judge_02": { "A": "before 57", "B": "after 57" } },
+    { "row": 5, "scene": "stairs (doors, handles, plaster walls)", "before": "d041b-desktop-stairs.png (p=0.47)", "after": "d042c-p470.png", "judge_01": { "A": "after 42", "B": "before 43" }, "judge_02": { "A": "before 52", "B": "after 53" } },
+    { "row": 6, "scene": "explore floor (whole gym from entry)", "before": "d042b-desktop-explore.png (pass-2 build, explore look unchanged by pass 3 values)", "after": "d042c-desktop-explore.png", "judge_01": { "A": "before 55", "B": "after 56" }, "judge_02": { "A": "after 56", "B": "before 57" } },
+    { "row": 7, "scene": "strength brighter lighting (rack, dumbbells, mirror)", "before": "d042b-desktop-strength-bright.png (pass-2 build; baseline D-041 explore-bright frame was also pass-2 material state)", "after": "d042c-desktop-strength-bright.png", "judge_01": { "A": "after 59", "B": "before 60" }, "judge_02": { "A": "before 57", "B": "after 60" } }
+  ],
+  "unblinded_result": "Combined mean material-realism score: before 56.2, after 56.4 (+0.2 on a 0-100 scale). Per-row winners are split (judge_01: after wins rows 1, 3, 6; before wins rows 2, 4, 5, 7. judge_02: after wins rows 2, 5, 7; before wins rows 1, 3, 6; row 4 tied). Both judges call the difference subtle / within noise / 'by a hair, not a decisive improvement'. Both agree the look stays clearly CG (mid-50s) because of flat geometry, untextured props and non-reflective mirror walls.",
+  "note_on_row6_row7_before_frames": "Pass-3 tuning changed only interior/material env weights (no geometry), and pass-2 explore/bright screenshots (d042b) were used as the 'before' side where no baseline frame existed in the same lighting state. Row 6/7 deltas are therefore not a clean before/after for those two rows.",
+  "pass_2_history": {
+    "date": "2026-12-28",
+    "summary": "First D-042 runtime pass (envTarget 0.28+0.40*inside, default env 0.68, plaster env 0.55) was judged blind by two other subagents (sessions ses_d43b06011ffeyqIs0vavh5SR5E and ses_d43b0600fffef4SK5zJGs2UuoZ; sheets d042/judge/judge{1,2}_sheet.png, temp only). Judge 2 preferred the new panel in 4 of 5 rows (after 57-62 vs before 52-55) but flagged brighter exposure, clipping ceiling/window highlights and blotchy plaster. Judge 1 preferred the old panel in 4 of 5 rows: after 48-53 vs before 51-55, citing washed-out mids, lifted blacks, haze and blown highlights. Pass 3 therefore cut environment re-lighting of large matte surfaces (envTarget inside 0.68 -> 0.40, default env 0.68 -> 0.24, plaster 0.55 -> 0.22, wood/turf/rubber floor lowered), kept metals/glass keys high, raised map repeats / lowered plaster normal scale, and softened the environment fill panels."
+  },
+  "status": "NOT_PASSED - no asset gate claim. This is an A/B realism record for the D-042 runtime material pass, not a per-asset 6-criterion gate pack. All legacy per-asset packs under qa/assets/<asset>/ are untouched and remain NOT_PASSED (0 passes on the >=86 gate)."
+}

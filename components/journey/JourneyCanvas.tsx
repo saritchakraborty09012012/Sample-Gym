@@ -7,6 +7,12 @@ import * as THREE from 'three';
 import { MODELS } from '@/lib/site';
 import { CAMERA_KEYS, EXPLORE_ZONES, SKY_FADE_END, SKY_FADE_START, STAGE_THRESHOLDS, adaptiveFov, type ZoneId } from './journeyData';
 import { MODEL_QUEUE, isModelPrefetched, prefetchModel, type WarmGroup } from './modelPrefetch';
+import {
+  createGymEnvironment,
+  enhanceInteriorMaterials,
+  enhanceMansionMaterials,
+  preloadPbrTextures,
+} from './pbrMaterials';
 
 // KHR_draco_mesh_compression decoder is self-hosted under /public/draco (never a third-party CDN).
 useGLTF.setDecoderPath('/draco/');
@@ -327,6 +333,13 @@ function configureMansion(object: THREE.Object3D) {
     }
   });
   configureMansionBackdrop(object);
+  // D-042: CC0 PBR micro-detail maps + environment reflection weighting (night street stays authored)
+  enhanceMansionMaterials(object);
+}
+
+/** D-042: shared material enhancer for the stairs + gym interior + equipment GLBs (CC0 detail maps, env weights). */
+function configureInteriorModel(object: THREE.Object3D) {
+  enhanceInteriorMaterials(object);
 }
 
 /* ────────────────────────── stage layers ────────────────────────── */
@@ -394,7 +407,7 @@ function StairsLayer({ progressRef, explore }: { progressRef: React.MutableRefOb
   });
   return (
     <group ref={ref}>
-      <Model url={MODELS.stair} />
+      <Model url={MODELS.stair} configure={configureInteriorModel} />
       <Precompile />
     </group>
   );
@@ -456,13 +469,13 @@ function InteriorLayer({
     <group ref={ref}>
       <ModelBoundary onError={onError}>
         <Suspense fallback={null}>
-          <Model url={MODELS.shell} />
-          <Model url={MODELS.floor} />
-          <Model url={MODELS.lights} />
-          <Model url={MODELS.fans} />
-          <Model url={MODELS.turf} />
-          <Model url={MODELS.signage} />
-          <Model url={MODELS.artwork} />
+          <Model url={MODELS.shell} configure={configureInteriorModel} />
+          <Model url={MODELS.floor} configure={configureInteriorModel} />
+          <Model url={MODELS.lights} configure={configureInteriorModel} />
+          <Model url={MODELS.fans} configure={configureInteriorModel} />
+          <Model url={MODELS.turf} configure={configureInteriorModel} />
+          <Model url={MODELS.signage} configure={configureInteriorModel} />
+          <Model url={MODELS.artwork} configure={configureInteriorModel} />
           <LoadProbe onReady={onBaseReady} />
         </Suspense>
       </ModelBoundary>
@@ -470,7 +483,7 @@ function InteriorLayer({
         <ModelBoundary onError={onError}>
           <Suspense fallback={null}>
             {EQUIPMENT.map((e, i) => (
-              <Model key={i} url={e.url} position={e.position} rotation={e.rotation} />
+              <Model key={i} url={e.url} position={e.position} rotation={e.rotation} configure={configureInteriorModel} />
             ))}
             <LoadProbe onReady={onEquipReady} />
           </Suspense>
@@ -526,6 +539,7 @@ function Atmosphere({
   lightsRef: React.MutableRefObject<THREE.Group | null>;
 }) {
   const { scene } = useThree();
+  const gl = useThree((s) => s.gl);
   const bg = useMemo(() => new THREE.Color('#070b1c'), []);
   const fog = useMemo(() => new THREE.FogExp2('#3a3550', 0), []);
   const dirRef = useRef<THREE.DirectionalLight>(null!);
@@ -540,6 +554,24 @@ function Atmosphere({
       scene.fog = null;
     };
   }, [scene, bg, fog]);
+
+  // D-042: procedural HDR gym environment for metal/glass/clearcoat reflections + start CC0 detail-map
+  // preload in parallel with the model warm-up. If WebGL env creation fails the scene keeps its lights.
+  useEffect(() => {
+    preloadPbrTextures(gl);
+    let env: THREE.Texture | null = null;
+    try {
+      env = createGymEnvironment(gl);
+      scene.environment = env;
+      scene.environmentIntensity = 0;
+    } catch {
+      /* non-fatal: keep the light-only look */
+    }
+    return () => {
+      if (scene.environment === env) scene.environment = null;
+      env?.dispose();
+    };
+  }, [gl, scene]);
 
   useFrame((_, dt) => {
     const delta = Math.min(0.05, dt);
@@ -559,6 +591,11 @@ function Atmosphere({
     // the Shree Mansion asset is a night street scene -> dim the key light with the D-041 sky cross-fade
     // (SKY_FADE_START..SKY_FADE_END), so the street is already night-lit when the photo clears
     const mnight = seg(p, SKY_FADE_START, SKY_FADE_END) * (1 - seg(p, 0.43, 0.465));
+    // D-042: environment reflections are a night-street accent outside and the main metal/glass sheen indoors.
+    // Kept low on purpose (per-material envMapIntensity does the weighting) so the environment adds sheen
+    // to metals/glass without re-lighting walls/floors and washing out the authored contrast.
+    const envTarget = explore ? 0.42 : 0.14 + inside * 0.26 + mnight * 0.03;
+    scene.environmentIntensity = THREE.MathUtils.damp(scene.environmentIntensity, envTarget, 2.5, delta);
     const targetFog = seg(p, SKY_FADE_START, SKY_FADE_END) * (1 - seg(p, 0.42, 0.45)) * (night ? 0.0011 : 0.00065);
     fog.density = THREE.MathUtils.damp(fog.density, targetFog, 3, delta);
     if (dirRef.current) dirRef.current.intensity = ext * (night ? 0.55 : 2.5) * (1 - 0.92 * mnight);

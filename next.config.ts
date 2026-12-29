@@ -29,6 +29,9 @@ const nextConfig: NextConfig = {
       // Long-lived caching for the 3D journey payload (models, Draco decoder, sky/poster backdrops).
       { source: '/models/:path*', headers: immutableAssetHeaders },
       { source: '/draco/:path*', headers: immutableAssetHeaders },
+      // D-042: CC0 detail maps applied at runtime by components/journey/pbrMaterials.ts (ALL_MAPS keys);
+      // bump the key in both the bake script and ALL_MAPS whenever a baked map changes.
+      { source: '/textures/pbr/:path*', headers: immutableAssetHeaders },
       { source: '/images/journey-poster.webp', headers: journeyImageHeaders },
       { source: '/images/journey-night-sky.webp', headers: journeyImageHeaders },
     ];

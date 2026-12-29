@@ -1,0 +1,6 @@
+You are an independent, brutally honest 3D art critic. Use the read tool on this image file ONLY (do not open or search any other file, and do not run shell commands): <sheet.png>
+
+The image contains 7 rows. Each row shows two crops of the same frame from a browser-rendered 3D gym walkthrough: LEFT = panel A, RIGHT = panel B. The two panels differ only in the material/lighting treatment applied to the 3D models. For EACH row, score panel A and panel B from 0-100 on "material realism in web 3D" - does the scene read as real metal, glass, rubber, vinyl, plaster, wood, powder-coated steel instead of flat untextured CG plastic? Consider: micro surface detail, roughness variation, specular reflections/sheen, material differentiation, and overall believability at web size (90+ = nearly photographic, 70 = clearly CG, 50 = flat plastic game-block look). Also list any visible artifact or degradation in either panel (tiling, banding, over-brightening, blown highlights, noisy blotches, seams, aliasing). Be strict, evidence-based, and do not assume either side is better.
+
+Reply with ONLY a JSON object (no markdown fence, no extra text):
+{"rows":[{"row":1,"A":<int>,"B":<int>,"preferred":"A|B|tie","notes":"..."}],"overall_preferred":"A|B|tie","degradations":["..."],"summary":"..."}
