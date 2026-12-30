@@ -86,7 +86,19 @@ export default function ForgotPasswordForm({ configured }: { configured: boolean
           <label htmlFor="fp-email" className="label">
             Admin email
           </label>
-          <input id="fp-email" type="email" required autoComplete="username" className="field" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin@example.com" />
+          <input
+            id="fp-email"
+            type="email"
+            required
+            autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            className="field lowercase"
+            value={email}
+            onChange={(e) => setEmail(e.target.value.toLowerCase())}
+            placeholder="admin@example.com"
+          />
         </div>
         {error ? (
           <p role="alert" className="rounded-xl border border-orange/40 bg-orange/10 px-4 py-3 text-sm text-paper">

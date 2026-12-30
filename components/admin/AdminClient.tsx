@@ -27,9 +27,21 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
-import { getBrowserSupabase } from '@/lib/supabase-browser';
+import { getBrowserSupabase, revokeBrowserSession } from '@/lib/supabase-browser';
 import { formatINR } from '@/lib/site';
 import type { AdminPermission } from '@/lib/admin-permissions';
+import {
+  ADMIN_SESSION_KEY,
+  ADMIN_SESSION_SKEW_SEC,
+  clearStoredAdminSession,
+  isSessionExpiring,
+  normalizeAdminEmail,
+  readRememberPreference,
+  readStoredAdminSession,
+  writeRememberPreference,
+  writeStoredAdminSession,
+  type AdminSession,
+} from '@/lib/admin-session';
 import DataTable, { type DataColumn } from './DataTable';
 import ExportList, { type ExportItem } from './ExportList';
 import AdminModal from './AdminModal';
@@ -37,8 +49,6 @@ import UpdatesTab from './UpdatesTab';
 import AdminsTab from './AdminsTab';
 import { uploadImage } from './upload';
 import type { AdminInfo, Row, TabSave } from './shared';
-
-const TOKEN_KEY = 't3_admin_token';
 
 type TabId =
   | 'overview'
@@ -108,6 +118,7 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
   const [booting, setBooting] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [remember, setRemember] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -116,6 +127,12 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
   const [dataset, setDataset] = useState<{ resource: string; payload: any } | null>(null);
   const [msg, setMsg] = useState('');
   const [rowBusy, setRowBusy] = useState('');
+  /** Current session (access + refresh token). Kept in a ref so timers/fetches never read a stale value. */
+  const sessionRef = useRef<AdminSession | null>(null);
+  /** In-flight token refresh, shared by concurrent callers (API 401 retry, timer, tab wake-up). */
+  const refreshInFlight = useRef<Promise<AdminSession | null> | null>(null);
+  /** Bumped on every sign-in / sign-out so an in-flight refresh from an old session can't sign the user back in. */
+  const sessionEpoch = useRef(0);
 
   const can = useCallback(
     (perm: AdminPermission) => Boolean(admin && (admin.is_super_admin || admin.permissions.includes(perm))),
@@ -131,37 +148,127 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
     return visibleTabs[0]?.id ?? null;
   }, [admin, tab, visibleTabs]);
 
-  const authHeaders = useCallback((t: string | null = token) => ({ Authorization: `Bearer ${t || ''}` }), [token]);
-
-  const fetchMe = useCallback(async (t: string): Promise<AdminInfo | null> => {
+  const fetchMe = useCallback(async (t: string): Promise<{ admin: AdminInfo | null; status: number | null }> => {
     try {
       const res = await fetch('/api/admin/me', { headers: { Authorization: `Bearer ${t}` }, cache: 'no-store' });
       const out = (await res.json().catch(() => ({}))) as { ok?: boolean; admin?: AdminInfo };
-      if (!res.ok || !out.ok || !out.admin) return null;
-      return out.admin;
+      if (!res.ok || !out.ok || !out.admin) return { admin: null, status: res.status };
+      return { admin: out.admin, status: res.status };
     } catch {
-      return null;
+      return { admin: null, status: null };
     }
   }, []);
 
-  const clearSession = useCallback((message = '') => {
-    try {
-      window.sessionStorage.removeItem(TOKEN_KEY);
-    } catch {
-      /* ignore */
-    }
+  /** Clears local session state and storage without any network call. */
+  const resetToSignIn = useCallback((message = '') => {
+    sessionEpoch.current += 1;
+    sessionRef.current = null;
+    refreshInFlight.current = null;
+    clearStoredAdminSession();
     setToken(null);
     setAdmin(null);
     setDataset(null);
     setMsg('');
     setError('');
     setNotice(message);
-    try {
-      void getBrowserSupabase()?.auth.signOut();
-    } catch {
-      /* ignore */
-    }
   }, []);
+
+  const clearSession = useCallback(
+    (message = '') => {
+      const active = sessionRef.current;
+      const stored = readStoredAdminSession();
+      // Another tab may have rotated the refresh token already: revoke the newest copy of this session.
+      const sameScope = Boolean(active && stored && stored.remember === active.remember && stored.refresh_token);
+      const latest = sameScope && stored && stored.expires_at >= active!.expires_at ? stored : active ?? stored;
+      resetToSignIn(message);
+      try {
+        if (latest?.refresh_token) {
+          // Throwaway client + scope "local": revokes only this session and can never touch a newer sign-in.
+          void revokeBrowserSession(latest.access_token, latest.refresh_token);
+        } else {
+          void getBrowserSupabase()?.auth.signOut({ scope: 'local' });
+        }
+      } catch {
+        /* ignore */
+      }
+    },
+    [resetToSignIn],
+  );
+
+  /** Uses the refresh token to get a fresh access token and stores the rotated pair. */
+  const refreshAccessToken = useCallback((): Promise<AdminSession | null> => {
+    if (refreshInFlight.current) return refreshInFlight.current;
+    const epoch = sessionEpoch.current;
+    const run = (async (): Promise<AdminSession | null> => {
+      const current = sessionRef.current ?? readStoredAdminSession();
+      if (!current?.refresh_token) return null;
+      const supabase = getBrowserSupabase();
+      if (!supabase) return null;
+      // Another tab may already have rotated the refresh token: prefer the newest stored copy.
+      const stored = readStoredAdminSession();
+      const sameScope = Boolean(stored && stored.remember === current.remember && stored.refresh_token);
+      if (sameScope && stored && !isSessionExpiring(stored) && stored.expires_at >= current.expires_at) {
+        if (stored.access_token !== current.access_token) {
+          sessionEpoch.current += 1;
+          sessionRef.current = stored;
+          setToken(stored.access_token);
+          return stored;
+        }
+        return current;
+      }
+      const candidate = sameScope && stored && stored.expires_at > current.expires_at ? stored : current;
+      try {
+        const { data, error } = await supabase.auth.refreshSession({ refresh_token: candidate.refresh_token });
+        if (epoch !== sessionEpoch.current) return null; // signed out or signed in again while refreshing
+        if (error || !data.session?.access_token) {
+          // The token may have been rotated by another tab between our read and this call.
+          const after = readStoredAdminSession();
+          if (
+            after &&
+            after.remember === candidate.remember &&
+            after.refresh_token &&
+            after.access_token !== candidate.access_token &&
+            !isSessionExpiring(after)
+          ) {
+            sessionRef.current = after;
+            setToken(after.access_token);
+            return after;
+          }
+          return null;
+        }
+        const next: AdminSession = {
+          access_token: data.session.access_token,
+          refresh_token: data.session.refresh_token || candidate.refresh_token,
+          expires_at: data.session.expires_at ?? Math.floor(Date.now() / 1000) + 3600,
+          remember: candidate.remember,
+        };
+        writeStoredAdminSession(next);
+        sessionRef.current = next;
+        setToken(next.access_token);
+        return next;
+      } catch {
+        return null;
+      }
+    })();
+    refreshInFlight.current = run;
+    void run.then(() => {
+      if (refreshInFlight.current === run) refreshInFlight.current = null;
+    });
+    return run;
+  }, []);
+
+  /** Returns a usable access token, refreshing it first when it is about to expire. */
+  const getValidToken = useCallback(async (): Promise<string | null> => {
+    const current = sessionRef.current;
+    if (!current) return null;
+    if (!isSessionExpiring(current)) return current.access_token;
+    if (current.refresh_token) {
+      const next = await refreshAccessToken();
+      if (next) return next.access_token;
+    }
+    if (!current.expires_at) return current.access_token; // legacy token: let the server decide
+    return current.expires_at * 1000 > Date.now() + 5000 ? current.access_token : null;
+  }, [refreshAccessToken]);
 
   const load = useCallback(
     async (resource: string, t: string | null = token) => {
@@ -169,7 +276,14 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
       setLoading(true);
       setError('');
       try {
-        const res = await fetch(`/api/admin/${resource}`, { headers: authHeaders(t), cache: 'no-store' });
+        const request = (tok: string) =>
+          fetch(`/api/admin/${resource}`, { headers: { Authorization: `Bearer ${tok}` }, cache: 'no-store' });
+        const tok = (await getValidToken()) ?? t;
+        let res = await request(tok);
+        if (res.status === 401) {
+          const next = await refreshAccessToken();
+          if (next) res = await request(next.access_token);
+        }
         const out = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string } & Record<string, any>;
         if (!res.ok || !out.ok) {
           if (res.status === 401) {
@@ -186,7 +300,7 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
         setLoading(false);
       }
     },
-    [authHeaders, clearSession, token],
+    [clearSession, getValidToken, refreshAccessToken, token],
   );
 
   // Row loader for the Overview export list preview tables (permission-checked server-side).
@@ -194,7 +308,14 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
     async (resource: string): Promise<{ rows?: Row[]; error?: string }> => {
       if (!token) return { error: 'Not signed in.' };
       try {
-        const res = await fetch(`/api/admin/${resource}`, { headers: authHeaders(token), cache: 'no-store' });
+        const request = (tok: string) =>
+          fetch(`/api/admin/${resource}`, { headers: { Authorization: `Bearer ${tok}` }, cache: 'no-store' });
+        const tok = (await getValidToken()) ?? token;
+        let res = await request(tok);
+        if (res.status === 401) {
+          const next = await refreshAccessToken();
+          if (next) res = await request(next.access_token);
+        }
         const out = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; rows?: Row[] };
         if (!res.ok || !out.ok) {
           if (res.status === 401) {
@@ -208,41 +329,139 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
         return { error: 'Network error while loading data.' };
       }
     },
-    [authHeaders, clearSession, token],
+    [clearSession, getValidToken, refreshAccessToken, token],
   );
 
-  // Restore a per-tab session on first load.
+  // Restore a saved session on first load: kept sessions (localStorage) survive browser restarts,
+  // per-tab sessions (sessionStorage) survive reloads in the same tab.
   useEffect(() => {
+    setRemember(readRememberPreference());
     let active = true;
     (async () => {
-      let saved: string | null = null;
-      try {
-        saved = window.sessionStorage.getItem(TOKEN_KEY);
-      } catch {
-        saved = null;
-      }
-      if (!saved) {
+      const stored = readStoredAdminSession();
+      if (!stored) {
         if (active) setBooting(false);
         return;
       }
-      const me = await fetchMe(saved);
-      if (!active) return;
-      if (me) {
-        setToken(saved);
-        setAdmin(me);
-      } else {
-        try {
-          window.sessionStorage.removeItem(TOKEN_KEY);
-        } catch {
-          /* ignore */
+      const offline = () => {
+        if (!active) return;
+        // Keep the saved session for the next attempt; do not sign the admin out on a network hiccup.
+        sessionRef.current = null;
+        setToken(null);
+        setAdmin(null);
+        setNotice('Could not reach the server to restore your admin session. Check your connection and reload.');
+        setBooting(false);
+      };
+      if (!isSessionExpiring(stored)) {
+        const me = await fetchMe(stored.access_token);
+        if (me.admin) {
+          if (!active) return;
+          sessionRef.current = stored;
+          setToken(stored.access_token);
+          setAdmin(me.admin);
+          setBooting(false);
+          return;
+        }
+        if (me.status === null) {
+          offline();
+          return;
         }
       }
+      if (stored.refresh_token) {
+        sessionRef.current = stored;
+        const next = await refreshAccessToken();
+        if (next) {
+          const me = await fetchMe(next.access_token);
+          if (me.admin) {
+            if (!active) return;
+            setToken(next.access_token);
+            setAdmin(me.admin);
+            setBooting(false);
+            return;
+          }
+          if (me.status === null) {
+            offline();
+            return;
+          }
+        }
+      }
+      if (!active) return;
+      resetToSignIn('Your saved admin session has expired. Please sign in again.');
       setBooting(false);
     })();
     return () => {
       active = false;
     };
-  }, [fetchMe]);
+  }, [fetchMe, refreshAccessToken, resetToSignIn]);
+
+  // Refresh the access token shortly before it expires while the admin panel is open.
+  useEffect(() => {
+    if (!token || !admin) return;
+    let cancelled = false;
+    let timer = 0;
+    const schedule = () => {
+      const current = sessionRef.current;
+      if (cancelled || !current?.refresh_token || !current.expires_at) return;
+      const delay = Math.max(10_000, (current.expires_at - ADMIN_SESSION_SKEW_SEC) * 1000 - Date.now());
+      timer = window.setTimeout(async () => {
+        const next = await refreshAccessToken();
+        if (cancelled) return;
+        // A successful refresh changes the token, which re-runs this effect with the new expiry.
+        // On failure (e.g. offline) retry later; API calls still fall back to the 401 retry path.
+        if (!next) timer = window.setTimeout(schedule, 60_000);
+      }, Math.min(delay, 2_147_000_000));
+    };
+    schedule();
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [token, admin, refreshAccessToken]);
+
+  // When the tab wakes from sleep / background / offline, refresh immediately if the token is due.
+  useEffect(() => {
+    if (!token || !admin) return;
+    const onWake = () => {
+      if (document.visibilityState === 'hidden') return;
+      const current = sessionRef.current;
+      if (current?.refresh_token && isSessionExpiring(current)) void refreshAccessToken();
+    };
+    document.addEventListener('visibilitychange', onWake);
+    window.addEventListener('focus', onWake);
+    window.addEventListener('online', onWake);
+    return () => {
+      document.removeEventListener('visibilitychange', onWake);
+      window.removeEventListener('focus', onWake);
+      window.removeEventListener('online', onWake);
+    };
+  }, [token, admin, refreshAccessToken]);
+
+  // Keep tabs in sync when a "keep me signed in" session is signed out or replaced in another tab.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.storageArea !== window.localStorage || e.key !== ADMIN_SESSION_KEY) return;
+      const current = sessionRef.current;
+      if (!current) return;
+      const stored = readStoredAdminSession();
+      if (!stored) {
+        resetToSignIn('You were signed out in another tab.');
+        return;
+      }
+      if (!current.remember || !stored.remember || stored.access_token === current.access_token) return;
+      sessionEpoch.current += 1; // supersede any in-flight refresh of the old session
+      sessionRef.current = stored;
+      setToken(stored.access_token);
+      void (async () => {
+        let session: AdminSession | null = stored;
+        if (isSessionExpiring(stored) && stored.refresh_token) session = await refreshAccessToken();
+        if (!session) return;
+        const me = await fetchMe(session.access_token);
+        if (me.admin && sessionRef.current?.access_token === session.access_token) setAdmin(me.admin);
+      })();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [fetchMe, refreshAccessToken, resetToSignIn]);
 
   useEffect(() => {
     if (effectiveTab && effectiveTab !== tab) setTab(effectiveTab);
@@ -262,9 +481,11 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
       setError('Supabase auth is not configured on this deployment.');
       return;
     }
+    const normalizedEmail = normalizeAdminEmail(email.trim());
+    setEmail(normalizedEmail);
     setBusy(true);
     try {
-      const { data: auth, error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      const { data: auth, error: authError } = await supabase.auth.signInWithPassword({ email: normalizedEmail, password });
       if (authError || !auth.session) {
         if (authError?.status === 429) setError('Too many sign-in attempts. Please wait a minute and try again.');
         else setError(authError?.message || 'Could not sign in.');
@@ -272,15 +493,25 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
       }
       // Confirm the account actually has the admin role before showing anything.
       const me = await fetchMe(auth.session.access_token);
-      if (!me) {
-        setError('This account does not have admin access.');
-        void supabase.auth.signOut();
+      if (!me.admin) {
+        setError(me.status === null ? 'Network error. Please try again.' : 'This account does not have admin access.');
+        void revokeBrowserSession(auth.session.access_token, auth.session.refresh_token || '');
         return;
       }
+      const session: AdminSession = {
+        access_token: auth.session.access_token,
+        refresh_token: auth.session.refresh_token || '',
+        expires_at: auth.session.expires_at ?? Math.floor(Date.now() / 1000) + 3600,
+        remember,
+      };
+      sessionEpoch.current += 1;
+      refreshInFlight.current = null;
+      writeRememberPreference(remember);
+      writeStoredAdminSession(session);
+      sessionRef.current = session;
       setPassword('');
-      window.sessionStorage.setItem(TOKEN_KEY, auth.session.access_token);
-      setToken(auth.session.access_token);
-      setAdmin(me);
+      setToken(session.access_token);
+      setAdmin(me.admin);
       setTab('overview');
       setDataset(null);
       setMsg('');
@@ -293,8 +524,9 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
 
   async function refreshMe() {
     if (!token) return;
-    const me = await fetchMe(token);
-    if (me) setAdmin(me);
+    const tok = (await getValidToken()) ?? token;
+    const me = await fetchMe(tok);
+    if (me.admin) setAdmin(me.admin);
   }
 
   async function save(resource: string, body: Record<string, unknown>, successMsg = 'Saved.'): Promise<boolean> {
@@ -303,11 +535,18 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
     setError('');
     setMsg('');
     try {
-      const res = await fetch(`/api/admin/${resource}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...authHeaders() },
-        body: JSON.stringify(body),
-      });
+      const request = (tok: string) =>
+        fetch(`/api/admin/${resource}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` },
+          body: JSON.stringify(body),
+        });
+      const tok = (await getValidToken()) ?? token;
+      let res = await request(tok);
+      if (res.status === 401) {
+        const next = await refreshAccessToken();
+        if (next) res = await request(next.access_token);
+      }
       const out = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (!res.ok || !out.ok) {
         if (res.status === 401) {
@@ -332,8 +571,18 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
   async function exportCsv(type: string) {
     if (!token) return;
     try {
-      const res = await fetch(`/api/admin/export?type=${type}`, { headers: authHeaders() });
+      const request = (tok: string) => fetch(`/api/admin/export?type=${type}`, { headers: { Authorization: `Bearer ${tok}` } });
+      const tok = (await getValidToken()) ?? token;
+      let res = await request(tok);
+      if (res.status === 401) {
+        const next = await refreshAccessToken();
+        if (next) res = await request(next.access_token);
+      }
       if (!res.ok) {
+        if (res.status === 401) {
+          clearSession('Your admin session expired. Please sign in again.');
+          return;
+        }
         setError('Export failed.');
         return;
       }
@@ -383,7 +632,19 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
             <label htmlFor="ad-email" className="label">
               Admin email
             </label>
-            <input id="ad-email" type="email" required autoComplete="username" className="field" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input
+              id="ad-email"
+              type="email"
+              required
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              className="field lowercase"
+              value={email}
+              onChange={(e) => setEmail(normalizeAdminEmail(e.target.value))}
+            />
+            <p className="mt-1.5 text-xs text-muted">Capital letters are converted to lowercase automatically.</p>
           </div>
           <div>
             <div className="flex items-center justify-between gap-2">
@@ -396,6 +657,21 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
             </div>
             <input id="ad-pass" type="password" required autoComplete="current-password" className="field mt-1.5" value={password} onChange={(e) => setPassword(e.target.value)} />
           </div>
+          <label htmlFor="ad-remember" className="flex cursor-pointer items-start gap-2.5 text-sm text-paper/90">
+            <input
+              id="ad-remember"
+              type="checkbox"
+              checked={remember}
+              onChange={(e) => setRemember(e.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-volt"
+            />
+            <span>
+              Keep me signed in
+              <span className="mt-0.5 block text-xs leading-relaxed text-muted">
+                Stay signed in on this device after you close the browser. Leave this off on a shared computer.
+              </span>
+            </span>
+          </label>
           {error ? (
             <p role="alert" className="rounded-xl border border-orange/40 bg-orange/10 px-4 py-3 text-sm text-paper">
               {error}

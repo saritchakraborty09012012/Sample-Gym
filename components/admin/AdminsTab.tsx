@@ -337,7 +337,18 @@ export default function AdminsTab({
                   <label className="label" htmlFor="adm-email">
                     Email (login)
                   </label>
-                  <input id="adm-email" type="email" autoComplete="off" value={editor.email} onChange={(e) => setEditor({ ...editor, email: e.target.value })} className={inputCls} placeholder="name@example.com" />
+                  <input
+                    id="adm-email"
+                    type="email"
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    value={editor.email}
+                    onChange={(e) => setEditor({ ...editor, email: e.target.value.toLowerCase() })}
+                    className={`${inputCls} lowercase`}
+                    placeholder="name@example.com"
+                  />
                 </div>
               ) : (
                 <div>
