@@ -14,7 +14,8 @@ Everything below is enforced on the server (`app/api/admin/**`), not only hidden
 
 Admin accounts are Supabase Auth users (email + password) whose `public.profiles.role` is `admin`.
 
-- Session token is kept in `sessionStorage` for the browser tab only; closing the tab signs you out.
+- **Keep me signed in** (D-043): the checkbox on the sign-in form is off by default. Off = the session lives in `sessionStorage` for that browser tab only; closing the tab signs you out. On = the session is kept in `localStorage` on this browser, survives closing the browser, and an expired access token is silently refreshed before the next admin request. The choice itself (not a password/token) is remembered for the next time the sign-in form is shown. Signing out clears both stores on this browser and revokes the browser session; other devices stay signed in. If a saved session can no longer be refreshed you are returned to sign-in with a "Your saved admin session has expired" notice.
+- **Email is case-insensitive:** admin email fields convert capitals to lowercase automatically (sign-in, add admin, forgot password). Type the email in any case.
 - A signed-in account without the admin role receives **"This account does not have admin access."** (HTTP 403 from the API).
 - If an admin is removed while signed in, their next API call fails (403) and they are returned to the sign-in screen.
 - `401` = missing/expired session; `403` = signed in but not an admin or missing a permission.

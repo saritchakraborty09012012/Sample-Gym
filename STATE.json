@@ -8,8 +8,8 @@
   },
   "session": {
     "started": "2026-12-25",
-    "last_updated": "2026-12-29 14:55 IST (D-042 LIVE in 82940ad; D-041 LIVE in b67539c; live checks in LOG.md)",
-    "current_task": "D-042 LIVE in 82940ad (pushed 2026-12-29 ~14:42 IST): runtime PBR material realism on the existing 3D models (no GLB/geometry/animation change). Owner: \"the 3d models look artificial and plastic. surf through physicallybased.info / ambientcg.com / materialmaker.org\". New components/journey/pbrMaterials.ts: procedural HDR PMREM gym environment used as scene.environment with per-material envMapIntensity (metals/glass high, large matte surfaces low so authored contrast is kept) + 14 ambientCG CC0 normal/roughness detail maps (512 px WebP, 355 KB total, public/textures/pbr/, baked by scripts/fetch_pbr_textures.mjs) + roughness factor recalibrated from measured map mean (ROUGH_MEAN), clearcoat roughness floor 0.09, normal maps only where the GLB material had none. JourneyCanvas.tsx calls enhanceMansionMaterials / configureInteriorModel (stairs + 7 base + 7 equipment); Atmosphere creates the env once (scene.environmentIntensity damped to explore 0.42 : 0.14 + inside*0.26 + mnight*0.03). next.config.ts serves /textures/pbr/* immutable 1 year. Shipped pass 3 after pass 1/2 were judged over-bright. Blind A/B (2 fresh judges, 7 rows, swapped): combined mean material-realism 56.21 before vs 56.36 after (split rows, both call it subtle / within noise; no degradation attributed to after; 86 gate NOT claimed, record qa/assets/_runtime_materials_d042 NOT_PASSED). Local final-build QA: tsc 0, vitest 99/99, build 0, d039-qa 69/69, d035_takeover_verify 209/209, d038-qa 19/19, d035-fit 10 viewports x 3 pins ok, d036-motion-qa 56/56, d040 textmotion idle GL 0/0 / arrival p95 17.3 / goals p95 17.4 / 12 layouts / resumed 2688 draws/s, resume-check no pill no errors. Live: /textures/pbr/* 14/14 200 image/webp immutable, /api/health 200 ok/db/supabase true payments disabled, 20/20 routes 200; probe mansion p0.34 28.0 / p0.40 33.3, strength 52.3 (D-041 live 50.6), cardio 66.1 (62.5), studio 63.4 (59.8), join 57.7 (53.6), no pill, errs []. Previous: D-041 LIVE in b67539c (night-sky photo clears p 0.22-0.30 so chapter 04 opens on the 3D Shree Mansion; live desktop + mobile verified, 20/20 routes); before that D-040 42f16f5."
+    "last_updated": "2026-12-30 (D-043 admin Keep me signed in + lowercase email LIVE in c151956; new owner auth/member/billing task in progress)",
+    "current_task": "D-043 LIVE in c151956 (pushed 2026-12-30): admin \"Keep me signed in\" + silent refresh + lowercase admin emails (lib/admin-session.ts, revokeBrowserSession, AdminClient, AdminsTab, ForgotPasswordForm, 8 new unit tests). Local tsc 0, vitest 107/107, build 0, Playwright d043 36/36; live /admin chunk contains both new strings. NEXT (owner 2026-12-30): split admin sign up/log in pages, email-first signup verified against admin-added admin emails, DOB + password creation, member login page, admin add/remove members (warning popup + 30-day restore then purge), member dashboard (plans, payments, bills, facilities), admin offline payment recording; migrations via Supabase (MCP not connected in this session - using npm run db:migrate + supabase/migrations)."
   },
   "environment": {
     "os": "Windows (win32)",
@@ -391,6 +391,27 @@
       "live": "2026-12-29: /textures/pbr/*.webp 14/14 200 image/webp Cache-Control public, max-age=31536000, immutable; /api/health 200 ok:true db:true supabase:true paymentsMode disabled meta pixel/capi false; 20/20 routes 200; desktop probe (d041/probe-live-d042.log, after one canvas-wait timeout): mansion p=0.34 mean 28.0 / p=0.40 33.3; p=0.47 16.7 and p=0.65 50.9 captured mid-glide (stairs/turf chapters render normally locally: 36.1 / 55.9); strength p=0.74 52.3 (local 52.6, D-041 live 50.6), cardio p=0.82 66.1 (66.0; 62.5), studio p=0.875 63.4 (63.4; 59.8), join p=0.975 57.7 (58.4; 53.6); no pill, errs []; warm=mansion stairs base equip. Further live browser retries from this QA machine failed to hydrate (home 200 HTML but journey-poster.webp / model fetch ERR_CONNECTION_RESET; no canvas after 25 s) - known machine-to-Vercel flakiness.",
       "limits": "subtle refinement, not photo-realism (judges ~56/100 both before and after); reaching the 86 gate needs re-authored geometry/materials in Blender (bevels, edge wear, fibre-level textures, true planar mirror reflections); mansion night street barely changes (base env 0.14 outside); no real phone hardware test; not all live chapters re-captured in a clean second live frame run.",
       "logs": "C:/Users/sarit/AppData/Local/Temp/opencode/d042/{build3.log,probe-d042c.log,probe-mobile-c.log,d039-qa-c.log,final-textmotion.log,final-resume.log,final-d035-takeover.log,final-d038-qa.log,final-d035-fit.log,final-d036-qa.log,crops/}; d041/{probe-live-d042.log,probe-live-d042b.log,probe-live-d042c.log,shots/live-d042*}"
+    },
+    "d043": {
+      "date": "2026-12-30",
+      "commit": "c151956",
+      "status": "LIVE",
+      "files": [
+        "lib/admin-session.ts",
+        "lib/supabase-browser.ts",
+        "components/admin/AdminClient.tsx",
+        "components/admin/AdminsTab.tsx",
+        "components/admin/ForgotPasswordForm.tsx",
+        "tests/unit/admin-session.test.ts"
+      ],
+      "checks": {
+        "tsc": 0,
+        "unit": "107/107 in 9 files",
+        "build": 0,
+        "playwright": "36/36 (d043/qa.mjs, d043/report.json)"
+      },
+      "live": "admin HTML is a pre-rendered loading shell; deployed chunk /_next/static/immutable/chunks/3n_r7mpys0pwp.js contains \"Keep me signed in\" + \"Capital letters are converted to lowercase automatically\"; /api/health 200 ok/db/supabase true payments disabled",
+      "limits": "no real phone hardware; no live admin sign-in from QA script"
     }
   },
   "open_blockers": [
@@ -409,7 +430,7 @@
     "D-032 new-admin/API passwords require >= 6 chars (Supabase project minimum); the owner PIN only exists because it was set directly in DB. Lower Supabase min password length to 4 only if 4-digit PINs are wanted.",
     "D-032 local Supabase auth user password is still the owner's temporary 4-digit PIN (shared in chat, not stored in repo) - change when a real-email reset path is set up."
   ],
-  "next_action": "D-042 (82940ad) and D-041 (b67539c) are LIVE on https://club-t3-gym.vercel.app. Ask owner to hard-refresh and judge the 3D look himself; explain honestly that the runtime PBR pass is a subtle refinement (blind A/B ~56.2 vs ~56.4, 86 gate not met) and that a true ultra-realistic look needs re-authored geometry/UV/materials in Blender (bevels, edge wear, real mirror reflections) - offer that as the next step if he wants it. Remaining open items unchanged: owner confirmation of provisional D-034 launch plans, owner-supplied business blanks (BLANK_FIELDS.md), Razorpay/Meta/SMS keys still absent, real-email admin + Supabase reset-email setup for /admin.",
+  "next_action": "New owner task (2026-12-30): implement auth split (admin sign up + log in, member log in), email-first signup -> DOB/password, admin-managed member add/remove with 30-day soft delete + restore + purge, member billing dashboard, admin offline payment records. D-043 docs/reply done. Before coding see docs/ADMIN_GUIDE.md / DECISIONS.md D-044 for the design.",
   "database": {
     "provider": "Supabase project (url/keys in .env.local, not recorded here)",
     "public_plans_after_d034": "3 launch plans active + VERIFIED (owner-approved placeholders D-034): ignite-monthly ₹1,499/1mo, momentum-quarterly ₹3,999/3mo, elite-annual ₹11,999/12mo; founding-19 remains active=false TERMS_PENDING; integration-test residue left untouched (see cleanup_2026_12_26)",
@@ -440,9 +461,9 @@
       "project": "club-t3-gym",
       "git_repo": "https://github.com/saritchakraborty09012012/Sample-Gym.git",
       "branch": "main",
-      "live_commit": "82940ad",
+      "live_commit": "c151956",
       "first_commit": "81b6d41",
-      "status": "live (latest commit 82940ad D-042 runtime PBR material pass, pushed 2026-12-29 ~14:42 IST; live 2026-12-29: /textures/pbr/* 14/14 200 image/webp immutable, /api/health 200 ok/db/supabase true payments disabled, 20/20 routes 200, probe mansion p0.34 28.0 / p0.40 33.3, strength 52.3, cardio 66.1, studio 63.4, join 57.7, no pill, errs [] - live same-code values match local pass 3; D-041 b67539c live 2026-12-28: skyO 1 at p<=0.22, 0.844 @0.24, 0.5 @0.26, 0.156 @0.28, 0 hidden from 0.30 on desktop + mobile, chapter 04 3D from p=0.32, 20/20 routes 200, health 200). Prior: D-040 42f16f5, serving from ~2026-12-27 17:10 IST; live textmotion 1700x1000 DPR 2: idle GL 0 draws/0 clears per s, arrival wheel avg 17.81 ms / p95 17.2 / p99 33.2 / 3 of 131 > 33 ms / 0 reversals / 0 long tasks, goals wheel avg 21.3 ms / p95 17.2 / layoutMs 19.8 / layoutCount 12 / 0 long tasks, scroll up to journey 2,304 draws/s; live mobile 390x844 DPR 3 idle GL 0/0, arrival avg 20.0 / p95 33.3, goals avg 22.6 / p95 33.5, resumed 7,930 draws/s; live vs local resume renders identical; 21/21 routes incl. /api/health 200, health ok/db/supabase true, payments disabled; Vercel commit-status API rate-limited after 16:53 IST so cutover time from direct idle-GL probes: old build 26,631-30,149 draws/3 s through 17:09:44 IST, new build from 17:10:30 IST). Prior: D-039 cac3196 (Vercel success 15:09:30 IST; 16/16 routes 200; 16/16 draco models net=1, 5,516 KB wire; jump-strength bright +0.96 s desktop / +1.17 s mobile 4G), D-038 daad5b8 (live 00:51:50 IST, live check 51/51), D-037 a1df68f (00:26:58 IST), D-036 b02c97b (22:13:40 IST), D-035 c9d8280 (20:50:42 IST), D-034 18a025c (18:17:54 IST), D-033 7d631ae (17:04:26 IST), D-032 e03cacc (13:52 IST).",
+      "status": "LIVE c151956 (D-043 admin Keep me signed in + lowercase email, pushed 2026-12-30; live /admin client chunk has \"Keep me signed in\" + lowercase hint; local d043 36/36, vitest 107/107) | live (latest commit 82940ad D-042 runtime PBR material pass, pushed 2026-12-29 ~14:42 IST; live 2026-12-29: /textures/pbr/* 14/14 200 image/webp immutable, /api/health 200 ok/db/supabase true payments disabled, 20/20 routes 200, probe mansion p0.34 28.0 / p0.40 33.3, strength 52.3, cardio 66.1, studio 63.4, join 57.7, no pill, errs [] - live same-code values match local pass 3; D-041 b67539c live 2026-12-28: skyO 1 at p<=0.22, 0.844 @0.24, 0.5 @0.26, 0.156 @0.28, 0 hidden from 0.30 on desktop + mobile, chapter 04 3D from p=0.32, 20/20 routes 200, health 200). Prior: D-040 42f16f5, serving from ~2026-12-27 17:10 IST; live textmotion 1700x1000 DPR 2: idle GL 0 draws/0 clears per s, arrival wheel avg 17.81 ms / p95 17.2 / p99 33.2 / 3 of 131 > 33 ms / 0 reversals / 0 long tasks, goals wheel avg 21.3 ms / p95 17.2 / layoutMs 19.8 / layoutCount 12 / 0 long tasks, scroll up to journey 2,304 draws/s; live mobile 390x844 DPR 3 idle GL 0/0, arrival avg 20.0 / p95 33.3, goals avg 22.6 / p95 33.5, resumed 7,930 draws/s; live vs local resume renders identical; 21/21 routes incl. /api/health 200, health ok/db/supabase true, payments disabled; Vercel commit-status API rate-limited after 16:53 IST so cutover time from direct idle-GL probes: old build 26,631-30,149 draws/3 s through 17:09:44 IST, new build from 17:10:30 IST). Prior: D-039 cac3196 (Vercel success 15:09:30 IST; 16/16 routes 200; 16/16 draco models net=1, 5,516 KB wire; jump-strength bright +0.96 s desktop / +1.17 s mobile 4G), D-038 daad5b8 (live 00:51:50 IST, live check 51/51), D-037 a1df68f (00:26:58 IST), D-036 b02c97b (22:13:40 IST), D-035 c9d8280 (20:50:42 IST), D-034 18a025c (18:17:54 IST), D-033 7d631ae (17:04:26 IST), D-032 e03cacc (13:52 IST).",
       "fix": "vercel.json framework=nextjs + buildCommand=npm run build (D-030); initial deployment served public/ static only -> 404 on app routes",
       "env": "Configured as of 2026-12-26 18:19 IST: live /api/health = ok:true, db:true, supabase:true, paymentsMode:disabled, meta pixel/capi false; live /admin 200 noindex without config notice. Online payments/Meta/SMS still disabled pending keys.",
       "custom_domain": "none attached",
@@ -460,7 +481,8 @@
         "cac3196 3D journey loads fast without black waits - Draco GLBs, self-hosted decoder, immutable cache, story-order prefetch, sky-hold + pre-mounted precompiled layers D-039 (live 2026-12-27 15:09:30 IST)",
         "42f16f5 home text motion smooth - pause offscreen R3F loop, layout-thrash-free AfterJourney scroll engine D-040 (live 2026-12-27 ~17:10 IST)",
         "b67539c clear the night-sky photo earlier (p 0.22-0.30) and fade it into the 3D Shree Mansion street D-041 (live verified 2026-12-28)",
-        "82940ad runtime PBR material realism - CC0 ambientCG detail maps, procedural HDR gym environment, calibrated roughness/env weights, /textures/pbr immutable D-042 (live verified 2026-12-29)"
+        "82940ad runtime PBR material realism - CC0 ambientCG detail maps, procedural HDR gym environment, calibrated roughness/env weights, /textures/pbr immutable D-042 (live verified 2026-12-29)",
+        "c151956 admin Keep me signed in + silent refresh + lowercase admin email D-043 (live 2026-12-30)"
       ],
       "icon_check": "16/16 public routes 200; glyph M16 11.37A4 present for every @clubt3gym.sec4 (footer 1x, /contact 2x); no old lucide-camera next to handle",
       "canonical_check_d033": "live /sitemap.xml, /robots.txt, home canonical + og:url all https://club-t3-gym.vercel.app, 0 localhost occurrences",
