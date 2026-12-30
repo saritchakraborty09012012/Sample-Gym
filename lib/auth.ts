@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { getSql } from './db';
+import { normalizeEmail } from './account-rules';
 import {
   DEFAULT_ADMIN_PERMISSIONS,
   expandAdminPermissions,
@@ -14,6 +15,8 @@ export type AuthUser = {
   role: 'member' | 'admin';
   full_name: string | null;
   phone: string | null;
+  /** D-044: soft-deleted member accounts (30-day restore window) are blocked until restored. */
+  deleted: boolean;
   admin?: AdminAccess;
 };
 
@@ -36,18 +39,21 @@ export async function getUserFromRequest(req: Request): Promise<AuthUser | null>
   const { data, error } = await client.auth.getUser(token);
   if (error || !data.user) return null;
   const sql = getSql();
-  const rows = await sql<{ role: string; full_name: string | null; phone: string | null; email: string | null }[]>`
-    select role, full_name, phone, email from public.profiles where id = ${data.user.id} limit 1
+  const rows = await sql<
+    { role: string; full_name: string | null; phone: string | null; email: string | null; deleted: boolean }[]
+  >`
+    select role, full_name, phone, email, (deleted_at is not null) as deleted from public.profiles where id = ${data.user.id} limit 1
   `;
   const profile = rows[0];
   const base: AuthUser = {
     id: data.user.id,
-    email: data.user.email ?? profile?.email ?? null,
+    email: normalizeEmail(data.user.email ?? profile?.email ?? '') || null,
     role: profile?.role === 'admin' ? 'admin' : 'member',
     full_name: profile?.full_name ?? null,
     phone: profile?.phone ?? null,
+    deleted: Boolean(profile?.deleted),
   };
-  if (base.role !== 'admin') return base;
+  if (base.role !== 'admin' || base.deleted) return base;
 
   const permRows = await sql<{ is_super_admin: boolean; permissions: unknown }[]>`
     select is_super_admin, permissions from public.admin_permissions where admin_id = ${data.user.id} limit 1
@@ -78,6 +84,7 @@ export async function adminGate(req: Request, required?: AdminPermission | Admin
     return { ok: false, status: 500, error: 'Could not verify admin access right now. Please try again.' };
   }
   if (!user) return { ok: false, status: 401, error: 'Sign in required' };
+  if (user.deleted) return { ok: false, status: 403, error: 'This account has been removed.' };
   if (user.role !== 'admin' || !user.admin) return { ok: false, status: 403, error: 'Admin access required' };
   const admin = user.admin;
   const needed = Array.isArray(required) ? required : required ? [required] : [];

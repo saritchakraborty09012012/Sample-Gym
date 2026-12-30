@@ -98,6 +98,21 @@ export const adminMembershipUpdateSchema = z.object({
   notes: z.string().max(500).optional().or(z.literal('')),
 });
 
+/** D-044: admin member lifecycle actions (add invite is separate). */
+export const memberActionSchema = z.object({
+  action: z.enum(['add', 'remove', 'restore', 'purge']),
+  id: z.string().uuid().optional().or(z.literal('')),
+  email: z.string().trim().toLowerCase().email('Enter a valid email address').max(160).optional().or(z.literal('')),
+  full_name: z.string().trim().max(80).optional().or(z.literal('')),
+  phone: z
+    .string()
+    .trim()
+    .refine((v) => v === '' || phoneRegex.test(v), 'Enter a valid 10-digit Indian mobile number')
+    .transform((v) => (v ? cleanPhone(v) : ''))
+    .optional()
+    .or(z.literal('')),
+});
+
 /* ── admin dashboard (updates, admins) ───────────────────────────────────── */
 
 const optionalLink = z
@@ -139,10 +154,41 @@ export const siteUpdateSchema = z
 
 export const adminAddSchema = z.object({
   email: z.string().trim().toLowerCase().email('Enter a valid email address').max(160),
-  full_name: z.string().trim().min(2, 'Enter the admin name').max(80),
+  full_name: z.string().trim().max(80).optional().or(z.literal('')),
+  // Legacy temporary-password field kept optional for old clients; D-044 sign-up sets the password.
   password: z.string().max(72).optional().or(z.literal('')),
   permissions: z.array(z.string().max(60)).max(60).optional(),
   is_super_admin: z.boolean().optional(),
+});
+
+/** D-044: email-first account registry entries added by an admin. */
+export const memberAddSchema = z.object({
+  email: z.string().trim().toLowerCase().email('Enter a valid email address').max(160),
+  full_name: z.string().trim().max(80).optional().or(z.literal('')),
+  phone: z
+    .string()
+    .trim()
+    .refine((v) => v === '' || phoneRegex.test(v), 'Enter a valid 10-digit Indian mobile number')
+    .transform((v) => (v ? cleanPhone(v) : ''))
+    .optional()
+    .or(z.literal('')),
+});
+
+/** D-044: admin-recorded offline payment (plan + mode only; time and amount are taken automatically). */
+export const offlinePaymentSchema = z.object({
+  member_email: z.string().trim().toLowerCase().email('Choose a member').max(160),
+  plan_id: z.string().uuid('Choose a plan').optional().or(z.literal('')),
+  plan_slug: z.string().trim().max(80).optional().or(z.literal('')),
+  payment_mode: z.enum(['cash', 'upi', 'card', 'netbanking', 'cheque', 'other'], { message: 'Choose the payment mode' }),
+  member_phone: z
+    .string()
+    .trim()
+    .refine((v) => v === '' || phoneRegex.test(v), 'Enter a valid 10-digit Indian mobile number')
+    .transform((v) => (v ? cleanPhone(v) : ''))
+    .optional()
+    .or(z.literal('')),
+  member_name: z.string().trim().max(80).optional().or(z.literal('')),
+  reference_note: z.string().trim().max(300).optional().or(z.literal('')),
 });
 
 export const adminUpdateSchema = z.object({

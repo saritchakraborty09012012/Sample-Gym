@@ -13,9 +13,10 @@ import {
   toggleAdminPermission,
   type AdminPermission,
 } from '@/lib/admin-permissions';
+import { normalizeEmail } from '@/lib/account-rules';
 
 type Editor =
-  | { mode: 'add'; full_name: string; email: string; password: string; is_super_admin: boolean; permissions: AdminPermission[] }
+  | { mode: 'add'; full_name: string; email: string; is_super_admin: boolean; permissions: AdminPermission[] }
   | { mode: 'edit'; id: string; full_name: string; email: string; is_super_admin: boolean; permissions: AdminPermission[] };
 
 const inputCls = 'field !py-2 !text-sm';
@@ -25,13 +26,6 @@ function fmtDate(iso: string | null | undefined): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return String(iso);
   return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-}
-
-function generatePassword(): string {
-  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
-  const bytes = new Uint32Array(14);
-  crypto.getRandomValues(bytes);
-  return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
 }
 
 function permissionSummary(row: Row): string {
@@ -59,11 +53,10 @@ export default function AdminsTab({
   const [editor, setEditor] = useState<Editor | null>(null);
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
-  const [showPw, setShowPw] = useState(false);
 
-  const superCount = useMemo(() => rows.filter((r) => r.is_super_admin).length, [rows]);
+  const superCount = useMemo(() => rows.filter((r) => r.is_super_admin && r.status !== 'pending').length, [rows]);
   const myPerms = useMemo<AdminPermission[]>(() => {
-    const mine = rows.find((r) => r.id === me.id);
+    const mine = rows.find((r) => r.user_id === me.id);
     return mine ? expandAdminPermissions(mine.permissions) : [];
   }, [rows, me.id]);
 
@@ -75,13 +68,11 @@ export default function AdminsTab({
 
   function openAdd() {
     setFormError('');
-    setShowPw(false);
     const defaults = expandAdminPermissions(DEFAULT_ADMIN_PERMISSIONS).filter((p) => grantable.includes(p));
     setEditor({
       mode: 'add',
       full_name: '',
       email: '',
-      password: '',
       is_super_admin: false,
       permissions: defaults,
     });
@@ -112,6 +103,8 @@ export default function AdminsTab({
     });
   }
 
+  const isSelfEdit = editor?.mode === 'edit' && rows.some((r) => r.id === editor.id && r.user_id === me.id);
+
   async function submit() {
     if (!editor || saving) return;
     if (editor.full_name.trim().length < 2) return setFormError('Enter the admin’s full name.');
@@ -122,10 +115,9 @@ export default function AdminsTab({
     }
     setFormError('');
     if (editor.mode === 'add') {
-      const email = editor.email.trim().toLowerCase();
+      const email = normalizeEmail(editor.email);
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setFormError('Enter a valid email address.');
-      if (editor.password && editor.password.length < 6) return setFormError('Password must be at least 6 characters (Supabase minimum).');
-      if (editor.is_super_admin && !me.is_super_admin) return setFormError('Only a super admin can create another super admin.');
+      if (editor.is_super_admin && !me.is_super_admin) return setFormError('Only a super admin can add another super admin.');
       setSaving(true);
       try {
         const ok = await onSave(
@@ -133,11 +125,10 @@ export default function AdminsTab({
             action: 'add',
             full_name: editor.full_name.trim(),
             email,
-            password: editor.password,
             is_super_admin: editor.is_super_admin,
             permissions: editor.is_super_admin ? [] : perms,
           },
-          editor.is_super_admin ? 'Super admin added.' : 'Admin added with the selected permissions.',
+          `${email} added. Share /admin/signup so they can verify this email and create their password.`,
         );
         if (ok) setEditor(null);
       } finally {
@@ -145,7 +136,7 @@ export default function AdminsTab({
       }
       return;
     }
-    if (editor.id === me.id && (editor.is_super_admin !== me.is_super_admin || JSON.stringify(perms) !== JSON.stringify(expandAdminPermissions(myPerms)))) {
+    if (isSelfEdit && (editor.is_super_admin !== me.is_super_admin || JSON.stringify(perms) !== JSON.stringify(expandAdminPermissions(myPerms)))) {
       return setFormError('You cannot change your own permissions or super-admin flag. Ask another super admin.');
     }
     setSaving(true);
@@ -175,8 +166,12 @@ export default function AdminsTab({
   }
 
   async function remove(r: Row) {
-    if (!window.confirm(`Remove admin access for ${r.full_name || r.email}?\n\nThe account stays as a normal member login; all admin permissions are removed.`)) return;
-    await onSave({ action: 'remove', id: r.id }, 'Admin access removed.');
+    const pending = r.status === 'pending';
+    const msg = pending
+      ? `Cancel the admin invite for ${r.email}?\n\nThey will not be able to sign up as an admin unless an admin adds this email again.`
+      : `Remove admin access for ${r.full_name || r.email}?\n\nThe account stays as a normal member login; all admin permissions are removed.`;
+    if (!window.confirm(msg)) return;
+    await onSave({ action: 'remove', id: r.id }, pending ? 'Admin invite removed.' : 'Admin access removed.');
   }
 
   const columns: DataColumn<Row>[] = [
@@ -186,10 +181,17 @@ export default function AdminsTab({
       get: (r) => `${r.full_name || ''} ${r.email || ''}`,
       exportValue: (r) => r.full_name || '',
       render: (r) => (
-        <div className="min-w-[140px]">
-          <p className="font-semibold text-paper">
+        <div className="min-w-[160px]">
+          <p className="flex flex-wrap items-center gap-1.5 font-semibold text-paper">
             {r.full_name || '—'}
-            {r.id === me.id ? <span className="ml-2 rounded-full border border-volt/50 px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-wide text-volt">You</span> : null}
+            {r.user_id === me.id ? (
+              <span className="rounded-full border border-volt/50 px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-wide text-volt">You</span>
+            ) : null}
+            {r.status === 'pending' ? (
+              <span className="rounded-full border border-orange/45 bg-orange/10 px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-wide text-orange">
+                Setup pending
+              </span>
+            ) : null}
           </p>
           <p className="text-xs text-muted">{r.email || 'No email'}</p>
         </div>
@@ -217,15 +219,25 @@ export default function AdminsTab({
       ),
     },
     {
+      key: 'status',
+      label: 'Password',
+      render: (r) =>
+        r.status === 'pending' ? (
+          <span className="text-xs text-orange">Not created yet — waiting for /admin/signup</span>
+        ) : (
+          <span className="text-xs text-muted">Active · joined {fmtDate(r.claimed_at || r.created_at)}</span>
+        ),
+    },
+    {
       key: 'created_at',
       label: 'Added',
+      hideByDefault: true,
       render: (r) => <span className="whitespace-nowrap text-xs text-muted">{fmtDate(r.created_at)}</span>,
     },
   ];
 
   const allowedSet = useMemo(() => new Set(grantable), [grantable]);
   const grouped = useMemo(() => groupAdminPermissions(grantable), [grantable]);
-  const isSelfEdit = editor?.mode === 'edit' && editor.id === me.id;
 
   return (
     <>
@@ -234,7 +246,7 @@ export default function AdminsTab({
         columns={columns}
         rowKey={(r) => String(r.id)}
         title="Admin accounts"
-        subtitle="Give staff their own login and tick only the sections they need. Every change is written to the audit log."
+        subtitle="Add an admin by email and pick only the sections they need. They set their own password at /admin/signup — no password is created or shared by you."
         empty="No admin accounts found."
         exportName="admins"
         canExport={canExport}
@@ -242,17 +254,18 @@ export default function AdminsTab({
         toolbarExtra={
           canManage ? (
             <button type="button" onClick={openAdd} className="btn btn-volt px-3 py-1.5 text-xs">
-              <UserPlus size={14} aria-hidden /> Add admin
+              <UserPlus size={14} aria-hidden /> Add admin email
             </button>
           ) : null
         }
         actions={(r) => {
           if (!canManage) return <span className="text-xs text-muted">View only</span>;
           const targetIsSuper = Boolean(r.is_super_admin);
+          const pending = r.status === 'pending';
           const protectedBySuper = targetIsSuper && !me.is_super_admin;
           const targetPerms = expandAdminPermissions(r.permissions);
           const canEditTarget = me.is_super_admin || targetPerms.every((p) => myPerms.includes(p));
-          const isSelf = r.id === me.id;
+          const isSelf = r.user_id === me.id;
           return (
             <>
               {!protectedBySuper && canEditTarget ? (
@@ -264,7 +277,7 @@ export default function AdminsTab({
                   <Pencil size={12} aria-hidden /> Edit access
                 </button>
               ) : null}
-              {!protectedBySuper ? (
+              {!protectedBySuper && !pending ? (
                 <button
                   type="button"
                   onClick={() => void sendReset(r)}
@@ -280,10 +293,16 @@ export default function AdminsTab({
                   onClick={() => void remove(r)}
                   disabled={targetIsSuper && superCount <= 1}
                   className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-xs font-semibold text-muted transition-colors hover:border-orange/60 hover:text-orange disabled:cursor-not-allowed disabled:opacity-40"
-                  title={targetIsSuper && superCount <= 1 ? 'The last super admin cannot be removed.' : 'Remove admin access'}
+                  title={
+                    targetIsSuper && superCount <= 1
+                      ? 'The last super admin cannot be removed.'
+                      : pending
+                        ? 'Cancel admin invite'
+                        : 'Remove admin access'
+                  }
                   aria-label={`Remove admin access for ${r.email || r.full_name}`}
                 >
-                  <Trash2 size={12} aria-hidden />
+                  <Trash2 size={12} aria-hidden /> {pending ? 'Cancel invite' : ''}
                 </button>
               ) : null}
             </>
@@ -299,10 +318,10 @@ export default function AdminsTab({
 
       {editor ? (
         <AdminModal
-          title={editor.mode === 'add' ? 'Add admin' : `Edit access — ${editor.full_name || editor.email}`}
+          title={editor.mode === 'add' ? 'Add admin email' : `Edit access — ${editor.full_name || editor.email}`}
           subtitle={
             editor.mode === 'add'
-              ? 'New admins sign in at /admin with their email and password.'
+              ? 'No password is created here. Share /admin/signup with the admin — they verify this email, set their date of birth and create their own password.'
               : 'Change the name, permissions or super-admin status. Changes apply immediately.'
           }
           onClose={() => setEditor(null)}
@@ -313,7 +332,7 @@ export default function AdminsTab({
                 Cancel
               </button>
               <button type="button" onClick={() => void submit()} disabled={saving} className="btn btn-volt px-4 py-2 text-sm disabled:opacity-60">
-                {saving ? 'Saving…' : editor.mode === 'add' ? 'Add admin' : 'Save changes'}
+                {saving ? 'Saving…' : editor.mode === 'add' ? 'Add admin email' : 'Save changes'}
               </button>
             </>
           }
@@ -345,10 +364,13 @@ export default function AdminsTab({
                     autoCorrect="off"
                     spellCheck={false}
                     value={editor.email}
-                    onChange={(e) => setEditor({ ...editor, email: e.target.value.toLowerCase() })}
+                    onChange={(e) => setEditor({ ...editor, email: normalizeEmail(e.target.value) })}
                     className={`${inputCls} lowercase`}
                     placeholder="name@example.com"
                   />
+                  <p className="mt-1 text-[0.7rem] leading-relaxed text-muted">
+                    Use an email the admin can access. It is checked on /admin/signup before their password is created.
+                  </p>
                 </div>
               ) : (
                 <div>
@@ -357,34 +379,6 @@ export default function AdminsTab({
                 </div>
               )}
             </div>
-
-            {editor.mode === 'add' ? (
-              <div>
-                <label className="label" htmlFor="adm-pw">
-                  Temporary password
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  <input
-                    id="adm-pw"
-                    type={showPw ? 'text' : 'password'}
-                    autoComplete="new-password"
-                    value={editor.password}
-                    onChange={(e) => setEditor({ ...editor, password: e.target.value })}
-                    className={`${inputCls} min-w-[200px] flex-1`}
-                    placeholder="At least 6 characters"
-                  />
-                  <button type="button" onClick={() => setShowPw((v) => !v)} className="btn btn-ghost px-3 py-1.5 text-xs">
-                    {showPw ? 'Hide' : 'Show'}
-                  </button>
-                  <button type="button" onClick={() => { setShowPw(true); setEditor({ ...editor, password: generatePassword() }); }} className="btn btn-ghost px-3 py-1.5 text-xs">
-                    Generate
-                  </button>
-                </div>
-                <p className="mt-1 text-[0.7rem] leading-relaxed text-muted">
-                  Share it with the admin privately. If this email already belongs to a member account, the password can be left blank to keep their existing one. Admins with a real email address can reset it later using “Forgot password?” on the login page.
-                </p>
-              </div>
-            ) : null}
 
             <div className="rounded-xl border border-line bg-ink/40 p-3">
               <label className="flex items-start gap-2.5 text-sm text-paper">

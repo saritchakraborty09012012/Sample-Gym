@@ -1,14 +1,26 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, Loader2, LogOut, RefreshCw, UserRound, XCircle } from 'lucide-react';
-import { getBrowserSupabase } from '@/lib/supabase-browser';
+import {
+  ArrowRight,
+  CalendarClock,
+  CheckCircle2,
+  CreditCard,
+  Dumbbell,
+  Loader2,
+  LogOut,
+  RefreshCw,
+  UserRound,
+} from 'lucide-react';
+import { getBrowserSupabase, revokeBrowserSession } from '@/lib/supabase-browser';
 import { SITE, formatINR } from '@/lib/site';
+import { daysUntil, paymentChannel, paymentModeLabel } from '@/lib/account-rules';
 
 type Membership = {
   id: string;
+  plan_id: string | null;
   status: string;
   start_date: string | null;
   expiry_date: string | null;
@@ -19,6 +31,11 @@ type Membership = {
   plan_name: string | null;
   plan_slug: string | null;
   duration_months: number | null;
+  plan_features: unknown;
+  plan_price_inr: number | null;
+  requested_plan_name: string | null;
+  requested_plan_slug: string | null;
+  requested_at: string | null;
   created_at: string;
 };
 type Payment = {
@@ -27,16 +44,33 @@ type Payment = {
   status: string;
   gateway: string;
   method: string | null;
-  razorpay_payment_id: string | null;
+  payment_mode: string | null;
+  paid_at: string | null;
   created_at: string;
   verified_at: string | null;
+  razorpay_payment_id: string | null;
+  recorded_by_email: string | null;
+  reference_note: string | null;
   plan_name: string | null;
   membership_id: string | null;
 };
+type PlanOption = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  duration_months: number | null;
+  price_inr: number | null;
+  features: unknown;
+  pt_included: boolean;
+  sort_order: number;
+};
 type MeData = {
-  profile: { id: string; email: string | null; full_name: string | null; phone: string | null; role: string };
+  profile: { id: string; email: string | null; full_name: string | null; phone: string | null; role: string; date_of_birth: string | null };
   memberships: Membership[];
   payments: Payment[];
+  plans: PlanOption[];
+  payments_mode: string;
 };
 
 const TOKEN_KEY = 't3_member_token';
@@ -51,168 +85,138 @@ const STATUS_STYLES: Record<string, string> = {
   refunded: 'border-white/15 bg-white/5 text-muted',
 };
 
-export default function AccountClient({ supabaseConfigured }: { supabaseConfigured: boolean }) {
+function asStringList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((v): v is string => typeof v === 'string');
+}
+
+function formatWhen(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  return d.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+function formatDate(dateStr: string | null | undefined): string {
+  if (!dateStr) return '—';
+  const d = new Date(`${dateStr}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return dateStr;
+  return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+}
+
+export default function AccountClient() {
   const router = useRouter();
   const [token, setToken] = useState<string | null>(null);
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [fullName, setFullName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [info, setInfo] = useState('');
+  const [booting, setBooting] = useState(true);
   const [me, setMe] = useState<MeData | null>(null);
   const [loadingMe, setLoadingMe] = useState(false);
+  const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
   const [editName, setEditName] = useState('');
   const [editPhone, setEditPhone] = useState('');
   const [actionMsg, setActionMsg] = useState('');
   const [actionBusy, setActionBusy] = useState('');
 
-  const loadMe = useCallback(async (t: string) => {
-    setLoadingMe(true);
+  const clearToken = useCallback(() => {
     try {
-      const res = await fetch('/api/account/me', { method: 'POST', headers: { Authorization: `Bearer ${t}` } });
-      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string } & MeData;
-      if (!res.ok || !data.ok) {
-        if (res.status === 401) {
-          window.sessionStorage.removeItem(TOKEN_KEY);
-          setToken(null);
-          setMe(null);
-          setError('Your session expired. Please sign in again.');
-          return;
-        }
-        setError(data.error || 'Could not load your account.');
-        return;
-      }
-      setMe(data);
-      setEditName(data.profile.full_name || '');
-      setEditPhone(data.profile.phone || '');
-    } catch {
-      setError('Network error while loading your account.');
-    } finally {
-      setLoadingMe(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    try {
-      const saved = window.sessionStorage.getItem(TOKEN_KEY);
-      if (saved) {
-        setToken(saved);
-        void loadMe(saved);
-      }
+      window.sessionStorage.removeItem(TOKEN_KEY);
     } catch {
       /* storage blocked */
     }
-  }, [loadMe]);
+    setToken(null);
+    setMe(null);
+  }, []);
 
-  async function signIn(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (busy) return;
-    setError('');
-    setInfo('');
-    const supabase = getBrowserSupabase();
-    if (!supabase) {
-      setError('Member accounts are not configured on this deployment yet. Please call the gym for membership help.');
-      return;
-    }
-    setBusy(true);
-    try {
-      const { data, error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-      if (authError || !data.session) {
-        setError(authError?.message || 'Could not sign in. Check your email and password.');
-        return;
-      }
-      setToken(data.session.access_token);
-      setPassword('');
+  const loadMe = useCallback(
+    async (t: string) => {
+      setLoadingMe(true);
+      setError('');
       try {
-        window.sessionStorage.setItem(TOKEN_KEY, data.session.access_token);
+        const res = await fetch('/api/account/me', { method: 'POST', headers: { Authorization: `Bearer ${t}` } });
+        const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string } & MeData;
+        if (!res.ok || !data.ok) {
+          if (res.status === 401) {
+            clearToken();
+            setError('Your session expired. Please log in again.');
+            return;
+          }
+          if (res.status === 403) {
+            clearToken();
+            setError(data.error || 'This account is not available. Contact the gym desk.');
+            return;
+          }
+          setError(data.error || 'Could not load your account.');
+          return;
+        }
+        setMe(data);
+        setEditName(data.profile.full_name || '');
+        setEditPhone(data.profile.phone || '');
       } catch {
-        /* storage blocked */
+        setError('Network error while loading your account.');
+      } finally {
+        setLoadingMe(false);
+        setBooting(false);
       }
-      await loadMe(data.session.access_token);
-    } catch {
-      setError('Network error. Please try again.');
-    } finally {
-      setBusy(false);
-    }
-  }
+    },
+    [clearToken],
+  );
 
-  async function signUp(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (busy) return;
-    setError('');
-    setInfo('');
-    const supabase = getBrowserSupabase();
-    if (!supabase) {
-      setError('Member accounts are not configured on this deployment yet. Please call the gym for membership help.');
-      return;
-    }
-    setBusy(true);
+  useEffect(() => {
+    let saved: string | null = null;
     try {
-      const { data, error: authError } = await supabase.auth.signUp({
-        email: email.trim(),
-        password,
-        options: { data: { full_name: fullName.trim(), phone: phone.trim() } },
-      });
-      if (authError) {
-        setError(authError.message || 'Could not create your account.');
-        return;
-      }
-      if (data.session) {
-        setToken(data.session.access_token);
-        setPassword('');
-        window.sessionStorage.setItem(TOKEN_KEY, data.session.access_token);
-        await loadMe(data.session.access_token);
-      } else {
-        setInfo('Account created. Check your email for the confirmation link, then sign in here.');
-        setMode('signin');
-      }
+      saved = window.sessionStorage.getItem(TOKEN_KEY);
     } catch {
-      setError('Network error. Please try again.');
-    } finally {
-      setBusy(false);
+      /* storage blocked */
     }
-  }
+    if (saved) {
+      setToken(saved);
+      void loadMe(saved);
+    } else {
+      setBooting(false);
+    }
+  }, [loadMe]);
 
   function signOut() {
     try {
+      const saved = window.sessionStorage.getItem(TOKEN_KEY);
       const supabase = getBrowserSupabase();
-      void supabase?.auth.signOut();
+      if (supabase && saved) void revokeBrowserSession(saved, '');
+      else void supabase?.auth.signOut({ scope: 'local' });
     } catch {
       /* noop */
     }
-    window.sessionStorage.removeItem(TOKEN_KEY);
-    setToken(null);
-    setMe(null);
+    clearToken();
     setInfo('');
     setError('');
+    setActionMsg('');
   }
 
-  async function accountAction(action: 'profile' | 'cancel' | 'renew', body: Record<string, unknown>) {
+  async function accountAction(action: 'profile' | 'request-plan', body: Record<string, unknown>) {
     if (!token) return;
     setActionMsg('');
     setError('');
-    setActionBusy(action + (typeof body.membership_id === 'string' ? `:${body.membership_id}` : ''));
+    setActionBusy(action + (typeof body.plan_id === 'string' ? `:${body.plan_id}` : ''));
     try {
       const res = await fetch(`/api/account/${action}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(body),
       });
-      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; redirect?: string };
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; redirect?: string; message?: string };
+      if (res.status === 401) {
+        clearToken();
+        setError('Your session expired. Please log in again.');
+        return;
+      }
       if (!res.ok || !data.ok) {
         setActionMsg(data.error || 'Could not complete that action.');
         return;
       }
-      if (action === 'renew' && data.redirect) {
+      if (data.redirect) {
         router.push(data.redirect);
         return;
       }
-      setActionMsg(
-        action === 'profile' ? 'Profile saved.' : action === 'cancel' ? 'Your membership has been updated.' : 'Done.',
-      );
+      setActionMsg(action === 'profile' ? 'Profile saved.' : data.message || 'Request recorded.');
       await loadMe(token);
     } catch {
       setActionMsg('Network error. Please try again.');
@@ -221,124 +225,63 @@ export default function AccountClient({ supabaseConfigured }: { supabaseConfigur
     }
   }
 
+  const current = useMemo(() => {
+    if (!me) return null;
+    return me.memberships.find((m) => m.status === 'active' || m.status === 'expiring') || null;
+  }, [me]);
+
+  const upcoming = useMemo(() => {
+    if (!current || !current.expiry_date) return null;
+    return {
+      date: current.expiry_date,
+      days: daysUntil(current.expiry_date),
+      amount: current.plan_price_inr ?? current.price_paid_inr ?? null,
+      autoRenew: current.auto_renew && current.has_subscription,
+    };
+  }, [current]);
+
+  const facilities = useMemo(() => {
+    if (!current) return [];
+    const fromMembership = asStringList(current.plan_features);
+    if (fromMembership.length) return fromMembership;
+    const plan = me?.plans.find((p) => p.id === current.plan_id);
+    return asStringList(plan?.features);
+  }, [current, me]);
+
   /* ── signed out ─────────────────────────────────────────────────── */
   if (!token) {
     return (
       <div className="card mx-auto max-w-md p-6 md:p-8">
-        <div className="flex gap-2 rounded-full border border-line bg-ink/60 p-1 text-sm font-bold">
-          <button
-            type="button"
-            onClick={() => {
-              setMode('signin');
-              setError('');
-              setInfo('');
-            }}
-            className={`flex-1 rounded-full px-4 py-2 transition-colors ${mode === 'signin' ? 'bg-volt text-ink' : 'text-paper/80 hover:text-paper'}`}
-          >
-            Sign in
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode('signup');
-              setError('');
-              setInfo('');
-            }}
-            className={`flex-1 rounded-full px-4 py-2 transition-colors ${mode === 'signup' ? 'bg-volt text-ink' : 'text-paper/80 hover:text-paper'}`}
-          >
-            Create account
-          </button>
-        </div>
-
-        {!supabaseConfigured ? (
-          <p className="mt-4 rounded-xl border border-orange/40 bg-orange/10 px-4 py-3 text-sm text-paper">
-            Member accounts are not configured yet. Please call the gym on {SITE.phoneDisplay} for membership help.
-          </p>
-        ) : null}
-
-        {mode === 'signin' ? (
-          <form onSubmit={signIn} className="mt-5 space-y-4">
-            <div>
-              <label htmlFor="ac-email" className="label">
-                Email
-              </label>
-              <input id="ac-email" type="email" required autoComplete="email" className="field" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
-            </div>
-            <div>
-              <label htmlFor="ac-password" className="label">
-                Password
-              </label>
-              <input id="ac-password" type="password" required autoComplete="current-password" className="field" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Your password" />
-            </div>
-            <button type="submit" disabled={busy} className="btn btn-volt w-full disabled:opacity-70">
-              {busy ? <Loader2 size={17} className="animate-spin" aria-hidden /> : null}
-              {busy ? 'Signing in…' : 'Sign in to your account'}
-            </button>
-          </form>
-        ) : (
-          <form onSubmit={signUp} className="mt-5 space-y-4">
-            <div>
-              <label htmlFor="su-name" className="label">
-                Full name
-              </label>
-              <input id="su-name" type="text" required minLength={2} maxLength={80} autoComplete="name" className="field" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Your full name" />
-            </div>
-            <div>
-              <label htmlFor="su-phone" className="label">
-                Mobile number
-              </label>
-              <input id="su-phone" type="tel" inputMode="numeric" required autoComplete="tel" className="field" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="10-digit mobile number" />
-            </div>
-            <div>
-              <label htmlFor="su-email" className="label">
-                Email
-              </label>
-              <input id="su-email" type="email" required autoComplete="email" className="field" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
-            </div>
-            <div>
-              <label htmlFor="su-password" className="label">
-                Password
-              </label>
-              <input id="su-password" type="password" required minLength={8} autoComplete="new-password" className="field" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" />
-            </div>
-            <p className="text-xs leading-relaxed text-muted">
-              Use the same email you used at checkout to see your membership here. By creating an account you agree to our{' '}
-              <Link href="/terms" className="text-volt underline underline-offset-2">
-                Terms
-              </Link>{' '}
-              and{' '}
-              <Link href="/privacy" className="text-volt underline underline-offset-2">
-                Privacy Policy
-              </Link>
-              .
-            </p>
-            <button type="submit" disabled={busy} className="btn btn-volt w-full disabled:opacity-70">
-              {busy ? <Loader2 size={17} className="animate-spin" aria-hidden /> : null}
-              {busy ? 'Creating account…' : 'Create member account'}
-            </button>
-          </form>
-        )}
-
+        <UserRound size={28} className="text-volt" aria-hidden />
+        <p className="kicker mt-3">Member account</p>
+        <h2 className="display-italic mt-2 text-3xl text-paper">Log in to your account.</h2>
+        <p className="mt-2 text-sm leading-relaxed text-muted">
+          See your current plan, upcoming payment, facilities and every bill — with payment mode and date-time.
+        </p>
         {error ? (
           <p role="alert" className="mt-4 rounded-xl border border-orange/40 bg-orange/10 px-4 py-3 text-sm text-paper">
             {error}
           </p>
         ) : null}
-        {info ? (
-          <p role="status" className="mt-4 rounded-xl border border-volt/30 bg-volt/5 px-4 py-3 text-sm text-paper">
-            {info}
+        {booting ? (
+          <p className="mt-4 flex items-center gap-2 text-sm text-muted">
+            <Loader2 size={16} className="animate-spin text-volt" aria-hidden /> Checking your session…
           </p>
-        ) : null}
-
+        ) : (
+          <div className="mt-5 grid gap-2.5">
+            <Link href="/account/login" className="btn btn-volt w-full py-2.5 text-sm">
+              Member login <ArrowRight size={15} aria-hidden />
+            </Link>
+            <Link href="/account/signup" className="btn btn-ghost w-full py-2.5 text-sm">
+              Create member account
+            </Link>
+          </div>
+        )}
         <p className="mt-5 text-xs leading-relaxed text-muted">
-          No account yet? You can still{' '}
-          <Link href="/membership" className="text-volt underline underline-offset-2">
-            see membership options
-          </Link>{' '}
-          or{' '}
-          <Link href="/join" className="text-volt underline underline-offset-2">
-            send an enquiry
-          </Link>
+          Member accounts are created from the email the gym adds for you. Need help? Call the gym on{' '}
+          <a href={SITE.phoneTel} className="text-volt underline underline-offset-2">
+            {SITE.phoneDisplay}
+          </a>
           .
         </p>
       </div>
@@ -350,7 +293,7 @@ export default function AccountClient({ supabaseConfigured }: { supabaseConfigur
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted">
-          Signed in as <span className="font-semibold text-paper">{me?.profile.email || email}</span>
+          Signed in as <span className="font-semibold text-paper">{me?.profile.email || ''}</span>
           {me?.profile.role === 'admin' ? (
             <Link href="/admin" className="ml-2 text-volt underline underline-offset-2">
               Open admin
@@ -386,84 +329,264 @@ export default function AccountClient({ supabaseConfigured }: { supabaseConfigur
 
       {me ? (
         <>
-          {/* Memberships */}
-          <section className="card p-6">
-            <p className="kicker">Your memberships</p>
-            {me.memberships.length === 0 ? (
-              <div className="mt-3 text-sm leading-relaxed text-muted">
-                <p>No membership is linked to this account yet.</p>
-                <p className="mt-1">
-                  Bought a plan with this email? It will link automatically — tap Refresh. Otherwise{' '}
-                  <Link href="/membership" className="text-volt underline underline-offset-2">
-                    see membership details
-                  </Link>{' '}
-                  or{' '}
-                  <Link href="/join" className="text-volt underline underline-offset-2">
-                    send an enquiry
-                  </Link>
-                  .
+          {/* Summary */}
+          <div className="grid gap-4 md:grid-cols-3">
+            <section className="card p-5" data-testid="current-plan">
+              <p className="kicker flex items-center gap-1.5">
+                <Dumbbell size={14} aria-hidden /> Current plan
+              </p>
+              {current ? (
+                <>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <h2 className="display-italic text-2xl text-paper">{current.plan_name || 'Membership'}</h2>
+                    <span
+                      className={`rounded-full border px-2.5 py-0.5 text-[0.66rem] font-bold uppercase tracking-wider ${
+                        STATUS_STYLES[current.status] || 'border-white/15 bg-white/5 text-muted'
+                      }`}
+                    >
+                      {current.status.replace(/_/g, ' ')}
+                    </span>
+                  </div>
+                  <dl className="mt-3 space-y-1 text-sm">
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-muted">Started</dt>
+                      <dd className="text-paper">{formatDate(current.start_date)}</dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-muted">Valid until</dt>
+                      <dd className="text-paper">{formatDate(current.expiry_date)}</dd>
+                    </div>
+                    {current.price_paid_inr !== null ? (
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-muted">Paid</dt>
+                        <dd className="font-semibold text-volt">{formatINR(current.price_paid_inr)}</dd>
+                      </div>
+                    ) : null}
+                  </dl>
+                  {current.requested_plan_name ? (
+                    <p className="mt-3 rounded-lg border border-orange/40 bg-orange/10 px-3 py-2 text-xs leading-relaxed text-paper">
+                      Plan change requested: <span className="font-semibold">{current.requested_plan_name}</span> — pay at the gym desk to
+                      activate it.
+                    </p>
+                  ) : null}
+                </>
+              ) : (
+                <p className="mt-2 text-sm leading-relaxed text-muted">
+                  No active plan yet. Choose a plan below — the gym desk records your payment and activates it.
                 </p>
-              </div>
+              )}
+            </section>
+
+            <section className="card p-5" data-testid="upcoming-payment">
+              <p className="kicker flex items-center gap-1.5">
+                <CalendarClock size={14} aria-hidden /> Nearest upcoming payment
+              </p>
+              {current && upcoming ? (
+                <>
+                  <p className="mt-2 font-display text-2xl font-bold text-paper">{formatDate(upcoming.date)}</p>
+                  <p className="mt-1 text-xs text-muted">
+                    {upcoming.days === null
+                      ? ''
+                      : upcoming.days > 0
+                        ? `${upcoming.days} day${upcoming.days === 1 ? '' : 's'} left on your current plan`
+                        : upcoming.days === 0
+                          ? 'Renewal date is today'
+                          : `Renewal date passed ${Math.abs(upcoming.days)} day${Math.abs(upcoming.days) === 1 ? '' : 's'} ago`}
+                  </p>
+                  {upcoming.amount !== null ? (
+                    <p className="mt-3 text-sm text-paper">
+                      Renewal amount: <span className="font-semibold text-volt">{formatINR(upcoming.amount)}</span>
+                    </p>
+                  ) : null}
+                  <p className="mt-3 text-xs leading-relaxed text-muted">
+                    {upcoming.autoRenew
+                      ? 'Auto-renew is on for this membership.'
+                      : 'No automatic charge is set up — this is your next renewal date. Pay at the gym desk (or online once online payments are enabled).'}
+                  </p>
+                </>
+              ) : (
+                <p className="mt-2 text-sm leading-relaxed text-muted">No upcoming payment scheduled.</p>
+              )}
+            </section>
+
+            <section className="card p-5" data-testid="facilities">
+              <p className="kicker flex items-center gap-1.5">
+                <CheckCircle2 size={14} aria-hidden /> Facilities you can avail
+              </p>
+              {current ? (
+                facilities.length ? (
+                  <ul className="mt-2 space-y-1.5 text-sm text-paper/90">
+                    {facilities.map((f) => (
+                      <li key={f} className="flex items-start gap-2">
+                        <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-volt" aria-hidden /> {f}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-2 text-sm text-muted">Facilities for this plan are confirmed by the gym desk.</p>
+                )
+              ) : (
+                <p className="mt-2 text-sm leading-relaxed text-muted">Facilities appear here once a plan is active.</p>
+              )}
+            </section>
+          </div>
+
+          {/* Plans */}
+          <section className="card p-6">
+            <p className="kicker">Plans &amp; membership</p>
+            <p className="mt-1.5 text-sm leading-relaxed text-muted">
+              {me.payments_mode === 'disabled'
+                ? 'Online payment is not enabled yet. Request a plan or plan change here and pay at the gym desk (cash / UPI / card) — the team records the payment and activates it.'
+                : 'Choose a plan to continue to checkout.'}
+            </p>
+            {me.plans.length === 0 ? (
+              <p className="mt-4 text-sm text-muted">
+                No plans are open right now. Call the gym on {SITE.phoneDisplay}.
+              </p>
             ) : (
-              <div className="mt-4 grid gap-4">
-                {me.memberships.map((m) => {
-                  const canCancel = ['active', 'expiring', 'pending_payment'].includes(m.status);
-                  const canRenew = ['active', 'expiring', 'expired', 'lapsed'].includes(m.status);
+              <div className="mt-4 grid gap-4 md:grid-cols-3">
+                {me.plans.map((p) => {
+                  const isCurrent = Boolean(current && current.plan_id === p.id);
+                  const feats = asStringList(p.features).slice(0, 4);
+                  const busy = actionBusy === `request-plan:${p.id}`;
                   return (
-                    <article key={m.id} className="rounded-2xl border border-line bg-ink/50 p-5">
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                          <h2 className="display-italic text-2xl text-paper">{m.plan_name || 'Membership'}</h2>
-                          <p className="mt-1 text-xs text-muted">
-                            {m.start_date ? `Started ${m.start_date}` : 'Not started'}
-                            {m.expiry_date ? ` · Valid until ${m.expiry_date}` : ''}
-                            {m.auto_renew ? ' · Auto-renew on' : ''}
-                          </p>
-                        </div>
+                    <article key={p.id} className={`rounded-2xl border p-4 ${isCurrent ? 'border-volt/50 bg-volt/5' : 'border-line bg-ink/50'}`}>
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className="display-italic text-2xl text-paper">{p.name}</h3>
+                        {isCurrent ? (
+                          <span className="rounded-full border border-volt/50 px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-wider text-volt">
+                            Current
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="mt-1 text-sm text-paper">
+                        {p.price_inr !== null ? <span className="font-display text-xl font-bold text-volt">{formatINR(p.price_inr)}</span> : null}
+                        {p.duration_months ? <span className="text-xs text-muted"> / {p.duration_months} month{p.duration_months > 1 ? 's' : ''}</span> : null}
+                      </p>
+                      {p.description ? <p className="mt-1.5 text-xs leading-relaxed text-muted">{p.description}</p> : null}
+                      {feats.length ? (
+                        <ul className="mt-3 space-y-1 text-xs text-paper/85">
+                          {feats.map((f) => (
+                            <li key={f} className="flex items-start gap-1.5">
+                              <CheckCircle2 size={12} className="mt-0.5 shrink-0 text-volt" aria-hidden /> {f}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                      <button
+                        type="button"
+                        disabled={Boolean(actionBusy)}
+                        onClick={() => void accountAction('request-plan', { plan_id: p.id })}
+                        className="btn btn-volt mt-4 w-full py-2 text-sm disabled:opacity-60"
+                      >
+                        {busy ? <Loader2 size={15} className="animate-spin" aria-hidden /> : null}
+                        {isCurrent ? 'Renew this plan' : current ? 'Switch to this plan' : 'Buy this plan'}
+                      </button>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          {/* All memberships */}
+          <section className="card p-6">
+            <p className="kicker">Membership history</p>
+            {me.memberships.length === 0 ? (
+              <p className="mt-3 text-sm text-muted">No membership is linked to this account yet.</p>
+            ) : (
+              <div className="mt-4 grid gap-3">
+                {me.memberships.map((m) => (
+                  <article key={m.id} className="rounded-2xl border border-line bg-ink/50 p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <h3 className="font-display text-lg font-bold text-paper">{m.plan_name || 'Membership'}</h3>
+                        <p className="mt-0.5 text-xs text-muted">
+                          {m.start_date ? `Started ${formatDate(m.start_date)}` : 'Not started'}
+                          {m.expiry_date ? ` · Valid until ${formatDate(m.expiry_date)}` : ''}
+                          {m.auto_renew ? ' · Auto-renew on' : ''}
+                        </p>
+                        {m.requested_plan_name ? (
+                          <p className="mt-1 text-xs text-orange">Requested change: {m.requested_plan_name} (pending at gym desk)</p>
+                        ) : null}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {m.price_paid_inr !== null ? <span className="font-semibold text-volt">{formatINR(m.price_paid_inr)}</span> : null}
                         <span
-                          className={`rounded-full border px-3 py-1 text-[0.68rem] font-bold uppercase tracking-wider ${
+                          className={`rounded-full border px-2.5 py-0.5 text-[0.66rem] font-bold uppercase tracking-wider ${
                             STATUS_STYLES[m.status] || 'border-white/15 bg-white/5 text-muted'
                           }`}
                         >
                           {m.status.replace(/_/g, ' ')}
                         </span>
                       </div>
-                      <div className="mt-4 flex flex-wrap items-center gap-3">
-                        {m.price_paid_inr !== null ? (
-                          <span className="font-display text-xl font-bold text-volt">{formatINR(m.price_paid_inr)}</span>
-                        ) : null}
-                        {canRenew ? (
-                          <button
-                            type="button"
-                            disabled={actionBusy.startsWith('renew')}
-                            onClick={() => accountAction('renew', { membership_id: m.id })}
-                            className="btn btn-volt px-4 py-2 text-sm disabled:opacity-60"
-                          >
-                            {actionBusy === `renew:${m.id}` ? <Loader2 size={15} className="animate-spin" aria-hidden /> : null} Renew
-                          </button>
-                        ) : null}
-                        {canCancel ? (
-                          <button
-                            type="button"
-                            disabled={actionBusy.startsWith('cancel')}
-                            onClick={() => {
-                              const msg = m.auto_renew
-                                ? 'Cancel the auto-renewal for this membership? Your access stays active until the expiry date.'
-                                : 'Cancel this membership?';
-                              if (window.confirm(msg)) void accountAction('cancel', { membership_id: m.id });
-                            }}
-                            className="btn btn-ghost px-4 py-2 text-sm disabled:opacity-60"
-                          >
-                            {actionBusy === `cancel:${m.id}` ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <XCircle size={15} aria-hidden />}
-                            {m.auto_renew ? 'Cancel auto-renew' : 'Cancel membership'}
-                          </button>
-                        ) : null}
-                      </div>
-                    </article>
-                  );
-                })}
+                    </div>
+                  </article>
+                ))}
               </div>
             )}
+            <p className="mt-4 text-xs leading-relaxed text-muted">
+              Members cannot cancel or delete their membership from this page. To stop or change a plan, speak to the gym desk — only an admin
+              can cancel a membership or remove a member account.
+            </p>
+          </section>
+
+          {/* Payments / bills */}
+          <section className="card p-6">
+            <p className="kicker flex items-center gap-1.5">
+              <CreditCard size={14} aria-hidden /> Past payments &amp; bills
+            </p>
+            {me.payments.length === 0 ? (
+              <p className="mt-3 text-sm text-muted">No payments on this account yet.</p>
+            ) : (
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full min-w-[760px] text-left text-sm">
+                  <thead className="text-xs uppercase tracking-wider text-muted">
+                    <tr className="border-b border-line">
+                      <th className="py-2 pr-3 font-semibold">Date &amp; time</th>
+                      <th className="py-2 pr-3 font-semibold">Plan</th>
+                      <th className="py-2 pr-3 font-semibold">Amount</th>
+                      <th className="py-2 pr-3 font-semibold">Mode</th>
+                      <th className="py-2 pr-3 font-semibold">Paid</th>
+                      <th className="py-2 pr-3 font-semibold">Status</th>
+                      <th className="py-2 font-semibold">Reference</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {me.payments.map((p) => {
+                      const channel = paymentChannel(p.gateway);
+                      return (
+                        <tr key={p.id} className="border-b border-white/5 last:border-0">
+                          <td className="whitespace-nowrap py-3 pr-3 text-xs text-muted">{formatWhen(p.paid_at || p.created_at)}</td>
+                          <td className="py-3 pr-3 text-paper">{p.plan_name || '—'}</td>
+                          <td className="whitespace-nowrap py-3 pr-3 font-semibold text-paper">{formatINR(p.amount_inr)}</td>
+                          <td className="py-3 pr-3 text-paper/85">{paymentModeLabel(p.payment_mode, p.method)}</td>
+                          <td className="py-3 pr-3">
+                            <span className={`capitalize ${channel === 'offline' ? 'text-orange' : 'text-volt'}`}>{channel === 'offline' ? 'Offline at gym' : 'Online'}</span>
+                          </td>
+                          <td className="py-3 pr-3 capitalize text-paper/85">{p.status.replace(/_/g, ' ')}</td>
+                          <td className="py-3 font-mono text-xs text-muted">
+                            {p.razorpay_payment_id || (p.recorded_by_email ? `by ${p.recorded_by_email}` : p.id.slice(0, 8))}
+                            {p.reference_note ? <div className="font-sans text-[0.68rem] text-muted">{p.reference_note}</div> : null}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            <p className="mt-4 text-xs leading-relaxed text-muted">
+              Need a receipt or have a billing question? Call the gym on{' '}
+              <a href={SITE.phoneTel} className="text-volt underline underline-offset-2">
+                {SITE.phoneDisplay}
+              </a>
+              . See our{' '}
+              <Link href="/refunds" className="text-volt underline underline-offset-2">
+                Refund Policy
+              </Link>
+              .
+            </p>
           </section>
 
           {/* Profile */}
@@ -489,57 +612,17 @@ export default function AccountClient({ supabaseConfigured }: { supabaseConfigur
                 <input id="pf-phone" type="tel" inputMode="numeric" required className="field" value={editPhone} onChange={(e) => setEditPhone(e.target.value)} />
               </div>
               <div className="sm:col-span-2">
+                <p className="text-xs text-muted">
+                  Date of birth on file: <span className="font-semibold text-paper">{me.profile.date_of_birth ? formatDate(me.profile.date_of_birth) : 'not set'}</span>
+                  {' '}· Email: <span className="font-semibold text-paper">{me.profile.email}</span> (contact the gym desk to change these)
+                </p>
+              </div>
+              <div className="sm:col-span-2">
                 <button type="submit" disabled={actionBusy === 'profile'} className="btn btn-volt px-5 py-2.5 text-sm disabled:opacity-60">
                   {actionBusy === 'profile' ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <UserRound size={15} aria-hidden />} Save profile
                 </button>
               </div>
             </form>
-          </section>
-
-          {/* Payments / receipts */}
-          <section className="card p-6">
-            <p className="kicker">Payments &amp; receipts</p>
-            {me.payments.length === 0 ? (
-              <p className="mt-3 text-sm text-muted">No payments on this account yet.</p>
-            ) : (
-              <div className="mt-4 overflow-x-auto">
-                <table className="w-full min-w-[560px] text-left text-sm">
-                  <thead className="text-xs uppercase tracking-wider text-muted">
-                    <tr className="border-b border-line">
-                      <th className="py-2 pr-3 font-semibold">Date</th>
-                      <th className="py-2 pr-3 font-semibold">Plan</th>
-                      <th className="py-2 pr-3 font-semibold">Amount</th>
-                      <th className="py-2 pr-3 font-semibold">Status</th>
-                      <th className="py-2 font-semibold">Reference</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {me.payments.map((p) => (
-                      <tr key={p.id} className="border-b border-white/5 last:border-0">
-                        <td className="py-3 pr-3 text-muted">{p.created_at?.slice(0, 10)}</td>
-                        <td className="py-3 pr-3 text-paper">{p.plan_name || '—'}</td>
-                        <td className="py-3 pr-3 font-semibold text-paper">{formatINR(p.amount_inr)}</td>
-                        <td className="py-3 pr-3">
-                          <span className="capitalize text-paper/85">{p.status.replace(/_/g, ' ')}</span>
-                        </td>
-                        <td className="py-3 font-mono text-xs text-muted">{p.razorpay_payment_id || p.id.slice(0, 8)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            <p className="mt-4 text-xs leading-relaxed text-muted">
-              Need a receipt or have a billing question? Call the gym on{' '}
-              <a href={SITE.phoneTel} className="text-volt underline underline-offset-2">
-                {SITE.phoneDisplay}
-              </a>{' '}
-              with your payment reference. See our{' '}
-              <Link href="/refunds" className="text-volt underline underline-offset-2">
-                Refund Policy
-              </Link>
-              .
-            </p>
           </section>
         </>
       ) : null}

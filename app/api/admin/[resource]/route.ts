@@ -17,10 +17,13 @@ import {
   adminAddSchema,
   adminUpdateSchema,
   siteUpdateSchema,
+  memberActionSchema,
+  offlinePaymentSchema,
 } from '@/lib/validation';
 import { getPaymentsMode, razorpayRefund } from '@/lib/payments';
 import { addMonths, isoDate, newMockId } from '@/lib/fulfillment';
 import { toCsv } from '@/lib/csv';
+import { normalizeEmail } from '@/lib/account-rules';
 
 export const dynamic = 'force-dynamic';
 
@@ -115,6 +118,7 @@ const EXPORT_PERMISSIONS: Record<string, { label: string; perms: AdminPermission
   leads: { label: 'leads', perms: ['exports.download', 'leads.view'] },
   trials: { label: 'trials', perms: ['exports.download', 'trials.view'] },
   enquiries: { label: 'enquiries', perms: ['exports.download', 'enquiries.view'] },
+  members: { label: 'members', perms: ['exports.download', 'memberships.view'] },
   memberships: { label: 'memberships', perms: ['exports.download', 'memberships.view'] },
   payments: { label: 'payments', perms: ['exports.download', 'payments.view'] },
   plans: { label: 'plans', perms: ['exports.download', 'plans.view'] },
@@ -211,18 +215,45 @@ export async function GET(req: Request, ctx: { params: Promise<{ resource: strin
           rows: await sql`select id, slug, title, description, price_inr, duration_months, inclusions, terms_notes, valid_from::text, valid_to::text, active, terms_status, created_at::text from public.offers order by created_at desc`,
         });
       }
+      case 'members': {
+        if (!can(admin, 'memberships.view')) return denied();
+        try {
+          await sql`select public.t3_purge_removed_accounts()`;
+        } catch (err) {
+          console.warn('[api/admin members] purge skipped:', err instanceof Error ? err.message : err);
+        }
+        return json({
+          ok: true,
+          rows: await sql`
+            select r.id, r.email, r.full_name, r.phone, r.date_of_birth::text, r.status, r.user_id, r.added_by_email,
+                   r.claimed_at::text, r.removed_at::text, r.removed_by_email, r.restore_until::text, r.created_at::text,
+                   lm.plan_name, lm.membership_status, lm.expiry_date::text as expiry_date
+            from public.account_registry r
+            left join lateral (
+              select mp.name as plan_name, m.status as membership_status, m.expiry_date
+              from public.memberships m left join public.membership_plans mp on mp.id = m.plan_id
+              where (r.user_id is not null and m.user_id = r.user_id)
+                 or (r.user_id is null and lower(m.member_email) = r.email)
+              order by (m.status in ('active', 'expiring')) desc, m.created_at desc
+              limit 1
+            ) lm on true
+            where r.kind = 'member'
+            order by (r.status = 'removed') asc, r.created_at desc
+            limit 1000`,
+        });
+      }
       case 'memberships': {
         if (!can(admin, 'memberships.view')) return denied();
         return json({
           ok: true,
-          rows: await sql`select m.id, m.member_name, m.member_phone, m.member_email, m.status, m.start_date::text, m.expiry_date::text, m.auto_renew, m.price_paid_inr, m.cancelled_at::text, m.created_at::text, m.updated_at::text, mp.name as plan_name, mp.slug as plan_slug, (select p.status from public.payments p where p.membership_id = m.id order by p.created_at desc limit 1) as last_payment_status from public.memberships m left join public.membership_plans mp on mp.id = m.plan_id order by m.created_at desc limit 1000`,
+          rows: await sql`select m.id, m.user_id, m.member_name, m.member_phone, m.member_email, m.status, m.start_date::text, m.expiry_date::text, m.auto_renew, m.price_paid_inr, m.cancelled_at::text, m.created_at::text, m.updated_at::text, mp.name as plan_name, mp.slug as plan_slug, rp.name as requested_plan_name, (select p.status from public.payments p where p.membership_id = m.id order by p.created_at desc limit 1) as last_payment_status from public.memberships m left join public.membership_plans mp on mp.id = m.plan_id left join public.membership_plans rp on rp.id = m.requested_plan_id order by m.created_at desc limit 1000`,
         });
       }
       case 'payments': {
         if (!can(admin, 'payments.view')) return denied();
         return json({
           ok: true,
-          rows: await sql`select p.id, p.amount_inr, p.currency, p.status, p.gateway, p.razorpay_order_id, p.razorpay_payment_id, p.method, p.failure_reason, p.refund_id, p.created_at::text, p.verified_at::text, m.member_name, m.member_phone, mp.name as plan_name, p.membership_id from public.payments p left join public.memberships m on m.id = p.membership_id left join public.membership_plans mp on mp.id = p.plan_id order by p.created_at desc limit 1000`,
+          rows: await sql`select p.id, p.amount_inr, p.currency, p.status, p.gateway, p.payment_mode, p.razorpay_order_id, p.razorpay_payment_id, p.method, p.payment_mode, p.paid_at::text, p.recorded_by_email, p.reference_note, p.failure_reason, p.refund_id, p.created_at::text, p.verified_at::text, m.member_name, m.member_phone, m.member_email, mp.name as plan_name, p.membership_id from public.payments p left join public.memberships m on m.id = p.membership_id left join public.membership_plans mp on mp.id = p.plan_id order by coalesce(p.paid_at, p.created_at) desc limit 1000`,
         });
       }
       case 'trainers': {
@@ -249,22 +280,33 @@ export async function GET(req: Request, ctx: { params: Promise<{ resource: strin
       case 'admins': {
         if (!can(admin, 'admins.view')) return denied();
         const raw = await sql<
-          { id: string; email: string | null; full_name: string | null; created_at: string; is_super_admin: boolean | null; permissions: unknown }[]
+          {
+            id: string;
+            user_id: string | null;
+            email: string;
+            full_name: string | null;
+            status: string;
+            claimed_at: string | null;
+            created_at: string;
+            is_super_admin: boolean;
+            permissions: unknown;
+          }[]
         >`
-          select p.id, p.email, p.full_name, p.created_at::text,
-                 ap.is_super_admin, ap.permissions
-          from public.profiles p
-          left join public.admin_permissions ap on ap.admin_id = p.id
-          where p.role = 'admin'
-          order by ap.is_super_admin desc nulls last, p.created_at asc
+          select id, user_id, email, full_name, status, claimed_at::text, created_at::text, is_super_admin, permissions
+          from public.account_registry
+          where kind = 'admin' and status in ('pending', 'active')
+          order by is_super_admin desc, created_at asc
         `;
         const rows = raw.map((r) => {
           const is_super_admin = Boolean(r.is_super_admin);
           return {
             id: r.id,
+            user_id: r.user_id,
             email: r.email,
             full_name: r.full_name,
+            status: r.status,
             created_at: r.created_at,
+            claimed_at: r.claimed_at,
             is_super_admin,
             permissions: is_super_admin ? [] : expandAdminPermissions(r.permissions),
           };
@@ -293,8 +335,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ resource: strin
         if (type === 'leads') rows = await sql`select id, name, phone, email, goal, source, utm_source, utm_medium, utm_campaign, status, trial_status, notes, consent, created_at::text from public.leads order by created_at desc`;
         else if (type === 'trials') rows = await sql`select id, name, phone, email, preferred_date::text, preferred_slot, interest, status, notes, created_at::text from public.trials order by created_at desc`;
         else if (type === 'enquiries') rows = await sql`select id, name, phone, email, topic, message, status, created_at::text from public.enquiries order by created_at desc`;
+        else if (type === 'members') rows = await sql`select r.email, r.full_name, r.phone, r.date_of_birth::text, r.status, r.added_by_email, r.claimed_at::text, r.removed_at::text, r.restore_until::text, r.created_at::text from public.account_registry r where r.kind = 'member' order by r.created_at desc`;
         else if (type === 'memberships') rows = await sql`select m.id, m.member_name, m.member_phone, m.member_email, mp.name as plan, m.status, m.start_date::text, m.expiry_date::text, m.price_paid_inr, m.auto_renew, m.created_at::text from public.memberships m left join public.membership_plans mp on mp.id = m.plan_id order by m.created_at desc`;
-        else if (type === 'payments') rows = await sql`select p.id, m.member_name, m.member_phone, mp.name as plan, p.amount_inr, p.currency, p.status, p.gateway, p.razorpay_order_id, p.razorpay_payment_id, p.method, p.created_at::text, p.verified_at::text from public.payments p left join public.memberships m on m.id = p.membership_id left join public.membership_plans mp on mp.id = p.plan_id order by p.created_at desc`;
+        else if (type === 'payments') rows = await sql`select p.id, m.member_name, m.member_phone, m.member_email, mp.name as plan, p.amount_inr, p.currency, p.status, p.gateway, p.payment_mode, p.method, p.paid_at::text, p.recorded_by_email, p.reference_note, p.razorpay_order_id, p.razorpay_payment_id, p.created_at::text, p.verified_at::text from public.payments p left join public.memberships m on m.id = p.membership_id left join public.membership_plans mp on mp.id = p.plan_id order by coalesce(p.paid_at, p.created_at) desc`;
         else if (type === 'plans') rows = await sql`select slug, name, description, duration_months, price_inr, joining_fee_inr, pt_included, seats_total, seats_sold, active, terms_status, features, sort_order, created_at::text from public.membership_plans order by sort_order asc`;
         else if (type === 'offers') rows = await sql`select slug, title, description, price_inr, duration_months, inclusions, terms_notes, valid_from::text, valid_to::text, active, terms_status, created_at::text from public.offers order by created_at desc`;
         else if (type === 'trainers') rows = await sql`select id, name, role_title, specializations, bio, photo_url, verified, active, sort_order, created_at::text from public.trainers order by sort_order asc`;
@@ -550,6 +593,248 @@ export async function POST(req: Request, ctx: { params: Promise<{ resource: stri
         await audit(`membership.${d.action}`, 'memberships', d.id, { notes: d.notes || null, previous_status: m.status });
         return json({ ok: true });
       }
+      case 'payments': {
+        if (!can(admin, 'payments.manage')) return denied();
+        const action = (body as { action?: string }).action;
+        if (action !== 'record_offline') return json({ ok: false, error: 'Unknown payment action' }, 400);
+        const parsed = offlinePaymentSchema.safeParse(body);
+        if (!parsed.success) return json({ ok: false, error: parsed.error.issues[0]?.message || 'Invalid payment details' }, 400);
+        const d = parsed.data;
+        type PlanRow = {
+          id: string;
+          slug: string;
+          name: string;
+          price_inr: number | null;
+          duration_months: number | null;
+          auto_renew: boolean;
+        };
+        const plans = d.plan_id
+          ? await sql<PlanRow[]>`select id, slug, name, price_inr, duration_months, auto_renew from public.membership_plans where id = ${d.plan_id} limit 1`
+          : await sql<PlanRow[]>`select id, slug, name, price_inr, duration_months, auto_renew from public.membership_plans where slug = ${d.plan_slug || ''} limit 1`;
+        const plan = plans[0];
+        if (!plan) return json({ ok: false, error: 'Plan not found.' }, 404);
+        if (plan.price_inr === null || plan.price_inr <= 0 || plan.duration_months === null) {
+          return json({ ok: false, error: 'Set a confirmed price and duration for this plan before recording a payment.' }, 400);
+        }
+
+        const memberEmail = normalizeEmail(d.member_email);
+        const regRows = await sql<
+          { id: string; email: string; full_name: string | null; phone: string | null; user_id: string | null; status: string }[]
+        >`
+          select id, email, full_name, phone, user_id, status from public.account_registry
+          where email = ${memberEmail} and kind = 'member' limit 1`;
+        const reg = regRows[0];
+        if (!reg) return json({ ok: false, error: 'Add this member in the Members tab first, then record the payment.' }, 404);
+        if (reg.status === 'removed') {
+          return json({ ok: false, error: 'This member is removed. Restore the member before recording a payment.' }, 409);
+        }
+        const memberName = (reg.full_name || d.member_name || '').trim() || reg.email.split('@')[0];
+        const memberPhone = (d.member_phone || reg.phone || '').trim();
+        if (!memberPhone) {
+          return json({ ok: false, error: 'This member has no mobile number on file. Add a mobile number for the member first.' }, 400);
+        }
+
+        const [{ today }] = await sql<{ today: string }[]>`select (now() at time zone 'Asia/Kolkata')::date::text as today`;
+        const price = plan.price_inr;
+        const months = plan.duration_months;
+
+        const result = await sql.begin(async (tx) => {
+          const existing = reg.user_id
+            ? await tx<{ id: string; plan_id: string | null; status: string; start_date: string | null; expiry_date: string | null }[]>`
+                select id, plan_id, status, start_date::text, expiry_date::text from public.memberships
+                where user_id = ${reg.user_id} and status in ('active', 'expiring')
+                order by created_at desc limit 1 for update`
+            : await tx<{ id: string; plan_id: string | null; status: string; start_date: string | null; expiry_date: string | null }[]>`
+                select id, plan_id, status, start_date::text, expiry_date::text from public.memberships
+                where user_id is null and lower(member_email) = ${reg.email} and status in ('active', 'expiring')
+                order by created_at desc limit 1 for update`;
+          const current = existing[0];
+          let membershipId: string;
+          let kind: 'new' | 'renewal' | 'plan_change';
+          if (current) {
+            const samePlan = current.plan_id === plan.id;
+            const base =
+              samePlan && current.expiry_date && current.expiry_date >= today
+                ? new Date(`${current.expiry_date}T00:00:00Z`)
+                : new Date(`${today}T00:00:00Z`);
+            const newExpiry = isoDate(addMonths(base, months));
+            const startDate = samePlan ? null : today;
+            await tx`
+              update public.memberships set
+                plan_id = ${plan.id},
+                status = 'active',
+                start_date = ${startDate ?? current.start_date},
+                expiry_date = ${newExpiry},
+                price_paid_inr = ${price},
+                auto_renew = ${plan.auto_renew},
+                cancelled_at = null,
+                requested_plan_id = null,
+                requested_at = null,
+                member_name = ${memberName},
+                member_phone = ${memberPhone},
+                member_email = ${reg.email},
+                user_id = coalesce(user_id, ${reg.user_id}),
+                updated_at = now()
+              where id = ${current.id}`;
+            membershipId = current.id;
+            kind = samePlan ? 'renewal' : 'plan_change';
+          } else {
+            const expiry = isoDate(addMonths(new Date(`${today}T00:00:00Z`), months));
+            const inserted = await tx<{ id: string }[]>`
+              insert into public.memberships
+                (user_id, plan_id, member_name, member_phone, member_email, status, start_date, expiry_date, auto_renew, price_paid_inr)
+              values
+                (${reg.user_id}, ${plan.id}, ${memberName}, ${memberPhone}, ${reg.email}, 'active', ${today}, ${expiry}, ${plan.auto_renew}, ${price})
+              returning id`;
+            membershipId = inserted[0].id;
+            kind = 'new';
+          }
+          const pay = await tx<{ id: string }[]>`
+            insert into public.payments
+              (membership_id, user_id, plan_id, amount_inr, currency, status, gateway, method, payment_mode,
+               paid_at, verified_at, recorded_by, recorded_by_email, reference_note, raw_meta)
+            values
+              (${membershipId}, ${reg.user_id}, ${plan.id}, ${price}, 'INR', 'captured', 'offline', ${d.payment_mode}, ${d.payment_mode},
+               now(), now(), ${admin.id}, ${admin.email}, ${d.reference_note || null}, ${tx.json({ source: 'admin_offline', kind } as never)})
+            returning id`;
+          return { paymentId: pay[0].id, membershipId, kind };
+        });
+
+        await audit('payment.offline_recorded', 'payments', result.paymentId, {
+          member_email: reg.email,
+          plan: plan.name,
+          amount_inr: price,
+          payment_mode: d.payment_mode,
+          membership_id: result.membershipId,
+          kind: result.kind,
+        });
+        return json({ ok: true, ...result });
+      }
+      case 'members': {
+        if (!can(admin, 'memberships.manage')) return denied();
+        const parsed = memberActionSchema.safeParse(body);
+        if (!parsed.success) return json({ ok: false, error: parsed.error.issues[0]?.message || 'Invalid member details' }, 400);
+        const d = parsed.data;
+
+        if (d.action === 'add') {
+          if (!d.email) return json({ ok: false, error: 'Enter a valid email address.' }, 400);
+          const email = normalizeEmail(d.email);
+          const existing = await sql<{ id: string; kind: string; status: string }[]>`
+            select id, kind, status from public.account_registry where email = ${email} limit 1`;
+          if (existing[0]) {
+            const e = existing[0];
+            if (e.kind === 'admin') return json({ ok: false, error: 'This email already belongs to an admin account.' }, 409);
+            if (e.status === 'removed') {
+              return json({ ok: false, error: 'This member was removed. Restore them from the removed list within 30 days.' }, 409);
+            }
+            if (e.status === 'active') return json({ ok: false, error: 'This email is already an active member.' }, 409);
+            return json({ ok: false, error: 'This email is already added and waiting for the member to set up their password.' }, 409);
+          }
+          const fullName = (d.full_name || '').trim() || null;
+          const phone = (d.phone || '').trim() || null;
+          const rows = await sql<{ id: string }[]>`
+            insert into public.account_registry (email, kind, full_name, phone, status, added_by, added_by_email)
+            values (${email}, 'member', ${fullName}, ${phone}, 'pending', ${admin.id}, ${admin.email}) returning id`;
+          await audit('member.added_to_registry', 'account_registry', rows[0].id, { email, full_name: fullName, phone });
+          return json({
+            ok: true,
+            id: rows[0].id,
+            message: `${email} added. Share /account/signup — they enter this email, then set their date of birth and password.`,
+          });
+        }
+
+        if (!d.id) return json({ ok: false, error: 'Missing member id.' }, 400);
+        const found = await sql<
+          { id: string; email: string; status: string; user_id: string | null; restore_until: string | null }[]
+        >`
+          select id, email, status, user_id, restore_until::text from public.account_registry
+          where id = ${d.id} and kind = 'member' limit 1`;
+        const target = found[0];
+        if (!target) return json({ ok: false, error: 'Member not found.' }, 404);
+
+        if (d.action === 'remove') {
+          if (target.status === 'removed') return json({ ok: false, error: 'This member is already removed.' }, 409);
+          if (target.status === 'pending' || !target.user_id) {
+            await sql`delete from public.account_registry where id = ${target.id}`;
+            await audit('member.invite_cancelled', 'account_registry', target.id, { email: target.email });
+            return json({ ok: true, pending_removed: true, message: `${target.email} invite removed.` });
+          }
+          const updated = await sql<{ restore_until: string }[]>`
+            update public.account_registry
+            set status = 'removed', removed_at = now(), removed_by = ${admin.id}, removed_by_email = ${admin.email},
+                restore_until = now() + interval '30 days', updated_at = now()
+            where id = ${target.id} and status = 'active'
+            returning restore_until::text`;
+          if (!updated[0]) return json({ ok: false, error: 'This member could not be removed. Reload and try again.' }, 409);
+          await sql`
+            update public.profiles
+            set deleted_at = now(), removed_by_email = ${admin.email}, restore_until = now() + interval '30 days', updated_at = now()
+            where id = ${target.user_id}`;
+          try {
+            await sql`delete from auth.sessions where user_id = ${target.user_id}`;
+          } catch (err) {
+            console.warn('[api/admin members remove] session revoke skipped:', err instanceof Error ? err.message : err);
+          }
+          await audit('member.removed', 'account_registry', target.id, {
+            email: target.email,
+            restore_until: updated[0].restore_until,
+            user_id: target.user_id,
+          });
+          return json({
+            ok: true,
+            restore_until: updated[0].restore_until,
+            message: `${target.email} removed. They can be restored within 30 days; after that they are permanently deleted.`,
+          });
+        }
+
+        if (d.action === 'restore') {
+          if (target.status !== 'removed') return json({ ok: false, error: 'This member is not removed.' }, 409);
+          const [windowRow] = await sql<{ open: boolean }[]>`
+            select (${target.restore_until}::timestamptz is not null and ${target.restore_until}::timestamptz > now()) as open`;
+          if (!windowRow?.open) {
+            return json({ ok: false, error: 'The 30-day restore window has passed. This member can only be permanently deleted.' }, 410);
+          }
+          await sql.begin(async (tx) => {
+            if (target.user_id) {
+              const active = await tx<{ id: string }[]>`
+                select id from public.profiles where id = ${target.user_id} limit 1`;
+              if (!active[0]) throw new Error('MISSING_AUTH_PROFILE');
+            }
+            await tx`
+              update public.account_registry
+              set status = 'active', removed_at = null, removed_by = null, removed_by_email = null, restore_until = null, updated_at = now()
+              where id = ${target.id}`;
+            if (target.user_id) {
+              await tx`
+                update public.profiles
+                set deleted_at = null, removed_by_email = null, restore_until = null, updated_at = now()
+                where id = ${target.user_id}`;
+            }
+          });
+          await audit('member.restored', 'account_registry', target.id, { email: target.email });
+          return json({ ok: true, message: `${target.email} restored. Their membership history is intact.` });
+        }
+
+        if (d.action === 'purge') {
+          if (target.status !== 'removed') {
+            return json({ ok: false, error: 'Remove the member first. The 30-day restore window applies before permanent deletion.' }, 409);
+          }
+          await sql.begin(async (tx) => {
+            if (target.user_id) {
+              await tx`delete from public.memberships where user_id = ${target.user_id}`;
+              await tx`delete from auth.users where id = ${target.user_id}`;
+            }
+            await tx`delete from public.account_registry where id = ${target.id}`;
+            await tx`
+              insert into public.audit_logs (actor_id, actor_email, action, entity, entity_id, details)
+              values (${admin.id}, ${admin.email}, 'member.purged', 'account_registry', ${target.id},
+                      ${tx.json({ email: target.email, user_id: target.user_id } as never)})`;
+          });
+          return json({ ok: true, message: `${target.email} permanently deleted.` });
+        }
+
+        return json({ ok: false, error: 'Unknown member action.' }, 400);
+      }
       case 'trainers': {
         if (!can(admin, 'trainers.edit')) return denied();
         const parsed = trainerSchema.safeParse(body);
@@ -651,23 +936,23 @@ export async function POST(req: Request, ctx: { params: Promise<{ resource: stri
         if (!can(admin, 'admins.manage')) return denied();
         const action = (body as { action?: string }).action;
         const supabase = serviceSupabase();
-        if (!supabase) {
-          return json({ ok: false, error: 'Admin account management needs SUPABASE_SERVICE_ROLE_KEY configured on the server.' }, 503);
-        }
         const actorIsSuper = admin.admin.is_super_admin;
         const actorPerms = admin.admin.permissions;
 
-        async function findAuthUserByEmail(email: string) {
-          let page = 1;
-          while (page <= 20) {
-            const { data, error } = await supabase!.auth.admin.listUsers({ page, perPage: 200 });
-            if (error) throw error;
-            const found = data.users.find((u) => (u.email || '').toLowerCase() === email.toLowerCase());
-            if (found) return found;
-            if (data.users.length < 200) return null;
-            page += 1;
-          }
-          return null;
+        type AdminRegistryRow = {
+          id: string;
+          user_id: string | null;
+          email: string;
+          full_name: string | null;
+          status: string;
+          is_super_admin: boolean;
+          permissions: unknown;
+        };
+        async function findRegistry(id: string): Promise<AdminRegistryRow | undefined> {
+          const rows = await sql<AdminRegistryRow[]>`
+            select id, user_id, email, full_name, status, is_super_admin, permissions
+            from public.account_registry where id = ${id} and kind = 'admin' limit 1`;
+          return rows[0];
         }
 
         if (action === 'add') {
@@ -676,7 +961,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ resource: stri
           const d = parsed.data;
           const wantSuper = Boolean(d.is_super_admin);
           if (wantSuper && !actorIsSuper) {
-            return json({ ok: false, error: 'Only a super admin can create another super admin.' }, 403);
+            return json({ ok: false, error: 'Only a super admin can add another super admin.' }, 403);
           }
           let perms = d.permissions === undefined ? expandAdminPermissions(DEFAULT_ADMIN_PERMISSIONS) : expandAdminPermissions(d.permissions);
           if (wantSuper) perms = [];
@@ -684,64 +969,37 @@ export async function POST(req: Request, ctx: { params: Promise<{ resource: stri
             const extra = perms.filter((p) => !actorPerms.includes(p));
             if (extra.length) return json({ ok: false, error: 'You can only grant permissions your own admin account has.' }, 403);
           }
-          const password = d.password || '';
-          if (password && password.length < 6) {
-            return json({ ok: false, error: 'Password must be at least 6 characters (Supabase minimum).' }, 400);
+          const email = normalizeEmail(d.email);
+          const existing = await sql<{ id: string; kind: string; status: string }[]>`
+            select id, kind, status from public.account_registry where email = ${email} limit 1`;
+          if (existing[0]) {
+            if (existing[0].kind === 'admin') {
+              return json({ ok: false, error: 'This email is already added as an admin. Edit their access instead.' }, 409);
+            }
+            return json({ ok: false, error: 'This email already belongs to a member account. Use a different email for the admin.' }, 409);
           }
-          let authUser = await findAuthUserByEmail(d.email);
-          if (authUser) {
-            const existingProfile = await sql<{ role: string }[]>`select role from public.profiles where id = ${authUser.id} limit 1`;
-            if (existingProfile[0]?.role === 'admin') {
-              return json({ ok: false, error: 'This email is already an admin. Edit their permissions instead.' }, 409);
-            }
-            const { error: upErr } = await supabase.auth.admin.updateUserById(authUser.id, {
-              ...(password ? { password } : {}),
-              email_confirm: true,
-              user_metadata: { ...(authUser.user_metadata || {}), full_name: d.full_name },
-            });
-            if (upErr) return json({ ok: false, error: upErr.message || 'Could not update the existing account.' }, 400);
-          } else {
-            if (!password) {
-              return json({ ok: false, error: 'Set a temporary password (at least 6 characters) for the new admin.' }, 400);
-            }
-            const { data: created, error: createErr } = await supabase.auth.admin.createUser({
-              email: d.email,
-              password,
-              email_confirm: true,
-              user_metadata: { full_name: d.full_name },
-            });
-            if (createErr || !created.user) {
-              return json({ ok: false, error: createErr?.message || 'Could not create the admin account.' }, 400);
-            }
-            authUser = created.user;
-          }
-          await sql`
-            insert into public.profiles (id, email, full_name, role)
-            values (${authUser.id}, ${d.email}, ${d.full_name}, 'admin')
-            on conflict (id) do update set email = excluded.email, full_name = excluded.full_name, role = 'admin', updated_at = now()`;
-          await sql`
-            insert into public.admin_permissions (admin_id, is_super_admin, permissions)
-            values (${authUser.id}, ${wantSuper}, ${sql.json(perms as never)})
-            on conflict (admin_id) do update set is_super_admin = excluded.is_super_admin, permissions = excluded.permissions, updated_at = now()`;
-          await audit(wantSuper ? 'admin.super_added' : 'admin.added', 'admin_permissions', authUser.id, {
-            email: d.email,
+          const fullName = (d.full_name || '').trim() || email.split('@')[0];
+          const rows = await sql<{ id: string }[]>`
+            insert into public.account_registry (email, kind, full_name, is_super_admin, permissions, status, added_by, added_by_email)
+            values (${email}, 'admin', ${fullName}, ${wantSuper}, ${sql.json(perms as never)}, 'pending', ${admin.id}, ${admin.email})
+            returning id`;
+          await audit(wantSuper ? 'admin.invite_super_added' : 'admin.invite_added', 'account_registry', rows[0].id, {
+            email,
             is_super_admin: wantSuper,
             permissions: wantSuper ? ['*'] : perms,
           });
-          return json({ ok: true, id: authUser.id });
+          return json({
+            ok: true,
+            id: rows[0].id,
+            message: `${email} added. They can now create their password at /admin/signup using this email.`,
+          });
         }
 
         if (action === 'update') {
           const parsed = adminUpdateSchema.safeParse(body);
           if (!parsed.success) return json({ ok: false, error: parsed.error.issues[0]?.message || 'Invalid admin details' }, 400);
           const d = parsed.data;
-          const targetRows = await sql<
-            { id: string; email: string | null; full_name: string | null; is_super_admin: boolean; permissions: unknown }[]
-          >`
-            select p.id, p.email, p.full_name, coalesce(ap.is_super_admin, false) as is_super_admin, coalesce(ap.permissions, '[]'::jsonb) as permissions
-            from public.profiles p left join public.admin_permissions ap on ap.admin_id = p.id
-            where p.id = ${d.id} and p.role = 'admin' limit 1`;
-          const target = targetRows[0];
+          const target = await findRegistry(d.id);
           if (!target) return json({ ok: false, error: 'Admin not found' }, 404);
           const targetIsSuper = Boolean(target.is_super_admin);
           if (targetIsSuper && !actorIsSuper) {
@@ -757,27 +1015,37 @@ export async function POST(req: Request, ctx: { params: Promise<{ resource: stri
             const extra = nextPerms.filter((p) => !actorPerms.includes(p));
             if (extra.length) return json({ ok: false, error: 'You can only grant permissions your own admin account has.' }, 403);
           }
-          if (target.id === admin.id && (nextSuper !== targetIsSuper || !sameList(nextPerms, currentPerms))) {
+          const isSelf = target.user_id === admin.id;
+          if (isSelf && (nextSuper !== targetIsSuper || !sameList(nextPerms, currentPerms))) {
             return json({ ok: false, error: 'You cannot change your own permissions or super-admin flag. Ask another super admin.' }, 400);
           }
-          if (targetIsSuper && !nextSuper) {
+          if (targetIsSuper && !nextSuper && target.status === 'active') {
             const [{ count }] = await sql<{ count: number }[]>`
-              select count(*)::int as count from public.admin_permissions where is_super_admin = true and admin_id <> ${target.id}`;
+              select count(*)::int as count from public.account_registry
+              where kind = 'admin' and status = 'active' and is_super_admin = true and id <> ${target.id}`;
             if (count < 1) return json({ ok: false, error: 'You cannot remove the last super admin.' }, 400);
           }
-          await sql`update public.profiles set full_name = ${d.full_name}, updated_at = now() where id = ${d.id}`;
+          const fullName = d.full_name.trim() || target.full_name || target.email.split('@')[0];
           await sql`
-            insert into public.admin_permissions (admin_id, is_super_admin, permissions)
-            values (${d.id}, ${nextSuper}, ${sql.json(nextPerms as never)})
-            on conflict (admin_id) do update set is_super_admin = excluded.is_super_admin, permissions = excluded.permissions, updated_at = now()`;
-          const { error: metaErr } = await supabase.auth.admin.updateUserById(d.id, {
-            user_metadata: { full_name: d.full_name },
-          });
-          if (metaErr) console.warn('[api/admin admins update] auth metadata:', metaErr.message);
-          await audit('admin.updated', 'admin_permissions', d.id, {
+            update public.account_registry
+            set full_name = ${fullName}, is_super_admin = ${nextSuper}, permissions = ${sql.json(nextPerms as never)}, updated_at = now()
+            where id = ${target.id}`;
+          if (target.status === 'active' && target.user_id) {
+            await sql`update public.profiles set full_name = ${fullName}, updated_at = now() where id = ${target.user_id}`;
+            await sql`
+              insert into public.admin_permissions (admin_id, is_super_admin, permissions)
+              values (${target.user_id}, ${nextSuper}, ${sql.json(nextPerms as never)})
+              on conflict (admin_id) do update set is_super_admin = excluded.is_super_admin, permissions = excluded.permissions, updated_at = now()`;
+            if (supabase) {
+              const { error: metaErr } = await supabase.auth.admin.updateUserById(target.user_id, { user_metadata: { full_name: fullName } });
+              if (metaErr) console.warn('[api/admin admins update] auth metadata:', metaErr.message);
+            }
+          }
+          await audit('admin.updated', 'account_registry', target.id, {
             email: target.email,
             is_super_admin: nextSuper,
             permissions: nextSuper ? ['*'] : nextPerms,
+            claimed: target.status === 'active',
           });
           return json({ ok: true });
         }
@@ -785,44 +1053,54 @@ export async function POST(req: Request, ctx: { params: Promise<{ resource: stri
         if (action === 'remove') {
           const parsed = z.object({ action: z.literal('remove'), id: z.string().uuid() }).safeParse(body);
           if (!parsed.success) return json({ ok: false, error: 'Invalid admin id' }, 400);
-          const targetRows = await sql<{ id: string; email: string | null; is_super_admin: boolean }[]>`
-            select p.id, p.email, coalesce(ap.is_super_admin, false) as is_super_admin
-            from public.profiles p left join public.admin_permissions ap on ap.admin_id = p.id
-            where p.id = ${parsed.data.id} and p.role = 'admin' limit 1`;
-          const target = targetRows[0];
+          const target = await findRegistry(parsed.data.id);
           if (!target) return json({ ok: false, error: 'Admin not found' }, 404);
-          if (target.id === admin.id) return json({ ok: false, error: 'You cannot remove your own admin access.' }, 400);
+          if (target.user_id && target.user_id === admin.id) {
+            return json({ ok: false, error: 'You cannot remove your own admin access.' }, 400);
+          }
           if (target.is_super_admin) {
             if (!actorIsSuper) return json({ ok: false, error: 'Only a super admin can remove a super admin.' }, 403);
-            const [{ count }] = await sql<{ count: number }[]>`
-              select count(*)::int as count from public.admin_permissions where is_super_admin = true and admin_id <> ${target.id}`;
-            if (count < 1) return json({ ok: false, error: 'You cannot remove the last super admin.' }, 400);
+            if (target.status === 'active') {
+              const [{ count }] = await sql<{ count: number }[]>`
+                select count(*)::int as count from public.account_registry
+                where kind = 'admin' and status = 'active' and is_super_admin = true and id <> ${target.id}`;
+              if (count < 1) return json({ ok: false, error: 'You cannot remove the last super admin.' }, 400);
+            }
+          }
+          if (target.status === 'pending' || !target.user_id) {
+            await sql`delete from public.account_registry where id = ${target.id}`;
+            await audit('admin.invite_revoked', 'account_registry', target.id, { email: target.email });
+            return json({ ok: true, message: `${target.email} admin invite removed.` });
           }
           await sql.begin(async (tx) => {
-            await tx`update public.profiles set role = 'member', updated_at = now() where id = ${target.id}`;
-            await tx`delete from public.admin_permissions where admin_id = ${target.id}`;
+            await tx`update public.profiles set role = 'member', updated_at = now() where id = ${target.user_id}`;
+            await tx`delete from public.admin_permissions where admin_id = ${target.user_id}`;
+            await tx`update public.account_registry set kind = 'member', is_super_admin = false, permissions = '[]'::jsonb, updated_at = now() where id = ${target.id}`;
           });
-          await audit('admin.removed', 'admin_permissions', target.id, {
+          await audit('admin.removed', 'account_registry', target.id, {
             email: target.email,
             was_super_admin: Boolean(target.is_super_admin),
+            user_id: target.user_id,
           });
-          return json({ ok: true });
+          return json({ ok: true, message: `${target.email} admin access removed.` });
         }
 
         if (action === 'send_reset') {
           const parsed = z.object({ action: z.literal('send_reset'), id: z.string().uuid() }).safeParse(body);
           if (!parsed.success) return json({ ok: false, error: 'Invalid admin id' }, 400);
-          const targetRows = await sql<{ id: string; email: string | null }[]>`
-            select id, email from public.profiles where id = ${parsed.data.id} and role = 'admin' limit 1`;
-          const target = targetRows[0];
+          const target = await findRegistry(parsed.data.id);
           if (!target) return json({ ok: false, error: 'Admin not found' }, 404);
-          if (!target.email) return json({ ok: false, error: 'This admin has no email address.' }, 400);
+          if (target.status !== 'active' || !target.user_id) {
+            return json({ ok: false, error: 'This admin has not created their password yet. Ask them to sign up at /admin/signup first.' }, 400);
+          }
+          const profileRows = await sql<{ email: string | null }[]>`select email from public.profiles where id = ${target.user_id} limit 1`;
+          const targetEmail = profileRows[0]?.email || target.email;
           const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
           const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
           if (!url || !anonKey) return json({ ok: false, error: 'Supabase auth is not configured on this deployment.' }, 503);
           const origin = (req.headers.get('origin') || SITE_URL || new URL(req.url).origin).replace(/\/$/, '');
           const anon = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
-          const { error: mailErr } = await anon.auth.resetPasswordForEmail(target.email, {
+          const { error: mailErr } = await anon.auth.resetPasswordForEmail(targetEmail, {
             redirectTo: `${origin}/admin/reset-password`,
           });
           if (mailErr) {
@@ -835,16 +1113,16 @@ export async function POST(req: Request, ctx: { params: Promise<{ resource: stri
                   mailErr.status === 429
                     ? 'Too many reset emails requested. Please wait a few minutes and try again.'
                     : invalidAddress
-                      ? `Supabase rejected ${target.email} as an email address, so the reset link could not be sent. A .local login cannot receive email — use a real email address for this admin (or send a reset email to another real-inbox admin).`
+                      ? `Supabase rejected ${targetEmail} as an email address, so the reset link could not be sent. A .local login cannot receive email — use a real email address for this admin (or send a reset email to another real-inbox admin).`
                       : 'Could not request the reset email. Check that a real inbox is used and try again.',
               },
               status,
             );
           }
-          await audit('admin.reset_email_requested', 'admin_permissions', target.id, { email: target.email });
+          await audit('admin.reset_email_requested', 'account_registry', target.id, { email: targetEmail });
           return json({
             ok: true,
-            message: `Reset email requested for ${target.email}. Delivery uses Supabase's default email service and only reaches a real inbox.`,
+            message: `Reset email requested for ${targetEmail}. Delivery uses Supabase's default email service and only reaches a real inbox.`,
           });
         }
         return json({ ok: false, error: 'Unknown admin action' }, 400);

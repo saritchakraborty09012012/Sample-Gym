@@ -15,6 +15,7 @@ export const ADMIN_PERMISSIONS = [
   { key: 'memberships.view', group: 'Memberships', label: 'View memberships', hint: 'See members, plans, dates and status.' },
   { key: 'memberships.manage', group: 'Memberships', label: 'Manage memberships', hint: 'Activate, mark expiring, expire or cancel memberships.' },
   { key: 'payments.view', group: 'Payments', label: 'View payments', hint: 'See captured, failed and refunded payments.' },
+  { key: 'payments.manage', group: 'Payments', label: 'Record offline payments', hint: 'Record cash / UPI / card payments taken at the gym and activate the plan.' },
   { key: 'payments.refund', group: 'Payments', label: 'Refund memberships', hint: 'Mark a membership refunded and issue a gateway/manual refund.' },
   { key: 'plans.view', group: 'Plans', label: 'View plans', hint: 'See membership plans including hidden drafts.' },
   { key: 'plans.edit', group: 'Plans', label: 'Edit plans', hint: 'Create plans and change prices, duration, seats and visibility.' },
@@ -56,6 +57,7 @@ export const DEFAULT_ADMIN_PERMISSIONS: AdminPermission[] = [
   'enquiries.edit',
   'memberships.view',
   'payments.view',
+  'payments.manage',
   'updates.view',
 ];
 
@@ -66,6 +68,7 @@ const IMPLIED_BY: Partial<Record<AdminPermission, AdminPermission[]>> = {
   'enquiries.edit': ['enquiries.view'],
   'memberships.manage': ['memberships.view'],
   'payments.refund': ['payments.view'],
+  'payments.manage': ['payments.view'],
   'plans.edit': ['plans.view'],
   'offers.edit': ['offers.view'],
   'trainers.edit': ['trainers.view'],

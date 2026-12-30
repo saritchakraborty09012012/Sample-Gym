@@ -23,10 +23,12 @@ import {
   ShieldCheck,
   Trash2,
   Upload,
+  UserRound,
   UserRoundCheck,
   Users,
   type LucideIcon,
 } from 'lucide-react';
+import { paymentChannel, paymentModeLabel } from '@/lib/account-rules';
 import { getBrowserSupabase, revokeBrowserSession } from '@/lib/supabase-browser';
 import { formatINR } from '@/lib/site';
 import type { AdminPermission } from '@/lib/admin-permissions';
@@ -47,6 +49,8 @@ import ExportList, { type ExportItem } from './ExportList';
 import AdminModal from './AdminModal';
 import UpdatesTab from './UpdatesTab';
 import AdminsTab from './AdminsTab';
+import MembersTab from './MembersTab';
+import OfflinePaymentModal from './OfflinePaymentModal';
 import { uploadImage } from './upload';
 import type { AdminInfo, Row, TabSave } from './shared';
 
@@ -55,6 +59,7 @@ type TabId =
   | 'leads'
   | 'trials'
   | 'enquiries'
+  | 'members'
   | 'memberships'
   | 'payments'
   | 'plans'
@@ -70,7 +75,8 @@ const TABS: { id: TabId; label: string; perm: AdminPermission; icon: LucideIcon 
   { id: 'leads', label: 'Leads', perm: 'leads.view', icon: Users },
   { id: 'trials', label: 'Trials', perm: 'trials.view', icon: CalendarCheck },
   { id: 'enquiries', label: 'Enquiries', perm: 'enquiries.view', icon: MessageSquare },
-  { id: 'memberships', label: 'Members', perm: 'memberships.view', icon: UserRoundCheck },
+  { id: 'members', label: 'Members', perm: 'memberships.view', icon: UserRound },
+  { id: 'memberships', label: 'Memberships', perm: 'memberships.view', icon: UserRoundCheck },
   { id: 'payments', label: 'Payments', perm: 'payments.view', icon: CreditCard },
   { id: 'plans', label: 'Plans', perm: 'plans.view', icon: ClipboardList },
   { id: 'offers', label: 'Offers', perm: 'offers.view', icon: BadgePercent },
@@ -90,6 +96,7 @@ const EXPORT_CATALOGUE: { type: string; view: AdminPermission; label: string }[]
   { type: 'leads', view: 'leads.view', label: 'Leads' },
   { type: 'trials', view: 'trials.view', label: 'Trials' },
   { type: 'enquiries', view: 'enquiries.view', label: 'Enquiries' },
+  { type: 'members', view: 'memberships.view', label: 'Members' },
   { type: 'memberships', view: 'memberships.view', label: 'Memberships' },
   { type: 'payments', view: 'payments.view', label: 'Payments' },
   { type: 'plans', view: 'plans.view', label: 'Plans' },
@@ -127,12 +134,15 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
   const [dataset, setDataset] = useState<{ resource: string; payload: any } | null>(null);
   const [msg, setMsg] = useState('');
   const [rowBusy, setRowBusy] = useState('');
+  const [offlineOpen, setOfflineOpen] = useState(false);
   /** Current session (access + refresh token). Kept in a ref so timers/fetches never read a stale value. */
   const sessionRef = useRef<AdminSession | null>(null);
   /** In-flight token refresh, shared by concurrent callers (API 401 retry, timer, tab wake-up). */
   const refreshInFlight = useRef<Promise<AdminSession | null> | null>(null);
   /** Bumped on every sign-in / sign-out so an in-flight refresh from an old session can't sign the user back in. */
   const sessionEpoch = useRef(0);
+  /** Bumped on every dataset load so a slow response from a previous tab can't overwrite the current tab. */
+  const loadSeq = useRef(0);
 
   const can = useCallback(
     (perm: AdminPermission) => Boolean(admin && (admin.is_super_admin || admin.permissions.includes(perm))),
@@ -162,6 +172,7 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
   /** Clears local session state and storage without any network call. */
   const resetToSignIn = useCallback((message = '') => {
     sessionEpoch.current += 1;
+    loadSeq.current += 1;
     sessionRef.current = null;
     refreshInFlight.current = null;
     clearStoredAdminSession();
@@ -273,6 +284,7 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
   const load = useCallback(
     async (resource: string, t: string | null = token) => {
       if (!t) return;
+      const seq = ++loadSeq.current;
       setLoading(true);
       setError('');
       try {
@@ -285,6 +297,7 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
           if (next) res = await request(next.access_token);
         }
         const out = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string } & Record<string, any>;
+        if (seq !== loadSeq.current) return; // a newer tab load superseded this one
         if (!res.ok || !out.ok) {
           if (res.status === 401) {
             clearSession('Your admin session expired. Please sign in again.');
@@ -295,9 +308,9 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
         }
         setDataset({ resource, payload: out });
       } catch {
-        setError('Network error while loading admin data.');
+        if (seq === loadSeq.current) setError('Network error while loading admin data.');
       } finally {
-        setLoading(false);
+        if (seq === loadSeq.current) setLoading(false);
       }
     },
     [clearSession, getValidToken, refreshAccessToken, token],
@@ -505,6 +518,7 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
         remember,
       };
       sessionEpoch.current += 1;
+      loadSeq.current += 1;
       refreshInFlight.current = null;
       writeRememberPreference(remember);
       writeStoredAdminSession(session);
@@ -681,6 +695,13 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
             {busy ? <Loader2 size={17} className="animate-spin" aria-hidden /> : null} {busy ? 'Signing in…' : 'Sign in to admin'}
           </button>
         </form>
+        <p className="mt-5 border-t border-line pt-4 text-xs leading-relaxed text-muted">
+          New admin? An existing admin must add your email first. Then{' '}
+          <Link href="/admin/signup" className="font-semibold text-volt underline underline-offset-2">
+            create your admin password
+          </Link>
+          .
+        </p>
       </div>
     );
   }
@@ -773,6 +794,15 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
       {data && effectiveTab === 'leads' ? <LeadsTab rows={data.rows || []} canEdit={can('leads.edit')} canExport={can('exports.download')} onSave={(b, m) => save('leads', b, m)} /> : null}
       {data && effectiveTab === 'trials' ? <TrialsTab rows={data.rows || []} canEdit={can('trials.edit')} canExport={can('exports.download')} onSave={(b, m) => save('trials', b, m)} /> : null}
       {data && effectiveTab === 'enquiries' ? <EnquiriesTab rows={data.rows || []} canEdit={can('enquiries.edit')} canExport={can('exports.download')} onSave={(b, m) => save('enquiries', b, m)} /> : null}
+      {data && effectiveTab === 'members' ? (
+        <MembersTab
+          rows={data.rows || []}
+          canManage={can('memberships.manage')}
+          canExport={can('exports.download')}
+          onSave={(b, m) => save('members', b, m)}
+          busy={rowBusy === 'members'}
+        />
+      ) : null}
       {data && effectiveTab === 'memberships' ? (
         <MembershipsTab
           rows={data.rows || []}
@@ -783,7 +813,14 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
           busy={rowBusy === 'memberships'}
         />
       ) : null}
-      {data && effectiveTab === 'payments' ? <PaymentsTab rows={data.rows || []} canExport={can('exports.download')} /> : null}
+      {data && effectiveTab === 'payments' ? (
+        <PaymentsTab
+          rows={data.rows || []}
+          canExport={can('exports.download')}
+          canManage={can('payments.manage')}
+          onCreate={() => setOfflineOpen(true)}
+        />
+      ) : null}
       {data && effectiveTab === 'plans' ? <PlansTab rows={data.rows || []} canEdit={can('plans.edit')} canExport={can('exports.download')} onSave={(b, m) => save('plans', b, m)} /> : null}
       {data && effectiveTab === 'offers' ? <OffersTab rows={data.rows || []} canEdit={can('offers.edit')} canExport={can('exports.download')} onSave={(b, m) => save('offers', b, m)} /> : null}
       {data && effectiveTab === 'trainers' ? (
@@ -799,6 +836,13 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
         <AdminsTab rows={data.rows || []} me={data.me || { id: admin.id, is_super_admin: admin.is_super_admin }} canManage={can('admins.manage')} canExport={can('exports.download')} onSave={(b, m) => save('admins', b, m)} />
       ) : null}
       {data && effectiveTab === 'audit' ? <AuditTab logs={data.rows || []} webhooks={data.webhooks || []} canExport={can('exports.download')} /> : null}
+      {offlineOpen ? (
+        <OfflinePaymentModal
+          token={token}
+          onClose={() => setOfflineOpen(false)}
+          onSave={(b, m) => save('payments', b, m)}
+        />
+      ) : null}
     </div>
   );
 }
@@ -1355,7 +1399,12 @@ function MembershipsTab({
         </div>
       ),
     },
-    { key: 'plan_name', label: 'Plan', render: (r) => r.plan_name || <span className="text-muted">—</span> },
+    { key: 'plan_name', label: 'Plan', render: (r) => (
+      <div>
+        <span>{r.plan_name || <span className="text-muted">—</span>}</span>
+        {r.requested_plan_name ? <div className="text-[0.68rem] text-orange">Requested: {r.requested_plan_name}</div> : null}
+      </div>
+    ) },
     { key: 'status', label: 'Status', render: (r) => <StatusPill value={r.status} /> },
     { key: 'start_date', label: 'Start', render: (r) => <span className="whitespace-nowrap text-xs text-muted">{r.start_date || '—'}</span> },
     { key: 'expiry_date', label: 'Expiry', render: (r) => <span className="whitespace-nowrap text-xs text-muted">{r.expiry_date || '—'}</span> },
@@ -1442,25 +1491,70 @@ function MembershipsTab({
   );
 }
 
-function PaymentsTab({ rows, canExport }: { rows: Row[]; canExport: boolean }) {
+function PaymentsTab({
+  rows,
+  canExport,
+  canManage,
+  onCreate,
+}: {
+  rows: Row[];
+  canExport: boolean;
+  canManage: boolean;
+  onCreate: () => void;
+}) {
   const columns: DataColumn<Row>[] = [
-    { key: 'created_at', label: 'When', render: (r) => <span className="whitespace-nowrap text-xs text-muted">{fmtWhen(r.created_at)}</span> },
+    {
+      key: 'paid_at',
+      label: 'Paid at',
+      get: (r) => r.paid_at || r.created_at,
+      render: (r) => <span className="whitespace-nowrap text-xs text-muted">{fmtWhen(r.paid_at || r.created_at)}</span>,
+    },
     {
       key: 'member_name',
       label: 'Member',
+      get: (r) => `${r.member_name || ''} ${r.member_phone || ''} ${r.member_email || ''}`,
+      exportValue: (r) => r.member_name || '',
       render: (r) => (
-        <div className="min-w-[120px]">
+        <div className="min-w-[140px]">
           <p className="font-semibold text-paper">{r.member_name || '—'}</p>
           {r.member_phone ? <div className="text-xs text-muted">{r.member_phone}</div> : null}
+          {r.member_email ? <div className="text-xs text-muted">{r.member_email}</div> : null}
         </div>
       ),
     },
-    { key: 'plan_name', label: 'Plan', hideByDefault: true },
+    { key: 'plan_name', label: 'Plan', render: (r) => r.plan_name || <span className="text-muted">—</span> },
     { key: 'amount_inr', label: 'Amount', align: 'right', render: (r) => <span className="whitespace-nowrap font-semibold">{formatINR(r.amount_inr)}</span> },
+    {
+      key: 'channel',
+      label: 'Paid',
+      get: (r) => paymentChannel(r.gateway),
+      exportValue: (r) => paymentChannel(r.gateway),
+      render: (r) => {
+        const ch = paymentChannel(r.gateway);
+        return (
+          <span
+            className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[0.68rem] font-bold uppercase tracking-wide ${
+              ch === 'offline' ? 'border-orange/45 bg-orange/10 text-orange' : 'border-volt/45 bg-volt/10 text-volt'
+            }`}
+          >
+            {ch === 'offline' ? 'Offline at gym' : 'Online'}
+          </span>
+        );
+      },
+    },
+    {
+      key: 'payment_mode',
+      label: 'Mode',
+      exportValue: (r) => paymentModeLabel(r.payment_mode, r.method),
+      render: (r) => <span className="text-xs text-paper/90">{paymentModeLabel(r.payment_mode, r.method)}</span>,
+    },
     { key: 'status', label: 'Status', render: (r) => <StatusPill value={r.status} /> },
+    { key: 'recorded_by_email', label: 'Recorded by', hideByDefault: true, render: (r) => <span className="text-xs text-muted">{r.recorded_by_email || '—'}</span> },
+    { key: 'reference_note', label: 'Note', hideByDefault: true, render: (r) => <span className="text-xs text-muted">{r.reference_note || '—'}</span> },
     {
       key: 'gateway',
       label: 'Gateway',
+      hideByDefault: true,
       exportValue: (r) => `${r.gateway || ''}${r.method ? ` (${r.method})` : ''}`,
       render: (r) => (
         <span className="text-xs capitalize">
@@ -1470,12 +1564,19 @@ function PaymentsTab({ rows, canExport }: { rows: Row[]; canExport: boolean }) {
       ),
     },
     { key: 'razorpay_order_id', label: 'Order ID', hideByDefault: true, render: (r) => <span className="font-mono text-[0.68rem] text-muted">{r.razorpay_order_id || '—'}</span> },
-    { key: 'razorpay_payment_id', label: 'Payment ID', render: (r) => <span className="font-mono text-[0.68rem] text-muted">{r.razorpay_payment_id || '—'}</span> },
+    {
+      key: 'reference',
+      label: 'Reference',
+      hideByDefault: true,
+      get: (r) => r.razorpay_payment_id || r.refund_id || '',
+      render: (r) => <span className="font-mono text-[0.68rem] text-muted">{r.razorpay_payment_id || r.refund_id || '—'}</span>,
+    },
     { key: 'refund_id', label: 'Refund ID', hideByDefault: true, render: (r) => <span className="font-mono text-[0.68rem] text-muted">{r.refund_id || '—'}</span> },
     { key: 'method', label: 'Method', hideByDefault: true },
     { key: 'currency', label: 'Currency', hideByDefault: true },
     { key: 'failure_reason', label: 'Failure', hideByDefault: true, render: (r) => <span className="text-xs text-orange">{r.failure_reason || ''}</span> },
     { key: 'verified_at', label: 'Verified', hideByDefault: true, render: (r) => <span className="whitespace-nowrap text-xs text-muted">{fmtWhen(r.verified_at)}</span> },
+    { key: 'created_at', label: 'Created', hideByDefault: true, render: (r) => <span className="whitespace-nowrap text-xs text-muted">{fmtWhen(r.created_at)}</span> },
   ];
   return (
     <DataTable<Row>
@@ -1483,10 +1584,17 @@ function PaymentsTab({ rows, canExport }: { rows: Row[]; canExport: boolean }) {
       columns={columns}
       rowKey={(r) => String(r.id)}
       title="Payments"
-      subtitle="Captured, failed and refunded payments. Read-only — refunds are started from Memberships."
+      subtitle="Online and offline payments with plan, mode and date-time. Offline entries ask only for the plan and mode — the time is recorded automatically. Refunds are started from Memberships."
       empty="No payments yet."
       exportName="payments"
       canExport={canExport}
+      toolbarExtra={
+        canManage ? (
+          <button type="button" onClick={onCreate} className="btn btn-volt px-3 py-1.5 text-xs">
+            <Plus size={14} aria-hidden /> Record offline payment
+          </button>
+        ) : null
+      }
     />
   );
 }
