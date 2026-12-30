@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowUpRight, CalendarCheck, Clock, MapPin, Menu, MessageCircle, Phone, X } from 'lucide-react';
+import { ArrowUpRight, CalendarCheck, Clock, LogIn, MapPin, Menu, MessageCircle, Phone, UserPlus, X } from 'lucide-react';
 import clsx from 'clsx';
 import Logo from './Logo';
 import { NAV_LINKS, SITE } from '@/lib/site';
@@ -56,7 +56,7 @@ export default function SiteHeader() {
               key={l.href}
               href={l.href}
               className={clsx(
-                'rounded-full px-3.5 py-2 text-sm font-semibold transition-colors',
+                'rounded-full px-3 py-2 text-sm font-semibold transition-colors xl:px-3.5',
                 isActive(l.href) ? 'bg-white/10 text-volt' : 'text-paper/80 hover:bg-white/5 hover:text-paper',
               )}
             >
@@ -65,10 +65,17 @@ export default function SiteHeader() {
           ))}
         </nav>
         <div className="flex items-center gap-2">
-          <a href={SITE.phoneTel} className="btn btn-ghost hidden px-4 py-2 text-sm sm:inline-flex" aria-label={`Call Club T3 GYM at ${SITE.phoneDisplay}`}>
+          <a href={SITE.phoneTel} className="btn btn-ghost hidden px-4 py-2 text-sm xl:inline-flex" aria-label={`Call Club T3 GYM at ${SITE.phoneDisplay}`}>
             <Phone size={16} aria-hidden /> <span className="hidden md:inline">{SITE.phoneDisplay}</span>
             <span className="md:hidden">Call</span>
           </a>
+          <Link
+            href="/account/login"
+            className="btn btn-ghost hidden items-center gap-1.5 px-3.5 py-2 text-sm sm:inline-flex xl:px-4"
+            aria-label="Member login"
+          >
+            <LogIn size={16} aria-hidden /> Member Login
+          </Link>
           <Link href="/trial" className="btn btn-volt hidden px-4 py-2 text-sm sm:inline-flex">
             Free Trial
           </Link>
@@ -121,10 +128,18 @@ export default function SiteHeader() {
             </nav>
 
             <div className="mt-5 grid grid-cols-2 gap-2.5">
+              <Link href="/account/login" onClick={() => setOpen(false)} className="btn btn-volt py-3 text-sm">
+                <LogIn size={16} aria-hidden /> Member Login
+              </Link>
+              <Link href="/account/signup" onClick={() => setOpen(false)} className="btn btn-ghost py-3 text-sm">
+                <UserPlus size={16} aria-hidden /> Member Sign Up
+              </Link>
+            </div>
+            <div className="mt-2.5 grid grid-cols-2 gap-2.5">
               <a href={SITE.phoneTel} className="btn btn-ghost py-3 text-sm">
                 <Phone size={16} aria-hidden /> Call gym
               </a>
-              <Link href="/trial" onClick={() => setOpen(false)} className="btn btn-volt py-3 text-sm">
+              <Link href="/trial" onClick={() => setOpen(false)} className="btn btn-ghost py-3 text-sm">
                 <CalendarCheck size={16} aria-hidden /> Free Trial
               </Link>
             </div>
