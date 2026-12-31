@@ -1,0 +1,247 @@
+{
+  "version": "2026-12-31",
+  "admin": [
+    {
+      "path": "/admin",
+      "targetId": "admin-header",
+      "title": "Admin dashboard header",
+      "text": "Your name, super-admin or staff-admin badge and email. Refresh reloads the current section; Sign out ends the admin session.",
+      "emotion": "wave",
+      "durationMs": 4400,
+      "scrollBlock": "start"
+    },
+    {
+      "path": "/admin",
+      "targetId": "admin-tabs",
+      "title": "Admin section tabs",
+      "text": "This horizontal row of pill buttons switches sections. You only see tabs your permissions allow; every change is written to the audit trail.",
+      "emotion": "point",
+      "durationMs": 4400
+    },
+    {
+      "path": "/admin",
+      "targetId": "admin-tab-overview",
+      "tab": "overview",
+      "title": "Overview",
+      "text": "Live counts for leads, trials, enquiries and active members, plus captured revenue, recent leads and recent payments.",
+      "emotion": "point",
+      "durationMs": 4200
+    },
+    {
+      "path": "/admin",
+      "targetId": "admin-export",
+      "tab": "overview",
+      "title": "CSV exports and config",
+      "text": "Download CSV for the data tabs your account can view. The line below shows payments mode, database and Meta Pixel status.",
+      "emotion": "point",
+      "durationMs": 4200
+    },
+    {
+      "path": "/admin",
+      "targetId": "admin-tab-mechanic",
+      "tab": "mechanic",
+      "title": "Mechanic tab",
+      "text": "The admin-only health monitor. It checks payments, auth, memberships, content and site configuration every day and on demand.",
+      "emotion": "point",
+      "durationMs": 4200
+    },
+    {
+      "path": "/admin",
+      "targetId": "admin-mechanic-bubble",
+      "tab": "mechanic",
+      "title": "Mechanic Agent bubble",
+      "text": "This floating shortcut sits just above T3 Guide on the admin dashboard. Tap it any time to jump straight to the Mechanic Agent.",
+      "emotion": "point",
+      "durationMs": 4400
+    },
+    {
+      "path": "/admin",
+      "targetId": "admin-mechanic-run",
+      "tab": "mechanic",
+      "title": "Run system check",
+      "text": "Press this button to run all 12 checks now. Mechanic is read-only on financial records; its only safe fix closes active memberships whose expiry date has passed.",
+      "emotion": "point",
+      "durationMs": 4600
+    },
+    {
+      "path": "/admin",
+      "targetId": "admin-mechanic-latest",
+      "tab": "mechanic",
+      "title": "Latest run and findings",
+      "text": "Plain-language status, counts and expandable findings explaining what each check means, its impact and what was done.",
+      "emotion": "point",
+      "durationMs": 4200
+    },
+    {
+      "path": "/admin",
+      "targetId": "admin-mechanic-history",
+      "tab": "mechanic",
+      "title": "Run history",
+      "text": "Past manual and daily scheduled runs with their status, check counts and timing.",
+      "emotion": "point",
+      "durationMs": 3600
+    },
+    {
+      "path": "/admin",
+      "targetId": "admin-mechanic-guide-logs",
+      "tab": "mechanic",
+      "title": "Recent Guide questions",
+      "text": "See recent T3 Guide prompts and replies, including role, model, cache, guardrail and fallback flags.",
+      "emotion": "point",
+      "durationMs": 3800
+    },
+    {
+      "path": "/admin",
+      "targetId": "admin-tab-leads",
+      "tab": "leads",
+      "title": "Leads",
+      "text": "Website enquiry leads with their pipeline status, notes and CSV export where permitted.",
+      "emotion": "point",
+      "durationMs": 3800
+    },
+    {
+      "path": "/admin",
+      "targetId": "admin-tab-trials",
+      "tab": "trials",
+      "title": "Trials",
+      "text": "Free-trial requests from the website. Update statuses and call-summary notes as the gym follows up.",
+      "emotion": "point",
+      "durationMs": 3800
+    },
+    {
+      "path": "/admin",
+      "targetId": "admin-tab-enquiries",
+      "tab": "enquiries",
+      "title": "Enquiries",
+      "text": "Contact and general enquiries with status tracking and notes.",
+      "emotion": "point",
+      "durationMs": 3600
+    },
+    {
+      "path": "/admin",
+      "targetId": "admin-tab-members",
+      "tab": "members",
+      "title": "Members and account registry",
+      "text": "Add a member email so they can create a password, see account status, and remove or restore accounts within the 30-day window.",
+      "emotion": "point",
+      "durationMs": 4400
+    },
+    {
+      "path": "/admin",
+      "targetId": "admin-members-add",
+      "tab": "members",
+      "title": "Add member",
+      "text": "Use this button to add a gym-approved email to the registry. Members cannot self-register an arbitrary email.",
+      "emotion": "point",
+      "durationMs": 4000
+    },
+    {
+      "path": "/admin",
+      "targetId": "admin-tab-memberships",
+      "tab": "memberships",
+      "title": "Memberships",
+      "text": "Member plans, statuses, start and expiry dates. Refunds are handled here by admins with refund permission.",
+      "emotion": "point",
+      "durationMs": 4000
+    },
+    {
+      "path": "/admin",
+      "targetId": "admin-tab-payments",
+      "tab": "payments",
+      "title": "Payments",
+      "text": "Captured, pending, failed and refunded payments with gateway references, channel and mode.",
+      "emotion": "point",
+      "durationMs": 4000
+    },
+    {
+      "path": "/admin",
+      "targetId": "admin-payments-record",
+      "tab": "payments",
+      "title": "Record offline payment",
+      "text": "For cash, UPI or card collected at the desk. The record is audited and activates the member's plan; never enter fake payments to test it.",
+      "emotion": "point",
+      "durationMs": 4400
+    },
+    {
+      "path": "/admin",
+      "targetId": "admin-tab-plans",
+      "tab": "plans",
+      "title": "Plans",
+      "text": "Manage membership plan prices, durations, inclusions and visibility. Only active, verified plans appear publicly.",
+      "emotion": "point",
+      "durationMs": 3800
+    },
+    {
+      "path": "/admin",
+      "targetId": "admin-tab-offers",
+      "tab": "offers",
+      "title": "Offers",
+      "text": "Promotional offers with validity dates and terms notes. Only active offers appear publicly.",
+      "emotion": "point",
+      "durationMs": 3600
+    },
+    {
+      "path": "/admin",
+      "targetId": "admin-tab-trainers",
+      "tab": "trainers",
+      "title": "Trainers",
+      "text": "Manage trainer profiles and photos. Profiles go public only when verified and active.",
+      "emotion": "point",
+      "durationMs": 3600
+    },
+    {
+      "path": "/admin",
+      "targetId": "admin-tab-gallery",
+      "tab": "gallery",
+      "title": "Gallery",
+      "text": "Manage gallery images and credits. Items are public only when approved.",
+      "emotion": "point",
+      "durationMs": 3600
+    },
+    {
+      "path": "/admin",
+      "targetId": "admin-tab-updates",
+      "tab": "updates",
+      "title": "Updates",
+      "text": "Publish announcements as a popup, banner, both or page, with optional scheduling and image upload.",
+      "emotion": "point",
+      "durationMs": 4000
+    },
+    {
+      "path": "/admin",
+      "targetId": "admin-updates-new",
+      "tab": "updates",
+      "title": "New update",
+      "text": "Create an announcement here. Set display type, active dates and visibility before publishing.",
+      "emotion": "point",
+      "durationMs": 3800
+    },
+    {
+      "path": "/admin",
+      "targetId": "admin-tab-admins",
+      "tab": "admins",
+      "title": "Admins and permissions",
+      "text": "Super admins add staff admins, tick their permissions and send password-reset emails. Changes take effect on the server.",
+      "emotion": "point",
+      "durationMs": 4200
+    },
+    {
+      "path": "/admin",
+      "targetId": "admin-tab-audit",
+      "tab": "audit",
+      "title": "Audit log and webhooks",
+      "text": "Recent admin actions and payment webhook ledger rows. Every sensitive change is recorded here.",
+      "emotion": "point",
+      "durationMs": 4000
+    },
+    {
+      "path": "/admin",
+      "targetId": "admin-panel",
+      "title": "Back to the admin dashboard",
+      "text": "That is the full admin tour. Tap any tab yourself, press Tour again to replay, or just ask me when you are stuck - I will take you there.",
+      "emotion": "celebrate",
+      "durationMs": 4600,
+      "scrollBlock": "start"
+    }
+  ]
+}

@@ -377,6 +377,7 @@ export default function Journey() {
     <section ref={sectionRef} id="journey" aria-label="Club T3 GYM 3D journey" className="relative h-[950vh] md:h-[1250vh]" data-guide-id="home-journey">
       <div
         className="sticky top-0 h-[100svh] w-full overflow-hidden bg-ink"
+        data-guide-id="home-journey-stage"
         data-warm={(['mansion', 'stairs', 'base', 'equip'] as const).filter((k) => warm[k]).join(' ')}
       >
         {/* poster sits underneath while the WebGL canvas streams in */}

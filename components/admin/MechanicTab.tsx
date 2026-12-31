@@ -391,7 +391,7 @@ export default function MechanicTab({
             </div>
           </section>
 
-          <section className="card overflow-hidden">
+          <section className="card overflow-hidden" data-guide-id="admin-mechanic-guide-logs">
             <header className="flex items-center gap-2 border-b border-line px-4 py-3 md:px-5">
               <MessageCircle size={16} className="text-volt" aria-hidden />
               <h3 className="font-display text-lg font-bold uppercase tracking-wide text-paper">Recent Guide questions</h3>

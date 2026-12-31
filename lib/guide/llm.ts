@@ -4,7 +4,8 @@ export type LlmAttempt = { model: string; ok: boolean; error?: string; ms: numbe
 
 export type LlmCallResult = { content: string; model: string };
 
-const DEFAULT_GUIDE_CHAIN = ['cheaperinference/beam-contributor', 'auto/chat:free', 'auto/coding:free'];
+// Fast non-heavy reasoning models first (measured ~2.4-3.8 s on FreeAI); auto/* used only as backup.
+const DEFAULT_GUIDE_CHAIN = ['cheaperinference/beam-contributor', 'cheaperinference/flint-v1.1', 'auto/chat:free'];
 
 export function freeAiConfigured(): boolean {
   return Boolean(process.env.FREEAI_API_KEY);
@@ -105,8 +106,10 @@ export async function generateWithFallback<T>(input: {
 }): Promise<{ value: T; model: string; attempts: LlmAttempt[] } | { value: null; model: null; attempts: LlmAttempt[] }> {
   const chain = getModelChain(input.kind || 'guide');
   const started = Date.now();
-  const totalBudget = input.totalBudgetMs ?? 22000;
-  const defaultTimeouts = input.perModelTimeoutMs ?? (input.kind === 'mechanic' ? [7000, 9000, 10000] : [7500, 10000, 11000]);
+  const totalBudget = input.totalBudgetMs ?? 11000;
+  // Guide: beam-contributor needs ~4.5-5.2 s for a full JSON reply (measured), so the first timeout must clear
+  // that or every free-form question times out and falls back. Later models only get whatever budget is left.
+  const defaultTimeouts = input.perModelTimeoutMs ?? (input.kind === 'mechanic' ? [5000, 6000, 7000] : [7000, 4500, 3000]);
   const attempts: LlmAttempt[] = [];
   if (!freeAiConfigured()) return { value: null, model: null, attempts: [{ model: 'none', ok: false, error: 'not_configured', ms: 0 }] };
 

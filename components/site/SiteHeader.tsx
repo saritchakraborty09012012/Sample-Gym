@@ -43,6 +43,7 @@ export default function SiteHeader() {
 
   return (
     <header
+      data-guide-id="site-header"
       className={clsx(
         'fixed inset-x-0 top-0 z-50 pt-[env(safe-area-inset-top,0px)] transition-all duration-300',
         scrolled || open ? 'glass border-b border-white/10' : 'border-b border-transparent bg-gradient-to-b from-black/60 to-transparent',

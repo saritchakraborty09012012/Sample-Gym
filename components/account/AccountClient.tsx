@@ -14,6 +14,7 @@ import {
   RefreshCw,
   UserRound,
 } from 'lucide-react';
+import { notifyAuthChanged } from '@/lib/admin-session';
 import { getBrowserSupabase, revokeBrowserSession } from '@/lib/supabase-browser';
 import { SITE, formatINR } from '@/lib/site';
 import { daysUntil, paymentChannel, paymentModeLabel } from '@/lib/account-rules';
@@ -126,6 +127,7 @@ export default function AccountClient() {
     }
     setToken(null);
     setMe(null);
+    notifyAuthChanged();
   }, []);
 
   const loadMe = useCallback(
@@ -332,7 +334,7 @@ export default function AccountClient() {
         <>
           {/* Summary */}
           <div className="grid gap-4 md:grid-cols-3">
-            <section className="card p-5" data-testid="current-plan">
+            <section className="card p-5" data-testid="current-plan" data-guide-id="account-current-plan">
               <p className="kicker flex items-center gap-1.5">
                 <Dumbbell size={14} aria-hidden /> Current plan
               </p>
@@ -378,7 +380,7 @@ export default function AccountClient() {
               )}
             </section>
 
-            <section className="card p-5" data-testid="upcoming-payment">
+            <section className="card p-5" data-testid="upcoming-payment" data-guide-id="account-upcoming-payment">
               <p className="kicker flex items-center gap-1.5">
                 <CalendarClock size={14} aria-hidden /> Nearest upcoming payment
               </p>
@@ -429,7 +431,7 @@ export default function AccountClient() {
               )}
             </section>
 
-            <section className="card p-5" data-testid="facilities">
+            <section className="card p-5" data-testid="facilities" data-guide-id="account-facilities">
               <p className="kicker flex items-center gap-1.5">
                 <CheckCircle2 size={14} aria-hidden /> Facilities you can avail
               </p>
@@ -452,7 +454,7 @@ export default function AccountClient() {
           </div>
 
           {/* Plans */}
-          <section className="card p-6">
+          <section className="card p-6" data-guide-id="account-plans">
             <p className="kicker">Plans &amp; membership</p>
             <p className="mt-1.5 text-sm leading-relaxed text-muted">
               {me.payments_mode === 'disabled'
@@ -510,7 +512,7 @@ export default function AccountClient() {
           </section>
 
           {/* All memberships */}
-          <section className="card p-6">
+          <section className="card p-6" data-guide-id="account-memberships">
             <p className="kicker">Membership history</p>
             {me.memberships.length === 0 ? (
               <p className="mt-3 text-sm text-muted">No membership is linked to this account yet.</p>
@@ -552,7 +554,7 @@ export default function AccountClient() {
           </section>
 
           {/* Payments / bills */}
-          <section className="card p-6">
+          <section className="card p-6" data-guide-id="account-bills">
             <p className="kicker flex items-center gap-1.5">
               <CreditCard size={14} aria-hidden /> Past payments &amp; bills
             </p>
@@ -610,7 +612,7 @@ export default function AccountClient() {
           </section>
 
           {/* Profile */}
-          <section className="card p-6">
+          <section className="card p-6" data-guide-id="account-profile">
             <p className="kicker">Profile</p>
             <form
               className="mt-4 grid gap-4 sm:grid-cols-2"

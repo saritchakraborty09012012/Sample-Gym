@@ -3,9 +3,9 @@
 import { Nfc, ShieldCheck } from 'lucide-react';
 
 /**
- * Animated membership card preview for the checkout page (D-046).
+ * Animated membership card graphic for the checkout page (D-046 / D-047).
  * Truthful by design: Razorpay's hosted checkout owns the real card-entry form, so this graphic is a
- * clearly labelled, non-input preview only. No card numbers are collected on this page.
+ * non-input visual guide. No card numbers are collected on this page.
  */
 export default function CardPreview() {
   return (
@@ -15,9 +15,6 @@ export default function CardPreview() {
           <p className="kicker">Payment window preview</p>
           <h3 className="font-display mt-1 text-xl font-bold uppercase tracking-wide text-paper">Your membership card</h3>
         </div>
-        <span className="rounded-full border border-volt/45 bg-volt/10 px-2.5 py-1 text-[0.62rem] font-bold uppercase tracking-wider text-volt">
-          Preview only
-        </span>
       </div>
 
       <div className="t3-card-stage mt-4" aria-hidden="true">
@@ -61,7 +58,7 @@ export default function CardPreview() {
             </div>
             <div className="t3-card-back-foot">
               <span>Club T3 GYM · Sector 4, Bokaro</span>
-              <span className="text-volt">Preview only</span>
+              <span className="text-volt">Secure payment</span>
             </div>
             <div className="t3-card-glow t3-card-glow-back" />
           </div>
@@ -71,7 +68,7 @@ export default function CardPreview() {
       <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-muted">
         <ShieldCheck size={15} className="mt-0.5 shrink-0 text-volt" aria-hidden />
         <span>
-          This animated card is only a preview - no card details are entered or stored on this page. When you tap{' '}
+          This animated card is a visual guide - no card details are entered or stored on this page. When you tap{' '}
           <span className="font-semibold text-paper">Continue to payment</span>, Razorpay&apos;s secure payment window opens for UPI, card,
           net banking or auto-pay. Enter your real details only in that secure window.
         </span>

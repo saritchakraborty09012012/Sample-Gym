@@ -23,6 +23,13 @@
     "Can I pay online or set up auto-pay?",
     "What is the refund policy?"
   ],
+  "memberSuggestions": [
+    "What is my current plan?",
+    "Where are my bills and payment history?",
+    "How does auto-pay and my upcoming payment work?",
+    "How do I renew or switch my plan?",
+    "How do I update my profile?"
+  ],
   "paths": [
     "/",
     "/programs",
@@ -44,7 +51,9 @@
     "/refunds"
   ],
   "targets": {
+    "site-header": { "path": "/", "label": "Site navigation" },
     "home-journey": { "path": "/", "label": "3D journey intro" },
+    "home-journey-stage": { "path": "/", "label": "3D journey stage" },
     "home-explore": { "path": "/", "label": "Explore section" },
     "home-floor": { "path": "/", "label": "The gym floor" },
     "home-goals": { "path": "/", "label": "Training goals" },
@@ -69,7 +78,7 @@
     "updates-feed": { "path": "/updates", "label": "Updates feed" },
     "checkout-form": { "path": "/checkout", "label": "Checkout form" },
     "checkout-summary": { "path": "/checkout", "label": "Order summary" },
-    "checkout-card-preview": { "path": "/checkout", "label": "Payment window preview" },
+    "checkout-card-preview": { "path": "/checkout", "label": "Payment window card" },
     "account-login-form": { "path": "/account/login", "label": "Member login form" },
     "account-signup-form": { "path": "/account/signup", "label": "Member sign-up form" },
     "account-dashboard": { "path": "/account", "label": "Member account dashboard" },

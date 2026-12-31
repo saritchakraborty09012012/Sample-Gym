@@ -675,7 +675,7 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
 
   if (!token || !admin) {
     return (
-      <div className="card mx-auto max-w-md p-6 md:p-8">
+      <div className="card mx-auto max-w-md p-6 md:p-8" data-guide-id="staff-login-card">
         <ShieldCheck size={28} className="text-volt" aria-hidden />
         <p className="kicker mt-3">Admin panel</p>
         <h2 className="display-italic mt-2 text-3xl text-paper">Staff sign in.</h2>
@@ -699,6 +699,7 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
             </label>
             <input
               id="ad-email"
+              data-guide-id="staff-login-email"
               type="email"
               required
               autoComplete="username"
@@ -716,11 +717,11 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
               <label htmlFor="ad-pass" className="label !mb-0">
                 Password
               </label>
-              <Link href="/admin/forgot-password" className="text-xs font-semibold text-volt underline underline-offset-2 hover:text-volt-2">
+              <Link href="/admin/forgot-password" data-guide-id="staff-login-forgot" className="text-xs font-semibold text-volt underline underline-offset-2 hover:text-volt-2">
                 Forgot password?
               </Link>
             </div>
-            <input id="ad-pass" type="password" required autoComplete="current-password" className="field mt-1.5" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <input id="ad-pass" data-guide-id="staff-login-password" type="password" required autoComplete="current-password" className="field mt-1.5" value={password} onChange={(e) => setPassword(e.target.value)} />
           </div>
           <label htmlFor="ad-remember" className="flex cursor-pointer items-start gap-2.5 text-sm text-paper/90">
             <input
@@ -742,7 +743,7 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
               {error}
             </p>
           ) : null}
-          <button type="submit" disabled={busy} className="btn btn-volt w-full disabled:opacity-70">
+          <button type="submit" data-guide-id="staff-login-submit" disabled={busy} className="btn btn-volt w-full disabled:opacity-70">
             {busy ? <Loader2 size={17} className="animate-spin" aria-hidden /> : null} {busy ? 'Signing in…' : 'Sign in to admin'}
           </button>
         </form>
@@ -769,7 +770,7 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
 
   return (
     <div className="space-y-5" data-guide-id="admin-panel">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3" data-guide-id="admin-header">
         <div className="flex items-center gap-2.5">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-volt/40 bg-volt/10 text-volt">
             <ShieldCheck size={17} aria-hidden />
@@ -852,7 +853,7 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
       ) : null}
 
       {visibleTabs.length ? (
-        <div aria-label="Admin sections" className="-mx-1 flex flex-wrap gap-1.5 px-1">
+        <div aria-label="Admin sections" data-guide-id="admin-tabs" className="-mx-1 flex flex-wrap gap-1.5 px-1">
           {visibleTabs.map((t) => {
             const Icon = t.icon;
             return (
@@ -900,6 +901,7 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
         </div>
       ) : null}
 
+      <div data-guide-id={effectiveTab ? `admin-section-${effectiveTab}` : 'admin-section-none'} className="space-y-5">
       {data && effectiveTab === 'overview' ? (
         <Overview data={data} onExport={exportCsv} exportItems={exportItems} loadRows={loadExportRows} />
       ) : null}
@@ -967,6 +969,7 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
           onSave={(b, m) => save('payments', b, m)}
         />
       ) : null}
+      </div>
     </div>
   );
 }
@@ -1716,7 +1719,7 @@ function PaymentsTab({
       canExport={canExport}
       toolbarExtra={
         canManage ? (
-          <button type="button" onClick={onCreate} className="btn btn-volt px-3 py-1.5 text-xs">
+          <button type="button" data-guide-id="admin-payments-record" onClick={onCreate} className="btn btn-volt px-3 py-1.5 text-xs">
             <Plus size={14} aria-hidden /> Record offline payment
           </button>
         ) : null

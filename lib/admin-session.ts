@@ -112,7 +112,8 @@ function remove(storage: StorageLike | null, key: string): void {
   }
 }
 
-function notifyAuthChanged(): void {
+/** Tells the T3 Guide (and any other listener) that the signed-in role may have changed. */
+export function notifyAuthChanged(): void {
   if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') return;
   try {
     window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));

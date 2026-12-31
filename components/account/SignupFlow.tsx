@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react';
 import { getBrowserSupabase } from '@/lib/supabase-browser';
-import { writeRememberPreference, writeStoredAdminSession } from '@/lib/admin-session';
+import { notifyAuthChanged, writeRememberPreference, writeStoredAdminSession } from '@/lib/admin-session';
 import { dobProblem, isValidEmail, normalizeEmail, passwordProblem } from '@/lib/account-rules';
 
 const MEMBER_TOKEN_KEY = 't3_member_token';
@@ -154,6 +154,7 @@ export default function SignupFlow({ kind }: { kind: 'admin' | 'member' }) {
         } catch {
           /* storage blocked */
         }
+        notifyAuthChanged();
         router.push('/account');
         return;
       }

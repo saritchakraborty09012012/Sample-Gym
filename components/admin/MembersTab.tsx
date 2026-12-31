@@ -202,7 +202,7 @@ export default function MembersTab({
         canExport={canExport}
         toolbarExtra={
           canManage ? (
-            <button type="button" onClick={openAdd} className="btn btn-volt px-3 py-1.5 text-xs">
+            <button type="button" data-guide-id="admin-members-add" onClick={openAdd} className="btn btn-volt px-3 py-1.5 text-xs">
               <UserPlus size={14} aria-hidden /> Add member
             </button>
           ) : null

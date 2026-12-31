@@ -351,7 +351,7 @@ export default function UpdatesTab({
         initialSort={{ key: 'updated_at', dir: 'desc' }}
         toolbarExtra={
           canEdit ? (
-            <button type="button" onClick={openNew} className="btn btn-volt px-3 py-1.5 text-xs">
+            <button type="button" data-guide-id="admin-updates-new" onClick={openNew} className="btn btn-volt px-3 py-1.5 text-xs">
               <Plus size={14} aria-hidden /> New update
             </button>
           ) : null

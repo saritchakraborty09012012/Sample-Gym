@@ -251,6 +251,19 @@ body {
     border-color: #c8f53b;
     outline: none;
   }
+  /* Every multi-line text box wraps long text and scrolls vertically, never sideways (D-047). */
+  textarea.field,
+  textarea {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    overflow-x: hidden;
+    overflow-y: auto;
+    line-height: 1.55;
+    min-height: 5.5rem;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(200, 245, 59, 0.35) transparent;
+  }
   .label {
     display: block;
     font-size: 0.78rem;

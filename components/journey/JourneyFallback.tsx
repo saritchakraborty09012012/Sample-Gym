@@ -5,8 +5,8 @@ import { JOURNEY, SITE } from '@/lib/site';
 /** Static, reduced-motion / no-WebGL version of the journey. All storyboard copy stays readable as HTML. */
 export default function JourneyFallback({ reason }: { reason?: string }) {
   return (
-    <section id="journey" aria-label="Club T3 GYM story" className="relative">
-      <div className="relative flex min-h-[88svh] items-end overflow-hidden">
+    <section id="journey" aria-label="Club T3 GYM story" className="relative" data-guide-id="home-journey">
+      <div className="relative flex min-h-[88svh] items-end overflow-hidden" data-guide-id="home-journey-stage">
         <img
           src="/images/journey-poster.webp"
           alt="Night sky above the clouds with city lights far below — Club T3 GYM 3D journey poster"

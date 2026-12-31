@@ -9,6 +9,7 @@ import {
   type RoleGuideConfig,
 } from './knowledge';
 import { generateWithFallback, type LlmMessage } from './llm';
+import { tryDeterministicAnswer } from './page-guides';
 import {
   detectPromptInjection,
   maskPII,
@@ -16,6 +17,7 @@ import {
   parseGuideReply,
   type ActionPolicy,
 } from './security';
+import { getTourSteps } from './tour';
 import type { GuideAction, GuideChatResponse, GuideContextResponse, GuideEmotion, GuideReply, GuideRole } from './types';
 
 export type GuideHistoryItem = { role: 'user' | 'assistant'; content: string };
@@ -102,6 +104,8 @@ export async function getGuideContext(role: GuideRole): Promise<GuideContextResp
     greeting: config.greeting,
     suggestions: config.suggestions,
     modeLabel: config.modeLabel,
+    targetLabels: config.targetLabels,
+    tour: await getTourSteps(role),
   };
 }
 
@@ -117,6 +121,14 @@ function sanitizePath(role: GuideRole, rawPath: unknown): string {
   return p;
 }
 
+/** True when the browser reports it is literally on the /admin route (never used to grant admin scope). */
+function isAdminRoutePath(rawPath: unknown): boolean {
+  if (typeof rawPath !== 'string') return false;
+  const p = rawPath.trim();
+  if (!/^\/[A-Za-z0-9/_-]{0,100}$/.test(p)) return false;
+  return p === '/admin' || p.startsWith('/admin/');
+}
+
 function sanitizeHistory(raw: unknown): GuideHistoryItem[] {
   if (!Array.isArray(raw)) return [];
   const out: GuideHistoryItem[] = [];
@@ -129,28 +141,53 @@ function sanitizeHistory(raw: unknown): GuideHistoryItem[] {
   return out;
 }
 
-function buildFallbackReply(role: GuideRole, publicChunks: KnowledgeChunk[], adminChunks: KnowledgeChunk[]): GuideReply {
+function buildFallbackReply(
+  role: GuideRole,
+  publicChunks: KnowledgeChunk[],
+  adminChunks: KnowledgeChunk[],
+): { reply: GuideReply; source: KnowledgeChunk | null } {
   const pool = role === 'admin' && adminChunks.length ? adminChunks : publicChunks;
   const top = pool[0];
   if (!top) {
     return {
-      reply: "I don't have that detail on the website. Please call or WhatsApp Club T3 GYM on 086034 26251 and the team will help you.",
-      emotion: 'idle',
-      actions: [],
+      source: null,
+      reply: {
+        reply: "I don't have that detail on the website. Please call or WhatsApp Club T3 GYM on 086034 26251 and the team will help you.",
+        emotion: 'idle',
+        actions: [],
+      },
     };
   }
   let excerpt = top.text.replace(/\s+/g, ' ').trim();
-  if (excerpt.length > 420) {
-    excerpt = excerpt.slice(0, 420);
+  // FAQ chunks are stored as "<question> <answer>"; skip the echoed question in the spoken excerpt.
+  if (top.id.startsWith('faq-') && top.title && excerpt.toLowerCase().startsWith(top.title.toLowerCase())) {
+    excerpt = excerpt.slice(top.title.length).trim() || excerpt;
+  }
+  if (excerpt.length > 360) {
+    excerpt = excerpt.slice(0, 360);
     const cut = Math.max(excerpt.lastIndexOf('. '), excerpt.lastIndexOf('! '), excerpt.lastIndexOf('? '));
-    if (cut > 160) excerpt = excerpt.slice(0, cut + 1);
+    if (cut > 140) excerpt = excerpt.slice(0, cut + 1);
     else excerpt = `${excerpt.trim()}...`;
   }
   return {
-    reply: `${excerpt} For anything else, call or WhatsApp 086034 26251.`,
-    emotion: 'idle',
-    actions: [],
+    source: top,
+    reply: {
+      reply: `${excerpt} If you need more detail, call or WhatsApp 086034 26251.`,
+      emotion: 'idle',
+      actions: [],
+    },
   };
+}
+
+function fallbackActions(role: GuideRole, source: KnowledgeChunk | null, config: RoleGuideConfig, currentPath: string): GuideAction[] {
+  if (!source || !source.target || !config.targets.has(source.target)) return [];
+  if (role !== 'admin' && source.scope !== 'public') return [];
+  const target = config.targets.get(source.target);
+  if (!target) return [];
+  const actions: GuideAction[] = [];
+  if (config.paths.has(target.path) && target.path !== currentPath) actions.push({ type: 'NAVIGATE', path: target.path });
+  actions.push({ type: 'HIGHLIGHT', targetId: source.target, durationMs: 3600 });
+  return actions;
 }
 
 function logRecord(input: Omit<GuideLogRecord, 'question' | 'reply'> & { question: string; reply: string }): GuideLogRecord {
@@ -248,6 +285,37 @@ export async function answerGuideQuestion(input: {
     };
   }
 
+  // Fast, grounded, action-driven answers for common intents: instant, sourced and never hallucinated.
+  const staffLoginPage = role !== 'admin' && isAdminRoutePath(input.path);
+  const local = tryDeterministicAnswer({ role, path: cleanPath, question, config, staffLoginPage });
+  if (local) {
+    const { startTour, ...replyFields } = local;
+    const response: GuideChatResponse = {
+      ok: true,
+      role,
+      ...replyFields,
+      suggestions: config.suggestions,
+      ...(startTour ? { startTour: true } : {}),
+    };
+    cacheSet(cacheKey, response, CACHE_TTL_MS);
+    return {
+      response,
+      log: logRecord({
+        role,
+        path: cleanPath,
+        question,
+        reply: replyFields.reply,
+        emotion: replyFields.emotion,
+        actions: replyFields.actions,
+        model: 'guide-local',
+        latencyMs: Date.now() - started,
+        cacheHit: false,
+        blocked: false,
+        fallback: false,
+      }),
+    };
+  }
+
   const retrieved = await retrieveChunksForRole(role, question);
   const policy: ActionPolicy = {
     allowedPaths: config.paths,
@@ -279,7 +347,8 @@ export async function answerGuideQuestion(input: {
     model = llmResult.model;
     fallback = false;
   } else {
-    reply = buildFallbackReply(role, retrieved.publicChunks, retrieved.adminChunks);
+    const built = buildFallbackReply(role, retrieved.publicChunks, retrieved.adminChunks);
+    reply = { ...built.reply, actions: fallbackActions(role, built.source, config, cleanPath) };
     model = 'fallback';
     fallback = true;
   }

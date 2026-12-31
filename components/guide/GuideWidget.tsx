@@ -2,18 +2,62 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { ArrowUp, X } from 'lucide-react';
+import {
+  ArrowUp,
+  ChevronLeft,
+  ChevronRight,
+  History as HistoryIcon,
+  Play,
+  SquarePen,
+  Trash2,
+  Wrench,
+  X,
+} from 'lucide-react';
 import { AUTH_CHANGED_EVENT, readStoredAdminSession } from '@/lib/admin-session';
-import type { GuideAction, GuideChatResponse, GuideContextResponse, GuideEmotion, GuideRole } from '@/lib/guide/types';
+import {
+  autoSessionTitle,
+  formatHistoryTime,
+  groupHistoryByDate,
+  GUIDE_HISTORY_MAX_MESSAGES,
+  pruneHistory,
+  readHistoryStorage,
+  sanitizeSession,
+  upsertSession,
+  writeHistoryStorage,
+  type GuideHistorySession,
+  type StoredGuideMessage,
+} from '@/lib/guide/history';
+import type { GuideAction, GuideChatResponse, GuideContextResponse, GuideEmotion, GuideRole, GuideTourStep } from '@/lib/guide/types';
 import Mascot from './Mascot';
 
 const EMOTIONS: readonly GuideEmotion[] = ['idle', 'wave', 'point', 'celebrate', 'thinking'];
 const MEMBER_TOKEN_KEY = 't3_member_token';
-const DEFAULT_GREETING = "Hi! I'm T3 Guide. Ask me about plans, timings, trials, payments or finding your way around the gym website.";
+const DEFAULT_GREETING =
+  "Hi! I'm T3 Guide. Need help with anything? Just ask - stuck? Tap Tour and I'll guide you step by step.";
 const MAX_ACTIONS = 3;
+const MAX_INPUT_HEIGHT = 120;
+const HISTORY_PRUNE_INTERVAL_MS = 10 * 60 * 1000;
 
-type ChatMsg = { id: number; role: 'user' | 'assistant'; content: string; error?: boolean };
-type HighlightBox = { x: number; y: number; w: number; h: number; label: string };
+/** Rotating proactive prompts (D-047) that keep offering a hand without blocking the page. */
+const PROACTIVE_NUDGES = [
+  'Need help with anything? Just ask.',
+  "Stuck? Just ask me - I'll guide you.",
+  'Want a quick tour? Tap Tour.',
+  "New here? I'll walk you through the site.",
+  'I can point you to plans, trials and payments.',
+  'Just ask, and I will show you exactly where to tap.',
+] as const;
+const IN_PANEL_NUDGES = [
+  'Need help with anything else? Just ask.',
+  "Stuck somewhere? Ask me - I'll point you right to it.",
+  'Want the full walkthrough? Tap Tour.',
+  "I'm still here if you need a hand - just ask.",
+] as const;
+
+type ChatMsg = StoredGuideMessage;
+type ViewMode = 'chat' | 'history';
+type TourState = { index: number; total: number };
+type HighlightBox = { x: number; y: number; w: number; h: number; label: string; annotation?: boolean };
 
 function clamp(v: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, v));
@@ -29,6 +73,17 @@ function prefersReducedMotion(): boolean {
   } catch {
     return false;
   }
+}
+
+function newSessionId(): string {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID().replace(/-/g, '').slice(0, 24);
+    }
+  } catch {
+    /* fall through */
+  }
+  return `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
 }
 
 /** Reads the current bearer token from browser storage. The server always verifies it; the widget never trusts it for role display. */
@@ -54,9 +109,14 @@ function findTarget(targetId: string): HTMLElement | null {
 /** Admin-only target → admin tab mapping. Only dispatched while the server-verified role is admin. */
 function adminTabForTarget(targetId: string): string | null {
   if (targetId.startsWith('admin-tab-')) return targetId.slice('admin-tab-'.length);
-  if (targetId === 'admin-export') return 'overview';
+  if (targetId.startsWith('admin-section-')) return targetId.slice('admin-section-'.length);
+  if (targetId === 'admin-export' || targetId === 'admin-panel') return 'overview';
+  if (targetId === 'admin-payments-record') return 'payments';
+  if (targetId === 'admin-members-add') return 'members';
+  if (targetId === 'admin-updates-new') return 'updates';
   if (
     targetId === 'admin-mechanic' ||
+    targetId === 'admin-mechanic-bubble' ||
     targetId === 'admin-mechanic-panel' ||
     targetId === 'admin-mechanic-run' ||
     targetId === 'admin-mechanic-latest' ||
@@ -66,7 +126,6 @@ function adminTabForTarget(targetId: string): string | null {
   ) {
     return 'mechanic';
   }
-  if (targetId === 'admin-panel') return 'overview';
   return null;
 }
 
@@ -100,10 +159,44 @@ async function settleRect(el: HTMLElement, maxMs: number): Promise<DOMRect> {
   return el.getBoundingClientRect();
 }
 
+function boxFromRect(rect: DOMRect, vw: number, vh: number): { x: number; y: number; w: number; h: number } {
+  const pad = 6;
+  const x = Math.max(4, rect.left - pad);
+  const y = Math.max(4, rect.top - pad);
+  const w = Math.min(vw - x - 4, rect.width + pad * 2);
+  const h = Math.min(vh - y - 4, rect.height + pad * 2);
+  return { x, y, w, h };
+}
+
+function mascotSpotForBox(box: { x: number; y: number; w: number; h: number }, vw: number, vh: number, bubble: number): { x: number; y: number } {
+  let bx = box.x + box.w + 14;
+  if (bx + bubble > vw - 6) bx = box.x - bubble - 14;
+  if (bx < 6) bx = vw - bubble - 14;
+  bx = clamp(bx, 8, Math.max(8, vw - bubble - 8));
+  let by = box.y + box.h * 0.32 - bubble / 2;
+  by = clamp(by, 8, Math.max(8, vh - bubble - 8));
+  return { x: bx, y: by };
+}
+
+function toChatMessages(session: GuideHistorySession): ChatMsg[] {
+  return session.messages.map((m, i) => ({ id: i + 1, role: m.role, content: m.content, error: false }));
+}
+
+function isTourStep(v: unknown): v is GuideTourStep {
+  if (!v || typeof v !== 'object') return false;
+  const s = v as Record<string, unknown>;
+  return typeof s.path === 'string' && s.path.startsWith('/') && typeof s.title === 'string' && typeof s.text === 'string';
+}
+
+function isAdminRoute(path: string): boolean {
+  return path === '/admin' || path.startsWith('/admin/');
+}
+
 /**
- * T3 Guide - global floating help mascot and chat panel (D-046).
+ * T3 Guide - global floating help mascot, chat panel, local history and guided tour (D-046, D-047).
  * Mounted once in the root layout so the character stays alive across client-side navigations.
  * Chat requests send the browser bearer token (if any); the server resolves the role and never trusts client role fields.
+ * The guided tour comes from /api/guide/context, already scoped server-side to the verified role.
  */
 export default function GuideWidget() {
   const router = useRouter();
@@ -122,11 +215,21 @@ export default function GuideWidget() {
   const [placed, setPlaced] = useState(false);
   const [glide, setGlide] = useState(false);
   const [pos, setPos] = useState({ x: 0, y: 0 });
+  const [mechPos, setMechPos] = useState({ x: 0, y: 0 });
   const [panelBottom, setPanelBottom] = useState(104);
   const [highlight, setHighlight] = useState<HighlightBox | null>(null);
+  const [view, setView] = useState<ViewMode>('chat');
+  const [tour, setTour] = useState<TourState | null>(null);
+  const [history, setHistory] = useState<GuideHistorySession[]>([]);
+  const [sessionId, setSessionId] = useState<string>(() => newSessionId());
+  const [nudgeIndex, setNudgeIndex] = useState(0);
+  const [nudgeVisible, setNudgeVisible] = useState(false);
+  const [tipIndex, setTipIndex] = useState(0);
 
   const pathnameRef = useRef(pathname);
   const roleRef = useRef<GuideRole>('guest');
+  const prevRoleRef = useRef<GuideRole>('guest');
+  const roleSyncedByChatRef = useRef(false);
   const emotionRef = useRef<GuideEmotion>('idle');
   const busyRef = useRef(false);
   const pointingRef = useRef(false);
@@ -134,24 +237,44 @@ export default function GuideWidget() {
   const nextIdRef = useRef(1);
   const runSeqRef = useRef(0);
   const runActiveRef = useRef(false);
+  const tourActiveRef = useRef(false);
+  const tourRef = useRef<GuideTourStep[]>([]);
+  const targetLabelsRef = useRef<Record<string, string>>({});
   const emotionTimerRef = useRef<number | null>(null);
-  const inputRef = useRef<HTMLInputElement | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
   const sendMessageRef = useRef<((raw: string) => Promise<void>) | null>(null);
+  const pickSessionRef = useRef<((s: GuideHistorySession) => void) | null>(null);
+  const sessionIdRef = useRef(sessionId);
+  const sessionCreatedRef = useRef<number>(Date.now());
+  const sessionRoleRef = useRef<GuideRole>('guest');
+  const historyRef = useRef<GuideHistorySession[]>([]);
+  const openRef = useRef(false);
+  const nudgeIdxRef = useRef(0);
 
   useEffect(() => {
     pathnameRef.current = pathname;
   }, [pathname]);
   useEffect(() => {
-    messagesRef.current = messages;
-  }, [messages]);
+    openRef.current = open;
+  }, [open]);
   useEffect(() => {
     roleRef.current = role;
   }, [role]);
   useEffect(() => {
     pointingRef.current = pointing;
   }, [pointing]);
+  useEffect(() => {
+    sessionIdRef.current = sessionId;
+  }, [sessionId]);
+
+  /** Updates messages state and the synchronous ref together so fast local replies never read stale history. */
+  const setMessagesSync = useCallback((updater: ChatMsg[] | ((prev: ChatMsg[]) => ChatMsg[])) => {
+    const next = typeof updater === 'function' ? updater(messagesRef.current) : updater;
+    messagesRef.current = next;
+    setMessages(next);
+  }, []);
 
   const setEmotion = useCallback((next: GuideEmotion) => {
     emotionRef.current = next;
@@ -170,24 +293,64 @@ export default function GuideWidget() {
     setRole(next);
   }, []);
 
+  const syncHistoryState = useCallback((sessions: GuideHistorySession[]) => {
+    historyRef.current = sessions;
+    setHistory(sessions);
+  }, []);
+
+  /** Persists the active conversation to localStorage (7-day TTL, role-tagged, auto-named from the first question). */
+  const saveCurrent = useCallback(
+    (msgs: ChatMsg[], roleOverride?: GuideRole) => {
+      const clean: ChatMsg[] = msgs
+        .filter((m) => !m.error && (m.role === 'user' || m.role === 'assistant') && m.content.trim())
+        .map((m) => ({ id: m.id, role: m.role, content: m.content.trim().slice(0, 2000) }))
+        .slice(-GUIDE_HISTORY_MAX_MESSAGES);
+      if (!clean.some((m) => m.role === 'user')) return;
+      const now = Date.now();
+      const sessionRole: GuideRole = roleOverride ?? sessionRoleRef.current;
+      sessionRoleRef.current = sessionRole;
+      const session: GuideHistorySession = {
+        id: sessionIdRef.current,
+        title: autoSessionTitle(clean, sessionCreatedRef.current),
+        createdAt: sessionCreatedRef.current,
+        updatedAt: now,
+        role: sessionRole,
+        messages: clean,
+      };
+      // Merge against what is actually in storage so other tabs' sessions are not lost.
+      const stored = readHistoryStorage();
+      const next = upsertSession(stored.length ? stored : historyRef.current, session, now);
+      if (writeHistoryStorage(next)) syncHistoryState(next);
+      else syncHistoryState(pruneHistory(next, now));
+    },
+    [syncHistoryState],
+  );
+
   const idleMetrics = useCallback(() => {
     const w = window.innerWidth;
     const h = window.innerHeight;
     const small = w < 640;
     const desktop = w >= 1024;
-    const adminPath = pathnameRef.current.startsWith('/admin');
+    const adminPath = isAdminRoute(pathnameRef.current);
     const size = small ? 64 : 72;
     // Public mobile pages have a fixed bottom action bar; /admin does not.
     const bar = !adminPath && !desktop ? 68 : 0;
     const x = w - size - (small ? 14 : 20);
     const y = h - size - bar - (small ? 14 : 20);
-    return { x, y, size, bar, small };
+    const mechSize = small ? 50 : 56;
+    const mechX = x + size - mechSize;
+    const mechY = Math.max(8, y - mechSize - 10);
+    return { x, y, size, bar, small, mechSize, mechX, mechY };
   }, []);
 
   const goIdle = useCallback(() => {
     const m = idleMetrics();
     setPos({ x: Math.max(8, m.x), y: Math.max(8, m.y) });
-    setPanelBottom(m.bar + m.size + (m.small ? 22 : 30));
+    setMechPos({ x: m.mechX, y: m.mechY });
+    const base = m.bar + m.size + (m.small ? 22 : 30);
+    // On /admin during the tour the Mechanic bubble has to stay visible above the mascot, so lift the panel above it.
+    const clearMechanic = isAdminRoute(pathnameRef.current) && roleRef.current === 'admin' && tourActiveRef.current;
+    setPanelBottom(clearMechanic ? m.bar + m.size + m.mechSize + (m.small ? 36 : 46) : base);
     setPlaced(true);
   }, [idleMetrics]);
 
@@ -210,7 +373,17 @@ export default function GuideWidget() {
       if (out.role === 'admin' || out.role === 'member' || out.role === 'guest') setRoleSafe(out.role);
       if (typeof out.greeting === 'string' && out.greeting) setGreeting(out.greeting);
       if (typeof out.modeLabel === 'string' && out.modeLabel) setModeLabel(out.modeLabel);
-      if (Array.isArray(out.suggestions) && out.suggestions.length) setSuggestions(out.suggestions.filter((s) => typeof s === 'string').slice(0, 6));
+      if (Array.isArray(out.suggestions) && out.suggestions.length) {
+        setSuggestions(out.suggestions.filter((s) => typeof s === 'string').slice(0, 6));
+      }
+      if (Array.isArray(out.tour)) tourRef.current = out.tour.filter(isTourStep).slice(0, 60);
+      if (out.targetLabels && typeof out.targetLabels === 'object' && !Array.isArray(out.targetLabels)) {
+        const labels: Record<string, string> = {};
+        for (const [k, v] of Object.entries(out.targetLabels)) {
+          if (typeof v === 'string' && v) labels[k] = v.slice(0, 80);
+        }
+        targetLabelsRef.current = labels;
+      }
     } catch {
       /* keep the public defaults; the chat API still enforces role on the server */
     }
@@ -218,9 +391,28 @@ export default function GuideWidget() {
 
   // Initial placement + context sync, and re-sync whenever the client route changes (token may have changed too).
   useEffect(() => {
-    goIdle();
+    if (!tourActiveRef.current) goIdle();
     void refreshContext();
   }, [pathname, goIdle, refreshContext]);
+
+  // Load stored history and keep the 7-day expiry enforced even in a long-lived tab.
+  useEffect(() => {
+    const load = () => {
+      const sessions = readHistoryStorage();
+      writeHistoryStorage(sessions);
+      syncHistoryState(sessions);
+    };
+    load();
+    const timer = window.setInterval(load, HISTORY_PRUNE_INTERVAL_MS);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') load();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [syncHistoryState]);
 
   // Enable the glide transition only after the mascot has snapped to its corner, so it never flies in
   // from the top-left on first paint.
@@ -245,7 +437,7 @@ export default function GuideWidget() {
       setPointing(false);
       setEmotion('idle');
     }
-    goIdle();
+    if (!tourActiveRef.current) goIdle();
   }, [pathname, goIdle, setEmotion]);
 
   useEffect(() => {
@@ -257,49 +449,220 @@ export default function GuideWidget() {
 
   // Keep the conversation scrolled to the newest message.
   useEffect(() => {
-    if (!open) return;
+    if (!open || view !== 'chat') return;
     const box = listRef.current;
     if (box) box.scrollTop = box.scrollHeight;
-  }, [open, messages, busy, greeting]);
+  }, [open, view, messages, busy, greeting]);
 
-  const openPanel = useCallback(() => {
-    cancelPendingActions();
-    clearEmotionTimer();
-    setEmotion('idle');
-    goIdle();
-    setOpen(true);
-    void refreshContext();
-    window.setTimeout(() => {
-      if (window.innerWidth >= 640) inputRef.current?.focus();
-    }, 140);
-  }, [cancelPendingActions, clearEmotionTimer, goIdle, refreshContext, setEmotion]);
-
-  const closePanel = useCallback(() => setOpen(false), []);
-
-  // Allow other UI (for example a page CTA) to open the guide with an optional question.
+  // Rotating proactive nudge beside the mascot while the panel is closed (never while pointing).
   useEffect(() => {
-    const onOpenEvent = (event: Event) => {
-      const prompt = (event as CustomEvent<{ prompt?: string }>).detail?.prompt;
-      if (open && typeof prompt === 'string' && prompt.trim()) {
-        void sendMessageRef.current?.(prompt);
+    if (open || pointing || !placed) {
+      setNudgeVisible(false);
+      return;
+    }
+    let cancelled = false;
+    let showTimer = 0;
+    let hideTimer = 0;
+    const schedule = (delay: number) => {
+      showTimer = window.setTimeout(() => {
+        if (cancelled) return;
+        setNudgeIndex(nudgeIdxRef.current % PROACTIVE_NUDGES.length);
+        setNudgeVisible(true);
+        hideTimer = window.setTimeout(() => {
+          if (cancelled) return;
+          setNudgeVisible(false);
+          nudgeIdxRef.current += 1;
+          schedule(11000);
+        }, 6500);
+      }, delay);
+    };
+    schedule(2600);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(showTimer);
+      window.clearTimeout(hideTimer);
+    };
+  }, [open, pointing, placed]);
+
+  // Auto-grow the guide textarea: wraps long text, grows to a cap, then scrolls vertically only.
+  const resizeInput = useCallback(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    const full = el.scrollHeight;
+    const next = clamp(full, 42, MAX_INPUT_HEIGHT);
+    el.style.height = `${next}px`;
+    el.style.overflowY = full > MAX_INPUT_HEIGHT ? 'auto' : 'hidden';
+    el.scrollTop = full > MAX_INPUT_HEIGHT ? el.scrollTop : 0;
+  }, []);
+
+  useEffect(() => {
+    if (open && view === 'chat') resizeInput();
+  }, [input, open, view, resizeInput]);
+
+  /* ── Guided tour (server-scoped steps) ─────────────────────────── */
+
+  const finishTour = useCallback(() => {
+    tourActiveRef.current = false;
+    runSeqRef.current += 1;
+    runActiveRef.current = false;
+    setTour(null);
+    setHighlight(null);
+    setPointing(false);
+    setView('chat');
+    setMessagesSync((prev) => [
+      ...prev,
+      {
+        id: nextIdRef.current++,
+        role: 'assistant',
+        content:
+          "That's the full tour! Need help with anything else? Just ask and I'll take you straight there. You can replay the walkthrough anytime with Tour.",
+      },
+    ]);
+    saveCurrent(messagesRef.current);
+    clearEmotionTimer();
+    setEmotion('celebrate');
+    goIdle();
+    emotionTimerRef.current = window.setTimeout(() => {
+      emotionTimerRef.current = null;
+      if (!busyRef.current && !pointingRef.current) setEmotion('idle');
+    }, 2600);
+  }, [clearEmotionTimer, goIdle, saveCurrent, setEmotion, setMessagesSync]);
+
+  const runTourStep = useCallback(
+    async (index: number) => {
+      const steps = tourRef.current;
+      const step = steps[index];
+      if (!step || !tourActiveRef.current) return;
+      runSeqRef.current += 1;
+      const seq = runSeqRef.current;
+      runActiveRef.current = true;
+      const stillActive = () => runSeqRef.current === seq && tourActiveRef.current;
+      setHighlight(null);
+      setPointing(false);
+      setEmotion(step.emotion || 'thinking');
+      try {
+        if (step.path && step.path !== pathnameRef.current) {
+          router.push(step.path);
+          const start = Date.now();
+          while (Date.now() - start < 9000 && pathnameRef.current !== step.path && stillActive()) await sleep(110);
+          await sleep(420);
+        }
+        if (!stillActive()) return;
+        if (step.tab && roleRef.current === 'admin') {
+          window.dispatchEvent(new CustomEvent('t3-guide:admin-tab', { detail: { tab: step.tab } }));
+          await sleep(700);
+        }
+        if (!stillActive()) return;
+        if (!step.targetId) {
+          setEmotion(step.emotion || 'wave');
+          goIdle();
+          return;
+        }
+        // Defense in depth: admin targets are only ever highlighted for the server-verified admin role.
+        if (roleRef.current !== 'admin' && step.targetId.startsWith('admin-')) {
+          goIdle();
+          return;
+        }
+        const el = await waitForVisibleTarget(step.targetId, 9000, stillActive);
+        if (!stillActive()) return;
+        if (!el) {
+          setEmotion('thinking');
+          goIdle();
+          return;
+        }
+        const reduce = prefersReducedMotion();
+        const r0 = el.getBoundingClientRect();
+        const offset = step.scrollBlock === 'center' ? Math.max(80, (window.innerHeight - r0.height) / 2) : 104;
+        const top = Math.max(0, window.scrollY + r0.top - offset);
+        window.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
+        const rect = await settleRect(el, reduce ? 180 : 1500);
+        if (!stillActive()) return;
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const box = boxFromRect(rect, vw, vh);
+        if (box.w < 8 || box.h < 8) {
+          goIdle();
+          return;
+        }
+        const bubble = idleMetrics().size;
+        const spot = mascotSpotForBox(box, vw, vh, bubble);
+        const labelText = targetLabelsRef.current[step.targetId] || step.title;
+        setHighlight({ ...box, label: `Step ${index + 1}/${steps.length} · ${labelText}`, annotation: true });
+        setPointing(true);
+        setEmotion(step.emotion || 'point');
+        setPos(spot);
+      } finally {
+        if (runSeqRef.current === seq) runActiveRef.current = false;
+      }
+    },
+    [goIdle, idleMetrics, router, setEmotion],
+  );
+
+  const goToTourStep = useCallback(
+    (nextIndex: number) => {
+      const steps = tourRef.current;
+      if (nextIndex < 0) return;
+      if (nextIndex >= steps.length) {
+        finishTour();
         return;
       }
-      openPanel();
-      if (typeof prompt === 'string' && prompt.trim()) {
-        window.setTimeout(() => void sendMessageRef.current?.(prompt), 180);
-      }
-    };
-    const onStorage = () => void refreshContext();
-    const onAuthChanged = () => void refreshContext();
-    window.addEventListener('t3-guide:open', onOpenEvent);
-    window.addEventListener('storage', onStorage);
-    window.addEventListener(AUTH_CHANGED_EVENT, onAuthChanged);
-    return () => {
-      window.removeEventListener('t3-guide:open', onOpenEvent);
-      window.removeEventListener('storage', onStorage);
-      window.removeEventListener(AUTH_CHANGED_EVENT, onAuthChanged);
-    };
-  }, [open, openPanel, refreshContext]);
+      setTour({ index: nextIndex, total: steps.length });
+      void runTourStep(nextIndex);
+    },
+    [finishTour, runTourStep],
+  );
+
+  const stopTour = useCallback(
+    (showChat = true) => {
+      if (!tourActiveRef.current) return;
+      tourActiveRef.current = false;
+      runSeqRef.current += 1;
+      runActiveRef.current = false;
+      setTour(null);
+      setHighlight(null);
+      setPointing(false);
+      setEmotion('idle');
+      if (showChat) setView('chat');
+      goIdle();
+    },
+    [goIdle, setEmotion],
+  );
+
+  const startTour = useCallback(async () => {
+    if (busyRef.current) return;
+    let steps = tourRef.current;
+    if (!steps.length) {
+      await refreshContext();
+      steps = tourRef.current;
+    }
+    if (!steps.length) return;
+    clearEmotionTimer();
+    runSeqRef.current += 1;
+    runActiveRef.current = false;
+    setHighlight(null);
+    setPointing(false);
+    setView('chat');
+    setOpen(true);
+    tourActiveRef.current = true;
+    goIdle();
+    setTour({ index: 0, total: steps.length });
+    setEmotion(steps[0].emotion || 'point');
+    setMessagesSync((prev) => [
+      ...prev,
+      {
+        id: nextIdRef.current++,
+        role: 'assistant',
+        content: `Tour started - ${steps.length} stops. I'll move around the site and highlight each feature. Use Next, Back or Stop below.`,
+      },
+    ]);
+    saveCurrent(messagesRef.current);
+    window.setTimeout(() => {
+      if (tourActiveRef.current) void runTourStep(0);
+    }, 80);
+  }, [clearEmotionTimer, goIdle, refreshContext, runTourStep, saveCurrent, setEmotion, setMessagesSync]);
+
+  /* ── Chat answers → page actions ───────────────────────────────── */
 
   const performActions = useCallback(
     async (actions: GuideAction[], seq: number) => {
@@ -314,7 +677,7 @@ export default function GuideWidget() {
             const path = typeof action.path === 'string' ? action.path : '';
             // Defense in depth: the server already allow-lists paths, but the browser also refuses admin
             // routes for anyone who is not in server-verified admin mode.
-            const adminPath = path === '/admin' || path.startsWith('/admin/');
+            const adminPath = isAdminRoute(path);
             if (path.startsWith('/') && path !== pathnameRef.current && (!adminPath || roleRef.current === 'admin')) {
               router.push(path);
             }
@@ -335,31 +698,19 @@ export default function GuideWidget() {
             if (!el || !stillActive()) continue;
             const reduce = prefersReducedMotion();
             el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center', inline: 'nearest' });
-            const rect = await settleRect(el, reduce ? 140 : 800);
+            const rect = await settleRect(el, reduce ? 140 : 900);
             if (!stillActive()) continue;
 
             const vw = window.innerWidth;
             const vh = window.innerHeight;
-            const pad = 6;
-            const x = Math.max(4, rect.left - pad);
-            const y = Math.max(4, rect.top - pad);
-            const w = Math.min(vw - x - 4, rect.width + pad * 2);
-            const h = Math.min(vh - y - 4, rect.height + pad * 2);
-            if (w < 8 || h < 8) continue;
+            const box = boxFromRect(rect, vw, vh);
+            if (box.w < 8 || box.h < 8) continue;
+            const spot = mascotSpotForBox(box, vw, vh, idleMetrics().size);
 
-            const m = idleMetrics();
-            const bubble = m.size;
-            let bx = x + w + 14;
-            if (bx + bubble > vw - 6) bx = x - bubble - 14;
-            if (bx < 6) bx = vw - bubble - 14;
-            bx = clamp(bx, 8, Math.max(8, vw - bubble - 8));
-            let by = y + h * 0.32 - bubble / 2;
-            by = clamp(by, 8, Math.max(8, vh - bubble - 8));
-
-            setHighlight({ x, y, w, h, label: 'T3 Guide is pointing here' });
+            setHighlight({ ...box, label: 'T3 Guide is pointing here' });
             setEmotion('point');
             setPointing(true);
-            setPos({ x: bx, y: by });
+            setPos(spot);
 
             const duration =
               action.type === 'HIGHLIGHT' ? clamp(Math.round(Number(action.durationMs) || 4000), 1500, 10000) : 2400;
@@ -389,7 +740,9 @@ export default function GuideWidget() {
     async (raw: string) => {
       const text = raw.trim().slice(0, 1000);
       if (!text || busyRef.current) return;
+      if (tourActiveRef.current) stopTour(false);
 
+      setView('chat');
       const history = messagesRef.current
         .filter((m) => !m.error)
         .slice(-6)
@@ -398,7 +751,8 @@ export default function GuideWidget() {
       clearEmotionTimer();
       cancelPendingActions();
       const userMsg: ChatMsg = { id: nextIdRef.current++, role: 'user', content: text };
-      setMessages((prev) => [...prev, userMsg]);
+      setMessagesSync((prev) => [...prev, userMsg]);
+      saveCurrent(messagesRef.current);
       setInput('');
       busyRef.current = true;
       setBusy(true);
@@ -414,17 +768,22 @@ export default function GuideWidget() {
         const out = (await res.json().catch(() => ({}))) as Partial<GuideChatResponse> & { error?: string };
         if (!res.ok || !out.ok || typeof out.reply !== 'string') {
           const msg = out.error || 'T3 Guide could not answer right now. Please try again or call the gym on 086034 26251.';
-          setMessages((prev) => [...prev, { id: nextIdRef.current++, role: 'assistant', content: msg, error: true }]);
+          setMessagesSync((prev) => [...prev, { id: nextIdRef.current++, role: 'assistant', content: msg, error: true }]);
           setEmotion('idle');
           return;
         }
-        setMessages((prev) => [...prev, { id: nextIdRef.current++, role: 'assistant', content: out.reply as string }]);
+        setMessagesSync((prev) => [...prev, { id: nextIdRef.current++, role: 'assistant', content: out.reply as string }]);
+        setTipIndex((i) => i + 1);
 
-        if (out.role === 'admin' || out.role === 'member' || out.role === 'guest') {
-          if (out.role !== roleRef.current) {
-            setRoleSafe(out.role);
-            void refreshContext();
-          }
+        const nextRole: GuideRole = out.role === 'admin' || out.role === 'member' || out.role === 'guest' ? out.role : roleRef.current;
+        if (nextRole !== roleRef.current) {
+          // The server-verified role differs from what this tab last knew: re-tag the active session before switching.
+          saveCurrent(messagesRef.current, nextRole);
+          roleSyncedByChatRef.current = true;
+          setRoleSafe(nextRole);
+          void refreshContext();
+        } else {
+          saveCurrent(messagesRef.current, nextRole);
         }
         if (Array.isArray(out.suggestions) && out.suggestions.length) {
           const clean = out.suggestions.filter((s) => typeof s === 'string').slice(0, 6);
@@ -443,6 +802,13 @@ export default function GuideWidget() {
           goIdle();
         }
 
+        if (out.startTour) {
+          busyRef.current = false;
+          setBusy(false);
+          await startTour();
+          return;
+        }
+
         const actions = Array.isArray(out.actions) ? (out.actions as GuideAction[]) : [];
         if (actions.length) {
           const seq = runSeqRef.current + 1;
@@ -452,7 +818,7 @@ export default function GuideWidget() {
           goIdle();
         }
       } catch {
-        setMessages((prev) => [
+        setMessagesSync((prev) => [
           ...prev,
           {
             id: nextIdRef.current++,
@@ -467,7 +833,7 @@ export default function GuideWidget() {
         setBusy(false);
       }
     },
-    [cancelPendingActions, clearEmotionTimer, goIdle, performActions, refreshContext, setEmotion, setRoleSafe],
+    [cancelPendingActions, clearEmotionTimer, goIdle, performActions, refreshContext, saveCurrent, setEmotion, setMessagesSync, setRoleSafe, startTour, stopTour],
   );
 
   // Stable ref so the custom-event listener can call the latest sendMessage without re-subscribing.
@@ -475,20 +841,187 @@ export default function GuideWidget() {
     sendMessageRef.current = sendMessage;
   }, [sendMessage]);
 
+  /* ── Sessions: new chat, history, loading ──────────────────────── */
+
+  const beginSession = useCallback(
+    (roleForSession: GuideRole) => {
+      const id = newSessionId();
+      sessionIdRef.current = id;
+      setSessionId(id);
+      sessionCreatedRef.current = Date.now();
+      sessionRoleRef.current = roleForSession;
+      setMessagesSync([]);
+      setInput('');
+      setTipIndex(0);
+      setView('chat');
+    },
+    [setMessagesSync],
+  );
+
+  const newChat = useCallback(() => {
+    if (busyRef.current) return;
+    if (tourActiveRef.current) stopTour(false);
+    cancelPendingActions();
+    clearEmotionTimer();
+    setEmotion('idle');
+    beginSession(roleRef.current);
+    goIdle();
+    window.setTimeout(() => {
+      if (window.innerWidth >= 640) inputRef.current?.focus();
+    }, 60);
+  }, [beginSession, cancelPendingActions, clearEmotionTimer, goIdle, setEmotion, stopTour]);
+
+  const pickSession = useCallback(
+    (session: GuideHistorySession) => {
+      // Role isolation: a session is only ever shown/loaded for the same server-verified role that created it.
+      if (!session || session.role !== roleRef.current) return;
+      if (busyRef.current) return;
+      if (tourActiveRef.current) stopTour(false);
+      cancelPendingActions();
+      clearEmotionTimer();
+      setEmotion('idle');
+      sessionIdRef.current = session.id;
+      setSessionId(session.id);
+      sessionCreatedRef.current = session.createdAt;
+      sessionRoleRef.current = session.role;
+      const loaded = toChatMessages(session);
+      nextIdRef.current = loaded.reduce((max, m) => Math.max(max, m.id), 0) + 1;
+      setMessagesSync(loaded);
+      setInput('');
+      setView('chat');
+      goIdle();
+    },
+    [cancelPendingActions, clearEmotionTimer, goIdle, setEmotion, setMessagesSync, stopTour],
+  );
+
+  useEffect(() => {
+    pickSessionRef.current = pickSession;
+  }, [pickSession]);
+
+  const deleteSession = useCallback(
+    (id: string) => {
+      const stored = readHistoryStorage();
+      const next = pruneHistory(
+        stored.filter((s) => s.id !== id),
+        Date.now(),
+      );
+      writeHistoryStorage(next);
+      syncHistoryState(next);
+      if (id === sessionIdRef.current) {
+        cancelPendingActions();
+        beginSession(roleRef.current);
+      }
+    },
+    [beginSession, cancelPendingActions, syncHistoryState],
+  );
+
+  const openHistory = useCallback(() => {
+    if (tourActiveRef.current) stopTour(false);
+    setHighlight(null);
+    setPointing(false);
+    setEmotion('idle');
+    goIdle();
+    const stored = readHistoryStorage();
+    writeHistoryStorage(stored);
+    syncHistoryState(stored);
+    setView('history');
+  }, [goIdle, setEmotion, stopTour, syncHistoryState]);
+
+  // Verified role changed (sign in / sign out / admin session): keep roles strictly separated in the visible chat.
+  useEffect(() => {
+    const prev = prevRoleRef.current;
+    if (prev === role) return;
+    prevRoleRef.current = role;
+    if (roleSyncedByChatRef.current) {
+      // The chat response itself revealed the new role; the session was already re-tagged and saved.
+      roleSyncedByChatRef.current = false;
+      goIdle();
+      return;
+    }
+    if (tourActiveRef.current) stopTour(false);
+    cancelPendingActions();
+    if (messagesRef.current.length > 0) {
+      beginSession(role);
+    } else {
+      sessionRoleRef.current = role;
+    }
+    goIdle();
+  }, [role, beginSession, cancelPendingActions, goIdle, stopTour]);
+
+  const openPanel = useCallback(() => {
+    cancelPendingActions();
+    clearEmotionTimer();
+    setEmotion('idle');
+    goIdle();
+    setOpen(true);
+    void refreshContext();
+    window.setTimeout(() => {
+      if (window.innerWidth >= 640) inputRef.current?.focus();
+    }, 140);
+  }, [cancelPendingActions, clearEmotionTimer, goIdle, refreshContext, setEmotion]);
+
+  const closePanel = useCallback(() => {
+    if (tourActiveRef.current) stopTour(false);
+    setOpen(false);
+  }, [stopTour]);
+
+  // Allow other UI (for example a page CTA) to open the guide with an optional question.
+  useEffect(() => {
+    const onOpenEvent = (event: Event) => {
+      const prompt = (event as CustomEvent<{ prompt?: string }>).detail?.prompt;
+      if (openRef.current && typeof prompt === 'string' && prompt.trim()) {
+        void sendMessageRef.current?.(prompt);
+        return;
+      }
+      openPanel();
+      if (typeof prompt === 'string' && prompt.trim()) {
+        window.setTimeout(() => void sendMessageRef.current?.(prompt), 180);
+      }
+    };
+    const onStorage = () => void refreshContext();
+    const onAuthChanged = () => void refreshContext();
+    window.addEventListener('t3-guide:open', onOpenEvent);
+    window.addEventListener('storage', onStorage);
+    window.addEventListener(AUTH_CHANGED_EVENT, onAuthChanged);
+    return () => {
+      window.removeEventListener('t3-guide:open', onOpenEvent);
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener(AUTH_CHANGED_EVENT, onAuthChanged);
+    };
+  }, [openPanel, refreshContext]);
+
   const togglePanel = useCallback(() => {
     if (open) closePanel();
     else openPanel();
   }, [open, closePanel, openPanel]);
 
+  /** Mechanic Agent bubble: jumps to the Mechanic tab and points at the panel. Verified admin on /admin only. */
+  const openMechanic = useCallback(() => {
+    if (roleRef.current !== 'admin') return;
+    if (tourActiveRef.current) stopTour(false);
+    setView('chat');
+    const seq = runSeqRef.current + 1;
+    runSeqRef.current = seq;
+    void performActions([{ type: 'HIGHLIGHT', targetId: 'admin-mechanic-panel', durationMs: 3200 }], seq);
+  }, [performActions, stopTour]);
+
+  const tourActive = tour !== null;
+  const tourStep = tour ? tourRef.current[tour.index] : null;
+  const showMechanic = role === 'admin' && isAdminRoute(pathname) && placed && (!open || tourActive);
+  const groupedHistory = groupHistoryByDate(
+    history.filter((s) => s.role === role),
+    Date.now(),
+  );
   const rootStyle = { '--t3g-panel-bottom': `${panelBottom}px` } as CSSProperties;
 
   return (
-    <div className="t3g-root" data-role={role} data-open={open ? 'true' : 'false'} style={rootStyle}>
+    <div className="t3g-root" data-role={role} data-open={open ? 'true' : 'false'} data-tour={tourActive ? 'true' : 'false'} style={rootStyle}>
       {highlight ? (
         <div
           className="t3g-highlight"
           data-visible="true"
-          data-big={highlight.w >= 280 ? 'true' : 'false'}
+          data-big={highlight.annotation || highlight.w >= 280 ? 'true' : 'false'}
+          data-annotation={highlight.annotation ? 'true' : 'false'}
           style={{
             transform: `translate3d(${highlight.x}px, ${highlight.y}px, 0)`,
             width: `${highlight.w}px`,
@@ -496,8 +1029,30 @@ export default function GuideWidget() {
           }}
           aria-hidden="true"
         >
-          <span className="t3g-highlight-label">{highlight.label}</span>
+          <span
+            className="t3g-highlight-label"
+            style={
+              highlight.annotation && highlight.h < 150 && highlight.y > 52
+                ? { top: 'auto', bottom: 'calc(100% + 8px)', left: 0 }
+                : undefined
+            }
+          >
+            {highlight.label}
+          </span>
         </div>
+      ) : null}
+
+      {placed && !open ? (
+        <button
+          type="button"
+          className="t3g-nudge"
+          data-testid="guide-nudge"
+          data-visible={nudgeVisible ? 'true' : 'false'}
+          tabIndex={nudgeVisible ? 0 : -1}
+          onClick={openPanel}
+        >
+          {PROACTIVE_NUDGES[nudgeIndex % PROACTIVE_NUDGES.length]}
+        </button>
       ) : null}
 
       <button
@@ -526,97 +1081,267 @@ export default function GuideWidget() {
         </span>
       </button>
 
+      {showMechanic ? (
+        <button
+          type="button"
+          className="t3g-mech-bubble"
+          data-testid="mechanic-bubble"
+          data-guide-id="admin-mechanic-bubble"
+          data-ready={placed ? 'true' : 'false'}
+          data-glide={glide ? 'true' : 'false'}
+          aria-label="Open the Mechanic Agent health check"
+          onClick={openMechanic}
+          style={{ transform: `translate3d(${mechPos.x}px, ${mechPos.y}px, 0)` }}
+        >
+          <span className="t3g-mech-inner">
+            <span className="t3g-mech-pulse" aria-hidden="true" />
+            <Wrench size={22} aria-hidden />
+          </span>
+          <span className="t3g-bubble-tip t3g-mech-tip" aria-hidden="true">
+            Mechanic Agent
+          </span>
+        </button>
+      ) : null}
+
       {open ? (
-        <section id="t3-guide-panel" className="t3g-panel" role="dialog" aria-label="T3 Guide help" data-testid="guide-panel">
+        <section
+          id="t3-guide-panel"
+          className="t3g-panel"
+          role="dialog"
+          aria-label="T3 Guide help"
+          data-testid="guide-panel"
+          data-view={view}
+          data-tour={tourActive ? 'true' : 'false'}
+        >
           <header className="t3g-panel-head">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <span className="t3g-mini" data-busy={busy ? 'true' : 'false'} aria-hidden="true">
-                <Mascot emotion={emotion} busy={busy} />
-              </span>
-              <div className="min-w-0">
-                <h2 className="t3g-title">T3 Guide</h2>
-                <p className="t3g-mode">{modeLabel}</p>
+            <div className="t3g-head-top">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="t3g-mini" data-busy={busy ? 'true' : 'false'} aria-hidden="true">
+                  <Mascot emotion={emotion} busy={busy} />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="t3g-title">T3 Guide</h2>
+                  <p className="t3g-mode">{modeLabel}</p>
+                </div>
               </div>
+              <button type="button" className="t3g-icon-btn" onClick={closePanel} aria-label="Close T3 Guide">
+                <X size={16} aria-hidden />
+              </button>
             </div>
-            <button type="button" className="t3g-icon-btn" onClick={closePanel} aria-label="Close T3 Guide">
-              <X size={16} aria-hidden />
-            </button>
+            <div className="t3g-head-actions" role="toolbar" aria-label="Guide options">
+              <button
+                type="button"
+                className="t3g-hbtn t3g-hbtn-tour"
+                data-testid="guide-tour"
+                data-active={tourActive ? 'true' : 'false'}
+                disabled={busy}
+                onClick={() => void startTour()}
+              >
+                <Play size={13} aria-hidden /> Tour
+              </button>
+              <button type="button" className="t3g-hbtn" data-testid="guide-new-chat" disabled={busy} onClick={newChat}>
+                <SquarePen size={13} aria-hidden /> New chat
+              </button>
+              <button
+                type="button"
+                className="t3g-hbtn"
+                data-testid="guide-history"
+                data-active={view === 'history' ? 'true' : 'false'}
+                aria-pressed={view === 'history'}
+                onClick={() => (view === 'history' ? setView('chat') : openHistory())}
+              >
+                <HistoryIcon size={13} aria-hidden /> History
+              </button>
+            </div>
           </header>
 
-          <div
-            className="t3g-messages"
-            role="log"
-            aria-live="polite"
-            aria-label="Guide conversation"
-            ref={listRef}
-            data-guide-messages="true"
-          >
-            {messages.length === 0 ? (
-              <div className="t3g-msg t3g-msg-assistant" data-guide-greeting="true">
-                {greeting}
-              </div>
-            ) : null}
-            {messages.map((m) => (
-              <div
-                key={m.id}
-                className={`t3g-msg ${m.role === 'user' ? 't3g-msg-user' : 't3g-msg-assistant'}${m.error ? ' t3g-msg-error' : ''}`}
-                data-guide-message={m.role}
-              >
-                {m.content}
-              </div>
-            ))}
-            {busy ? (
-              <div className="t3g-msg t3g-msg-assistant" aria-label="T3 Guide is thinking">
-                <span className="t3g-typing" aria-hidden="true">
-                  <span />
-                  <span />
-                  <span />
-                </span>
-              </div>
-            ) : null}
-            <div ref={endRef} />
-          </div>
-
-          {suggestions.length && !busy ? (
-            <div className="t3g-chips" aria-label="Suggested questions">
-              {suggestions.slice(0, 4).map((s) => (
-                <button key={s} type="button" className="t3g-chip" disabled={busy} onClick={() => void sendMessage(s)}>
-                  {s}
+          {view === 'history' ? (
+            <div className="t3g-history" data-testid="guide-history-view">
+              <div className="t3g-history-head">
+                <button type="button" className="t3g-history-back" data-testid="guide-history-back" onClick={() => setView('chat')}>
+                  <ChevronLeft size={14} aria-hidden /> Back to chat
                 </button>
-              ))}
+                <span className="t3g-history-note">Saved on this device for 7 days</span>
+              </div>
+              {groupedHistory.length === 0 ? (
+                <p className="t3g-history-empty" data-testid="guide-history-empty">
+                  No chats yet. Ask a question and it will appear here for 7 days, then clear itself automatically.
+                </p>
+              ) : (
+                groupedHistory.map((group) => (
+                  <section key={group.key} className="t3g-history-group" data-date-group={group.key} data-testid="guide-history-group">
+                    <h3 className="t3g-history-date">{group.label}</h3>
+                    <ul className="t3g-history-list">
+                      {group.sessions.map((s) => (
+                        <li key={s.id} className="t3g-history-item" data-active={s.id === sessionId ? 'true' : undefined}>
+                          <button
+                            type="button"
+                            className="t3g-history-open"
+                            data-testid="guide-history-item"
+                            onClick={() => pickSessionRef.current?.(s)}
+                          >
+                            <span className="t3g-history-title">{s.title}</span>
+                            <span className="t3g-history-meta">
+                              {formatHistoryTime(s.updatedAt)} · {s.messages.filter((m) => m.role === 'user').length} question
+                              {s.messages.filter((m) => m.role === 'user').length === 1 ? '' : 's'}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            className="t3g-history-del"
+                            aria-label={`Delete chat: ${s.title}`}
+                            onClick={() => deleteSession(s.id)}
+                          >
+                            <Trash2 size={13} aria-hidden />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))
+              )}
             </div>
-          ) : null}
+          ) : tourActive && tour ? (
+            <div className="t3g-tour" data-testid="guide-tour-card">
+              <div className="t3g-tour-top">
+                <span className="t3g-tour-count">
+                  Step {tour.index + 1} of {tour.total}
+                </span>
+                <div className="t3g-tour-progress" aria-hidden="true">
+                  <span style={{ width: `${Math.round(((tour.index + 1) / Math.max(1, tour.total)) * 100)}%` }} />
+                </div>
+              </div>
+              <h3 className="t3g-tour-title" data-testid="guide-tour-title">
+                {tourStep?.title || 'Guided tour'}
+              </h3>
+              <p className="t3g-tour-text" data-testid="guide-tour-text">
+                {tourStep?.text || ''}
+              </p>
+              <p className="t3g-tour-hint">Watch the page - I&apos;m highlighting it now. Use Next when you&apos;re ready.</p>
+              <div className="t3g-tour-actions">
+                <button type="button" className="t3g-tbtn" data-testid="guide-tour-stop" onClick={() => stopTour()}>
+                  Stop
+                </button>
+                <span className="t3g-tour-spacer" />
+                <button
+                  type="button"
+                  className="t3g-tbtn"
+                  data-testid="guide-tour-prev"
+                  disabled={tour.index === 0}
+                  onClick={() => goToTourStep(tour.index - 1)}
+                >
+                  <ChevronLeft size={14} aria-hidden /> Back
+                </button>
+                <button
+                  type="button"
+                  className="t3g-tbtn t3g-tbtn-primary"
+                  data-testid="guide-tour-next"
+                  onClick={() => goToTourStep(tour.index + 1)}
+                >
+                  {tour.index + 1 >= tour.total ? 'Finish' : 'Next'} <ChevronRight size={14} aria-hidden />
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div
+                className="t3g-messages"
+                role="log"
+                aria-live="polite"
+                aria-label="Guide conversation"
+                ref={listRef}
+                data-guide-messages="true"
+              >
+                {messages.length === 0 ? (
+                  <div className="t3g-msg t3g-msg-assistant" data-guide-greeting="true">
+                    {greeting}
+                  </div>
+                ) : null}
+                {messages.map((m) => (
+                  <div
+                    key={m.id}
+                    className={`t3g-msg ${m.role === 'user' ? 't3g-msg-user' : 't3g-msg-assistant'}${m.error ? ' t3g-msg-error' : ''}`}
+                    data-guide-message={m.role}
+                  >
+                    {m.content}
+                  </div>
+                ))}
+                {busy ? (
+                  <div className="t3g-msg t3g-msg-assistant" aria-label="T3 Guide is thinking">
+                    <span className="t3g-typing" aria-hidden="true">
+                      <span />
+                      <span />
+                      <span />
+                    </span>
+                  </div>
+                ) : null}
+                <div ref={endRef} />
+              </div>
 
-          <form
-            className="t3g-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void sendMessage(input);
-            }}
-          >
-            <input
-              ref={inputRef}
-              className="t3g-input"
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder={role === 'admin' ? 'Ask about the admin panel or Mechanic…' : 'Ask about plans, timings, trials…'}
-              maxLength={1000}
-              autoComplete="off"
-              enterKeyHint="send"
-              aria-label="Ask T3 Guide"
-              data-testid="guide-input"
-              disabled={busy}
-            />
-            <button type="submit" className="t3g-send" disabled={busy || !input.trim()} aria-label="Send question">
-              <ArrowUp size={18} aria-hidden />
-            </button>
-          </form>
-          <p className="t3g-foot">
-            {role === 'admin'
-              ? 'Verified admin mode. Answers use admin knowledge — never share passwords, keys or tokens in chat.'
-              : 'Answers come from Club T3 GYM site info. For bookings or payment issues, call or WhatsApp 086034 26251.'}
-          </p>
+              {!busy ? (
+                <div className="t3g-chips-wrap">
+                  {messages.length > 0 ? (
+                    <p className="t3g-nudge-line" data-testid="guide-nudge-line">
+                      {IN_PANEL_NUDGES[tipIndex % IN_PANEL_NUDGES.length]}
+                    </p>
+                  ) : null}
+                  <div className="t3g-chips" aria-label="Suggested questions">
+                    <button
+                      type="button"
+                      className="t3g-chip t3g-chip-tour"
+                      data-testid="guide-chip-tour"
+                      onClick={() => void startTour()}
+                    >
+                      <Play size={11} aria-hidden /> Take the guided tour
+                    </button>
+                    {suggestions.slice(0, 4).map((s) => (
+                      <button key={s} type="button" className="t3g-chip" disabled={busy} onClick={() => void sendMessage(s)}>
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              <form
+                className="t3g-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void sendMessage(input);
+                }}
+              >
+                <textarea
+                  ref={inputRef}
+                  className="t3g-input"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      if (e.nativeEvent.isComposing) return;
+                      e.preventDefault();
+                      void sendMessage(input);
+                    }
+                  }}
+                  rows={1}
+                  placeholder={role === 'admin' ? 'Ask about the admin panel or Mechanic…' : 'Ask about plans, timings, trials…'}
+                  maxLength={1000}
+                  autoComplete="off"
+                  enterKeyHint="send"
+                  aria-label="Ask T3 Guide"
+                  data-testid="guide-input"
+                  disabled={busy}
+                />
+                <button type="submit" className="t3g-send" disabled={busy || !input.trim()} aria-label="Send question">
+                  <ArrowUp size={18} aria-hidden />
+                </button>
+              </form>
+              <p className="t3g-foot">
+                {role === 'admin'
+                  ? 'Verified admin mode. Answers use admin knowledge — never share passwords, keys or tokens in chat.'
+                  : 'Answers come from Club T3 GYM site info. For bookings or payment issues, call or WhatsApp 086034 26251.'}
+              </p>
+            </>
+          )}
         </section>
       ) : null}
     </div>

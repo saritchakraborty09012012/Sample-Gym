@@ -115,6 +115,18 @@ describe('guide role-scoped knowledge (RAG)', () => {
     }
   });
 
+  it('gives members member-scoped suggestions (plan, bills, auto-pay) and keeps them free of admin wording', async () => {
+    const member = await getRoleConfig('member');
+    const guest = await getRoleConfig('guest');
+    const joined = member.suggestions.join(' | ');
+    expect(joined).toMatch(/current plan/i);
+    expect(joined).toMatch(/bills/i);
+    expect(joined).toMatch(/auto-pay/i);
+    expect(joined).not.toMatch(/admin|mechanic|staff/i);
+    expect(joined).not.toBe(guest.suggestions.join(' | '));
+    expect(member.suggestions.every((s) => member.targets.size > 0 && typeof s === 'string')).toBe(true);
+  });
+
   it('builds the admin prompt with admin knowledge, rules and targets for verified admin', async () => {
     const q = 'how do I run the mechanic check?';
     const config = await getRoleConfig('admin');
@@ -311,7 +323,8 @@ describe('guide service', () => {
   });
 
   it('answers guests with only public prompt context', async () => {
-    const out = await answerGuideQuestion({ role: 'guest', message: 'What are the gym timings?', path: '/admin' });
+    // Open-ended question (not one of the deterministic common intents) so it goes through the LLM path.
+    const out = await answerGuideQuestion({ role: 'guest', message: 'What should I bring on my first visit?', path: '/admin' });
     expect(out.response.role).toBe('guest');
     expect(out.log.model).toBe('mock-model');
     const prompt = systemPromptFromLastCall();
@@ -322,8 +335,9 @@ describe('guide service', () => {
   });
 
   it('answers verified admins with admin context', async () => {
-    const out = await answerGuideQuestion({ role: 'admin', message: 'How do I run the Mechanic check?', path: '/admin' });
+    const out = await answerGuideQuestion({ role: 'admin', message: 'How should I handle a member who wants to change their plan?', path: '/admin' });
     expect(out.response.role).toBe('admin');
+    expect(out.log.model).toBe('mock-model');
     const prompt = systemPromptFromLastCall();
     expect(prompt).toContain('ADMIN KNOWLEDGE');
     expect(prompt).toContain('admin-mechanic-run');
@@ -341,7 +355,8 @@ describe('guide service', () => {
   });
 
   it('masks PII before the LLM call and in logs', async () => {
-    const out = await answerGuideQuestion({ role: 'guest', message: 'My number is 9876543210 and email is rahul@example.com, call me about plans' });
+    const out = await answerGuideQuestion({ role: 'guest', message: 'My number is 9876543210 and email is rahul@example.com, I want to know what makes this gym different' });
+    expect(out.log.model).toBe('mock-model');
     const last = llmMock.calls[llmMock.calls.length - 1];
     const userMsg = last.find((m) => m.role === 'user')?.content || '';
     expect(userMsg).not.toContain('9876543210');
@@ -351,29 +366,32 @@ describe('guide service', () => {
   });
 
   it('caches identical repeated questions (and separates cache by role and path)', async () => {
-    const first = await answerGuideQuestion({ role: 'guest', message: 'What are the gym timings?' });
+    const q = 'What should I bring on my first visit?';
+    const first = await answerGuideQuestion({ role: 'guest', message: q });
     expect(first.log.cacheHit).toBe(false);
-    const second = await answerGuideQuestion({ role: 'guest', message: 'what are the gym timings?' });
+    expect(first.log.model).toBe('mock-model');
+    const second = await answerGuideQuestion({ role: 'guest', message: q.toLowerCase() });
     expect(second.log.cacheHit).toBe(true);
     expect(second.log.model).toBe('cache');
     expect(llmMock.callsCount).toBe(1);
 
-    await answerGuideQuestion({ role: 'member', message: 'What are the gym timings?' });
+    await answerGuideQuestion({ role: 'member', message: q });
     expect(llmMock.callsCount).toBe(2);
     // A different path changes the cache key (page-aware guidance) but not the role scope.
-    await answerGuideQuestion({ role: 'guest', message: 'What are the gym timings?', path: '/membership' });
+    await answerGuideQuestion({ role: 'guest', message: q, path: '/membership' });
     expect(llmMock.callsCount).toBe(3);
   });
 
   it('falls back to a grounded public excerpt when the model fails', async () => {
     llmMock.config.fail = true;
-    const out = await answerGuideQuestion({ role: 'guest', message: 'What are the gym timings?' });
+    const q = 'What should I bring on my first visit?';
+    const out = await answerGuideQuestion({ role: 'guest', message: q });
     expect(out.log.fallback).toBe(true);
     expect(out.log.model).toBe('fallback');
     expect(out.response.reply.length).toBeGreaterThan(20);
     expect(out.response.reply).toContain('086034 26251');
     // Fallback replies are cached briefly too.
-    const again = await answerGuideQuestion({ role: 'guest', message: 'What are the gym timings?' });
+    const again = await answerGuideQuestion({ role: 'guest', message: q });
     expect(again.log.cacheHit).toBe(true);
     expect(llmMock.callsCount).toBe(1);
   });
@@ -391,6 +409,225 @@ describe('guide service', () => {
   });
 });
 
+describe('guide deterministic answers (D-047)', () => {
+  it('answers common guest questions instantly from grounded local knowledge', async () => {
+    const out = await answerGuideQuestion({ role: 'guest', message: 'What are the gym timings?', path: '/membership' });
+    expect(out.response.ok).toBe(true);
+    expect(out.response.role).toBe('guest');
+    expect(out.log.model).toBe('guide-local');
+    expect(out.log.fallback).toBe(false);
+    expect(out.log.blocked).toBe(false);
+    expect(llmMock.callsCount).toBe(0);
+    expect(out.response.reply).toContain('6:00 AM');
+    expect(out.response.reply).toContain('9:30 PM');
+    // Navigates to the page section that shows the hours and highlights it.
+    expect(out.response.actions).toEqual([
+      { type: 'NAVIGATE', path: '/contact' },
+      { type: 'HIGHLIGHT', targetId: 'contact-info', durationMs: 4200 },
+    ]);
+  });
+
+  it('answers price questions with the real plans and highlights the plans section', async () => {
+    const out = await answerGuideQuestion({ role: 'guest', message: 'What are the membership plans and prices?', path: '/' });
+    expect(out.log.model).toBe('guide-local');
+    expect(llmMock.callsCount).toBe(0);
+    expect(out.response.reply).toContain('1,499');
+    expect(out.response.reply).toContain('3,999');
+    expect(out.response.reply).toContain('11,999');
+    expect(out.response.actions).toEqual([
+      { type: 'NAVIGATE', path: '/membership' },
+      { type: 'HIGHLIGHT', targetId: 'membership-plans', durationMs: 4800 },
+    ]);
+  });
+
+  it('starts the guided tour from a chat request instead of calling the model', async () => {
+    for (const role of ['guest', 'member', 'admin'] as GuideRole[]) {
+      const out = await answerGuideQuestion({
+        role,
+        message: 'Take me on a tour of the site',
+        path: role === 'admin' ? '/admin' : '/',
+      });
+      expect(out.response.startTour, role).toBe(true);
+      expect(out.log.model, role).toBe('guide-local');
+      expect(out.response.actions, role).toEqual([]);
+      expect(out.response.reply).toMatch(/tour/i);
+    }
+    expect(llmMock.callsCount).toBe(0);
+  });
+
+  it('hand-holds non-admins who land on /admin without leaking admin internals', async () => {
+    for (const role of ['guest', 'member'] as GuideRole[]) {
+      const out = await answerGuideQuestion({ role, message: 'What is on this page?', path: '/admin' });
+      expect(out.log.model, role).toBe('guide-local');
+      expect(out.log.path, role).toBe('/');
+      expect(llmMock.callsCount).toBe(0);
+      expect(out.response.role, role).toBe(role);
+      expect(out.response.reply).toMatch(/sign-in page for gym staff/i);
+      expect(out.response.reply).not.toMatch(/mechanic|admin dashboard|audit|payments tab|tabs/i);
+      expect(out.response.actions).toEqual([
+        { type: 'HIGHLIGHT', targetId: 'staff-login-email', durationMs: 4200 },
+        { type: 'HIGHLIGHT', targetId: 'staff-login-password', durationMs: 4200 },
+        { type: 'HIGHLIGHT', targetId: 'staff-login-submit', durationMs: 4200 },
+      ]);
+    }
+  });
+
+  it('only uses staff sign-in highlights when the browser is actually on /admin', async () => {
+    const home = await answerGuideQuestion({ role: 'guest', message: 'What is this page?', path: '/' });
+    expect(home.log.model).toBe('guide-local');
+    expect(home.response.reply).toContain('Home page');
+    expect(home.response.actions.some((a) => a.type === 'HIGHLIGHT' && a.targetId === 'home-journey-stage')).toBe(true);
+    expect(
+      home.response.actions.every((a) => !(a.type === 'HIGHLIGHT' && a.targetId.startsWith('staff-login-'))),
+    ).toBe(true);
+    // Even if a guest asks the same question while on /admin, the sign-in rule only covers the visible login card.
+    const config = await getRoleConfig('guest');
+    expect(config.targets.has('staff-login-email')).toBe(false);
+    expect([...config.targets.keys()].some((k) => k.startsWith('staff-login-'))).toBe(false);
+  });
+
+  it('gives verified admins grounded admin answers with admin targets and no model call', async () => {
+    const out = await answerGuideQuestion({ role: 'admin', message: 'How do I run the Mechanic check?', path: '/admin' });
+    expect(out.log.model).toBe('guide-local');
+    expect(out.log.path).toBe('/admin');
+    expect(out.response.role).toBe('admin');
+    expect(llmMock.callsCount).toBe(0);
+    expect(out.response.reply).toMatch(/Run system check/i);
+    expect(out.response.actions).toEqual([
+      { type: 'HIGHLIGHT', targetId: 'admin-tab-mechanic', durationMs: 4200 },
+      { type: 'HIGHLIGHT', targetId: 'admin-mechanic-run', durationMs: 4200 },
+    ]);
+
+    const dash = await answerGuideQuestion({ role: 'admin', message: 'What is this page?', path: '/admin' });
+    expect(dash.log.model).toBe('guide-local');
+    expect(dash.response.reply).toMatch(/Admin dashboard/i);
+    expect(dash.response.actions).toEqual([{ type: 'HIGHLIGHT', targetId: 'admin-tabs', durationMs: 4800 }]);
+  });
+
+  it('never gives admin answers, targets or prompts to guests or members asking about admin features', async () => {
+    for (const role of ['guest', 'member'] as GuideRole[]) {
+      clearGuideCache();
+      llmMock.calls = [];
+      llmMock.callsCount = 0;
+      const out = await answerGuideQuestion({ role, message: 'How do I run the Mechanic check on the admin dashboard?', path: '/admin' });
+      expect(out.response.role, role).toBe(role);
+      expect(out.log.model, role).not.toBe('guide-local');
+      expect(out.log.path, role).toBe('/');
+      const prompt = systemPromptFromLastCall();
+      expect(prompt).not.toContain('ADMIN KNOWLEDGE');
+      expect(prompt).not.toContain('admin-tab-');
+      expect(prompt).not.toContain('admin-mechanic');
+      for (const action of out.response.actions) {
+        if (action.type === 'HIGHLIGHT' || action.type === 'SCROLL_TO') {
+          expect(action.targetId.startsWith('admin-'), role).toBe(false);
+        }
+        if (action.type === 'NAVIGATE') expect(action.path.startsWith('/admin'), role).toBe(false);
+      }
+    }
+  });
+
+  it('answers member account questions with member-only highlights', async () => {
+    const out = await answerGuideQuestion({ role: 'member', message: 'Where can I see my payment history and bills?', path: '/account' });
+    expect(out.log.model).toBe('guide-local');
+    expect(out.log.fallback).toBe(false);
+    expect(out.response.role).toBe('member');
+    expect(llmMock.callsCount).toBe(0);
+    expect(out.response.actions).toEqual([{ type: 'HIGHLIGHT', targetId: 'account-bills', durationMs: 4200 }]);
+
+    const current = await answerGuideQuestion({ role: 'member', message: 'What is my current plan?', path: '/account' });
+    expect(current.log.model).toBe('guide-local');
+    expect(current.response.actions).toEqual([{ type: 'HIGHLIGHT', targetId: 'account-current-plan', durationMs: 4200 }]);
+
+    // A guest asking the same thing is sent to member login, never to member-only account targets.
+    const guest = await answerGuideQuestion({ role: 'guest', message: 'Where can I see my payment history and bills?', path: '/' });
+    expect(guest.log.model).toBe('guide-local');
+    expect(guest.response.actions.some((a) => a.type === 'HIGHLIGHT' && a.targetId === 'account-login-form')).toBe(true);
+    expect(JSON.stringify(guest.response.actions)).not.toContain('account-bills');
+  });
+
+  it('rejects degenerate gibberish model replies but keeps normal ones', () => {
+    const policy = { allowedPaths: new Set(['/', '/membership']), allowedTargets: new Set(['membership-plans']) };
+    const raw = (reply: string) => JSON.stringify({ reply, emotion: 'idle', actions: [] });
+    expect(parseGuideReply(raw('anaab shanaab'), 'guest', policy)).toBeNull();
+    expect(parseGuideReply(raw('zzzzzzzzzzzzzzzzzzzzzzzzzzzz'), 'guest', policy)).toBeNull();
+    expect(parseGuideReply(raw('ask the gym desk for help'), 'guest', policy)).not.toBeNull();
+    expect(parseGuideReply(raw('Ask the gym desk for help.'), 'guest', policy)).not.toBeNull();
+    expect(parseGuideReply(raw('Namaste!'), 'guest', policy)).not.toBeNull();
+  });
+});
+
+describe('guide context: role-scoped tour and labels (D-047)', () => {
+  it('gives guests only public tour steps and public target labels', async () => {
+    const ctx = await getGuideContext('guest');
+    const config = await getRoleConfig('guest');
+    expect(ctx.tour.length).toBeGreaterThan(20);
+    expect(ctx.tour.every((s) => config.paths.has(s.path))).toBe(true);
+    expect(ctx.tour.some((s) => s.path === '/account')).toBe(false);
+    expect(ctx.tour.some((s) => (s.targetId || '').startsWith('admin-'))).toBe(false);
+    expect(ctx.tour.some((s) => (s.targetId || '').startsWith('staff-login-'))).toBe(false);
+    // Guests may see how to sign in / sign up (public pages), but never the member-only account features.
+    const memberOnly = [
+      'account-current-plan', 'account-upcoming-payment', 'account-facilities', 'account-plans',
+      'account-memberships', 'account-bills', 'account-profile', 'checkout-autopay',
+    ];
+    for (const id of memberOnly) {
+      expect(ctx.tour.some((s) => s.targetId === id), id).toBe(false);
+      // checkout-autopay is a public checkout element (also offered on the checkout page), all account-* labels are member-only.
+      if (id.startsWith('account-')) expect(id in ctx.targetLabels, id).toBe(false);
+    }
+    expect(Object.keys(ctx.targetLabels).some((k) => k.startsWith('admin-'))).toBe(false);
+    expect(ctx.targetLabels['home-journey-stage']).toBeTruthy();
+    for (const step of ctx.tour) {
+      expect(typeof step.title).toBe('string');
+      expect(typeof step.text).toBe('string');
+      expect(step.title.length).toBeGreaterThan(2);
+      expect(step.text.length).toBeGreaterThan(10);
+      if (step.targetId) expect(ctx.targetLabels[step.targetId], step.targetId).toBeTruthy();
+    }
+  });
+
+  it('gives members their account steps first, then the public tour', async () => {
+    const ctx = await getGuideContext('member');
+    const config = await getRoleConfig('member');
+    expect(ctx.tour.length).toBeGreaterThan(30);
+    expect(ctx.tour[0].path).toBe('/account');
+    expect(ctx.tour.some((s) => s.targetId === 'account-current-plan')).toBe(true);
+    expect(ctx.tour.some((s) => s.targetId === 'account-bills')).toBe(true);
+    expect(ctx.tour.some((s) => s.targetId === 'checkout-autopay')).toBe(true);
+    expect(ctx.tour.some((s) => (s.targetId || '').startsWith('admin-'))).toBe(false);
+    expect(ctx.tour.every((s) => config.paths.has(s.path))).toBe(true);
+    for (const step of ctx.tour) {
+      if (step.targetId) expect(config.targets.has(step.targetId), step.targetId).toBe(true);
+    }
+    expect(ctx.targetLabels['account-bills']).toBeTruthy();
+  });
+
+  it('gives admins admin steps first, then the common public tour (no member-only steps)', async () => {
+    const ctx = await getGuideContext('admin');
+    const config = await getRoleConfig('admin');
+    expect(ctx.tour[0].path).toBe('/admin');
+    const flags = ctx.tour.map((s) => (s.targetId || '').startsWith('admin-'));
+    const lastAdmin = flags.lastIndexOf(true);
+    const firstPublic = ctx.tour.findIndex((s) => s.path !== '/admin' && !(s.targetId || '').startsWith('admin-'));
+    expect(lastAdmin).toBeGreaterThan(10);
+    expect(firstPublic).toBeGreaterThan(lastAdmin);
+    expect(ctx.tour.some((s) => s.targetId === 'admin-mechanic-bubble')).toBe(true);
+    expect(ctx.tour.some((s) => s.targetId === 'admin-tab-mechanic')).toBe(true);
+    expect(ctx.tour.some((s) => (s.targetId || '').startsWith('account-'))).toBe(false);
+    expect(ctx.tour.every((s) => config.paths.has(s.path))).toBe(true);
+    for (const step of ctx.tour) {
+      if (!step.targetId) continue;
+      expect(config.targets.has(step.targetId), step.targetId).toBe(true);
+      expect(ctx.targetLabels[step.targetId], step.targetId).toBeTruthy();
+    }
+    expect(ctx.targetLabels['admin-mechanic-run']).toBeTruthy();
+    // Every admin step that needs a tab carries one; tab names are unique admin tab ids.
+    for (const step of ctx.tour.slice(0, lastAdmin + 1)) {
+      if (step.tab) expect(typeof step.tab).toBe('string');
+    }
+  });
+});
+
 describe('guide model fallback chain', () => {
   const KEYS = ['FREEAI_MODEL', 'FREEAI_GUIDE_MODELS', 'FREEAI_MECHANIC_MODEL', 'FREEAI_MECHANIC_MODELS'] as const;
 
@@ -398,13 +635,13 @@ describe('guide model fallback chain', () => {
     const saved = KEYS.map((k) => [k, process.env[k]] as const);
     try {
       for (const k of KEYS) delete process.env[k];
-      expect(getModelChain('guide')).toEqual(['cheaperinference/beam-contributor', 'auto/chat:free', 'auto/coding:free']);
+      expect(getModelChain('guide')).toEqual(['cheaperinference/beam-contributor', 'cheaperinference/flint-v1.1', 'auto/chat:free']);
       process.env.FREEAI_MODEL = 'auto/chat:free';
       process.env.FREEAI_GUIDE_MODELS = 'fast-a, fast-b';
       process.env.FREEAI_MECHANIC_MODEL = 'mechanic-a';
       expect(getModelChain('guide')).toEqual(['fast-a', 'fast-b', 'auto/chat:free']);
       // Defaults first, then the mechanic-specific model, then the shared FREEAI_MODEL (deduped).
-      expect(getModelChain('mechanic')).toEqual(['cheaperinference/beam-contributor', 'auto/chat:free', 'auto/coding:free', 'mechanic-a']);
+      expect(getModelChain('mechanic')).toEqual(['cheaperinference/beam-contributor', 'cheaperinference/flint-v1.1', 'auto/chat:free', 'mechanic-a']);
     } finally {
       for (const [k, v] of saved) {
         if (v === undefined) delete process.env[k];

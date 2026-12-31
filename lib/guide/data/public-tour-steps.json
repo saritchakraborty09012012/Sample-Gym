@@ -1,0 +1,339 @@
+{
+  "version": "2026-12-31",
+  "public": [
+    {
+      "path": "/",
+      "targetId": "site-header",
+      "title": "Site navigation",
+      "text": "The top bar has the main pages, Member Login, Free Trial and the phone number. On a phone, tap the menu button for the same links.",
+      "emotion": "wave",
+      "durationMs": 4200,
+      "scrollBlock": "start"
+    },
+    {
+      "path": "/",
+      "targetId": "home-journey-stage",
+      "title": "3D journey",
+      "text": "Scroll slowly to fly through the original in-house 3D reconstruction of Shree Mansion and the Sector 4 gym floor. On the 3D view you can drag to look around.",
+      "emotion": "point",
+      "durationMs": 5200,
+      "scrollBlock": "start"
+    },
+    {
+      "path": "/",
+      "targetId": "home-explore",
+      "title": "Explore the gym",
+      "text": "Club T3 GYM - Sector 4 Branch is a full-floor unisex, air-conditioned gym on the 2nd floor of Shree Mansion, above Kisna Jewellers.",
+      "emotion": "point",
+      "durationMs": 4200
+    },
+    {
+      "path": "/",
+      "targetId": "home-floor",
+      "title": "The floor",
+      "text": "One level with the strength zone, cardio strip, green sprint turf lane and wood-floor studio. The visuals are approximate reconstructions, not photographs.",
+      "emotion": "point",
+      "durationMs": 4200
+    },
+    {
+      "path": "/",
+      "targetId": "home-goals",
+      "title": "Start with a goal",
+      "text": "Browse by training goal to see which areas of the floor fit what you want. Ask the gym desk about a beginner induction.",
+      "emotion": "point",
+      "durationMs": 3800
+    },
+    {
+      "path": "/",
+      "targetId": "home-how",
+      "title": "How it works",
+      "text": "From first message to first session: enquire or book a free trial, pick a plan, then visit the gym. Nothing is charged just for browsing.",
+      "emotion": "point",
+      "durationMs": 3800
+    },
+    {
+      "path": "/",
+      "targetId": "home-programs",
+      "title": "What we train",
+      "text": "Strength, cardio and functional training are on the floor. Personal training and yoga are enquiry-only - the gym confirms packages and timings directly.",
+      "emotion": "point",
+      "durationMs": 4200
+    },
+    {
+      "path": "/",
+      "targetId": "home-ask",
+      "title": "Ask us about the floor",
+      "text": "This section answers common questions in plain words and links to the trial and contact pages if you want the team to follow up.",
+      "emotion": "point",
+      "durationMs": 3800
+    },
+    {
+      "path": "/",
+      "targetId": "home-plans",
+      "title": "Membership plans",
+      "text": "Ignite Rs 1,499 for 1 month, Momentum Rs 3,999 for 3 months and Elite Rs 11,999 for 12 months. Every plan includes full floor access.",
+      "emotion": "point",
+      "durationMs": 4600
+    },
+    {
+      "path": "/",
+      "targetId": "home-faq",
+      "title": "Good to know",
+      "text": "Quick answers about hours, location, trials and payments. Open any question to see the answer, or just ask me right here.",
+      "emotion": "point",
+      "durationMs": 3800
+    },
+    {
+      "path": "/",
+      "targetId": "home-close",
+      "title": "Your first session",
+      "text": "Ready to visit? Use Free Trial, Membership or Contact - or ask me and I will take you straight to the right form.",
+      "emotion": "wave",
+      "durationMs": 3800
+    },
+    {
+      "path": "/programs",
+      "targetId": "programs-list",
+      "title": "Programs and training zones",
+      "text": "Strength Training, Cardio Workouts, Functional Training, plus enquiry-only Personal Training and Yoga. Tap a zone to see what is included.",
+      "emotion": "point",
+      "durationMs": 4400
+    },
+    {
+      "path": "/membership",
+      "targetId": "membership-plans",
+      "title": "Membership plans and prices",
+      "text": "Compare Ignite, Momentum and Elite side by side. Any active offer and its terms appear right here on this page.",
+      "emotion": "point",
+      "durationMs": 4600
+    },
+    {
+      "path": "/membership",
+      "targetId": "membership-faq",
+      "title": "Membership FAQs",
+      "text": "Expand these answers for details on payments, renewals and plan questions before you decide.",
+      "emotion": "point",
+      "durationMs": 3600
+    },
+    {
+      "path": "/trainers",
+      "targetId": "trainers-list",
+      "title": "Trainers and coaching",
+      "text": "Trainer profiles appear here only after the gym verifies them. Until then, ask the gym directly about current coaching options.",
+      "emotion": "point",
+      "durationMs": 4000
+    },
+    {
+      "path": "/gallery",
+      "targetId": "gallery-grid",
+      "title": "Gallery",
+      "text": "Browse the in-house 3D reconstructions, the brand lockup and the owner-supplied walkthrough stills. Tap an image to view it larger.",
+      "emotion": "point",
+      "durationMs": 4000
+    },
+    {
+      "path": "/trial",
+      "targetId": "trial-info",
+      "title": "Free trial details",
+      "text": "Trials run Monday to Saturday during gym hours, 6:00 AM to 9:30 PM. The gym is closed on Sunday and confirms your slot directly.",
+      "emotion": "point",
+      "durationMs": 4200
+    },
+    {
+      "path": "/trial",
+      "targetId": "trial-form",
+      "title": "Request a free trial",
+      "text": "Fill this form with your name, mobile number and preferred slot. Submitting is a request, not a confirmed booking until the gym replies.",
+      "emotion": "point",
+      "durationMs": 4400
+    },
+    {
+      "path": "/contact",
+      "targetId": "contact-info",
+      "title": "Address, hours and phone",
+      "text": "2nd Floor, Shree Mansion, Plot no. A/17, City Centre, Sector 4, Bokaro Steel City (above Kisna Jewellers). Phone and WhatsApp: 086034 26251.",
+      "emotion": "point",
+      "durationMs": 4600
+    },
+    {
+      "path": "/contact",
+      "targetId": "contact-map",
+      "title": "Map and directions",
+      "text": "Use the embedded map and Google Maps directions link to find the gym. Plus code: M49R+8W Bokaro Steel City.",
+      "emotion": "point",
+      "durationMs": 3800
+    },
+    {
+      "path": "/contact",
+      "targetId": "contact-form",
+      "title": "Send an enquiry",
+      "text": "Use this form to ask the gym a question. The team follows up directly by phone or message.",
+      "emotion": "point",
+      "durationMs": 3800
+    },
+    {
+      "path": "/join",
+      "targetId": "join-enquiry",
+      "title": "Membership enquiry",
+      "text": "Share your name, mobile number and optional goal for a callback about plans, timings and trials. No payment is collected here.",
+      "emotion": "point",
+      "durationMs": 4000
+    },
+    {
+      "path": "/join",
+      "targetId": "join-highlights",
+      "title": "Why join",
+      "text": "Why Sector 4 is talking about the gym: everything you need on one floor, with in-house 3D views of the training zones.",
+      "emotion": "point",
+      "durationMs": 3600
+    },
+    {
+      "path": "/updates",
+      "targetId": "updates-feed",
+      "title": "Updates and notices",
+      "text": "Check here for announcements, holiday notes and schedule changes published by the gym before you visit.",
+      "emotion": "point",
+      "durationMs": 3800
+    },
+    {
+      "path": "/checkout",
+      "targetId": "checkout-form",
+      "title": "Membership checkout",
+      "text": "Choose a plan, enter your details and accept the Terms, Privacy Policy and Refund Policy. The amount is calculated on the server.",
+      "emotion": "point",
+      "durationMs": 4400
+    },
+    {
+      "path": "/checkout",
+      "targetId": "checkout-card-preview",
+      "title": "Payment window card",
+      "text": "This is a visual guide to the card screen. It has no input fields - real card, UPI or net-banking details are entered only in the secure payment window after you tap Continue to payment.",
+      "emotion": "point",
+      "durationMs": 4600
+    },
+    {
+      "path": "/checkout",
+      "targetId": "checkout-summary",
+      "title": "Order summary",
+      "text": "Review the exact amount payable, then tap Continue to payment. Your membership activates only after the server verifies the payment.",
+      "emotion": "point",
+      "durationMs": 4200
+    },
+    {
+      "path": "/account/login",
+      "targetId": "account-login-form",
+      "title": "Member login",
+      "text": "Existing members sign in with the email the gym added for them and the password they created, to see their plan, bills and payment history.",
+      "emotion": "point",
+      "durationMs": 4400,
+      "skipForMember": true
+    },
+    {
+      "path": "/account/signup",
+      "targetId": "account-signup-form",
+      "title": "Create your member account",
+      "text": "New members set a password using the email the gym added to its registry. Self sign-up does not work for an arbitrary email.",
+      "emotion": "point",
+      "durationMs": 4400,
+      "skipForMember": true
+    },
+    {
+      "path": "/payment/success",
+      "targetId": "payment-receipt",
+      "title": "Payment confirmation",
+      "text": "After a verified payment this page shows your confirmation, and for a captured UPI payment a phone-style receipt without naming any UPI app.",
+      "emotion": "point",
+      "durationMs": 4000
+    },
+    {
+      "path": "/refunds",
+      "targetId": "refund-policy",
+      "title": "Refund and cancellation policy",
+      "text": "The gym's approved policy is published here when available. No refund percentage or timeline is promised until it is live on this page.",
+      "emotion": "point",
+      "durationMs": 4000
+    },
+    {
+      "path": "/terms",
+      "targetId": "terms-content",
+      "title": "Terms of Use",
+      "text": "Read the website and membership terms, including server-side payment verification, before joining.",
+      "emotion": "point",
+      "durationMs": 3400
+    },
+    {
+      "path": "/privacy",
+      "targetId": "privacy-content",
+      "title": "Privacy Policy",
+      "text": "See how form and payment details are used. Never share OTP, PIN, CVV or passwords in chat or over the phone.",
+      "emotion": "wave",
+      "durationMs": 3800
+    }
+  ],
+  "member": [
+    {
+      "path": "/account",
+      "targetId": "account-current-plan",
+      "title": "Your current plan",
+      "text": "Your active plan, status, start date, validity and amount paid - all from your member account.",
+      "emotion": "wave",
+      "durationMs": 4400
+    },
+    {
+      "path": "/account",
+      "targetId": "account-upcoming-payment",
+      "title": "Upcoming payment and auto-pay",
+      "text": "Nearest renewal date, renewal amount and any auto-pay controls. Cancel auto-pay here when available; your membership stays active until the paid period ends.",
+      "emotion": "point",
+      "durationMs": 4600
+    },
+    {
+      "path": "/account",
+      "targetId": "account-facilities",
+      "title": "Facilities on your plan",
+      "text": "The facilities included with your current membership are listed here.",
+      "emotion": "point",
+      "durationMs": 3600
+    },
+    {
+      "path": "/account",
+      "targetId": "account-plans",
+      "title": "Plans and membership actions",
+      "text": "Buy, renew or switch a plan from here. If online payments are not enabled, request a plan and pay at the gym desk.",
+      "emotion": "point",
+      "durationMs": 4200
+    },
+    {
+      "path": "/account",
+      "targetId": "account-memberships",
+      "title": "Membership history",
+      "text": "Every membership linked to your account with its dates, status and any pending plan change request.",
+      "emotion": "point",
+      "durationMs": 4000
+    },
+    {
+      "path": "/account",
+      "targetId": "account-bills",
+      "title": "Payment history and bills",
+      "text": "Past payments with date, plan, amount, payment mode, status and reference. Call the gym if you need a receipt corrected.",
+      "emotion": "point",
+      "durationMs": 4600
+    },
+    {
+      "path": "/account",
+      "targetId": "account-profile",
+      "title": "Your profile",
+      "text": "Update your full name and mobile number here. Email and date of birth are set by the gym desk.",
+      "emotion": "point",
+      "durationMs": 3800
+    },
+    {
+      "path": "/checkout",
+      "targetId": "checkout-autopay",
+      "title": "Auto-pay at checkout",
+      "text": "On eligible plans, signed-in members can set up a recurring mandate here and cancel it later from the member account.",
+      "emotion": "point",
+      "durationMs": 4200
+    }
+  ]
+}

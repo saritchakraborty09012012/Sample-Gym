@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Loader2, UserRound } from 'lucide-react';
+import { notifyAuthChanged } from '@/lib/admin-session';
 import { getBrowserSupabase } from '@/lib/supabase-browser';
 import { normalizeEmail } from '@/lib/account-rules';
 
@@ -50,6 +51,7 @@ export default function MemberLoginForm({ supabaseConfigured }: { supabaseConfig
       } catch {
         /* storage blocked */
       }
+      notifyAuthChanged();
       setPassword('');
       router.push('/account');
     } catch {

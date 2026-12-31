@@ -373,7 +373,7 @@ export default function CheckoutClient({ plans, autopayPlans = [] }: { plans: Pa
             </div>
           </div>
           {canAutopay ? (
-            <label className="mt-4 flex items-start gap-3 rounded-2xl border border-line bg-ink/40 p-4 text-xs leading-relaxed text-muted">
+            <label data-guide-id="checkout-autopay" className="mt-4 flex items-start gap-3 rounded-2xl border border-line bg-ink/40 p-4 text-xs leading-relaxed text-muted">
               <input
                 type="checkbox"
                 checked={autopay}

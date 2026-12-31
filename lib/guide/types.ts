@@ -18,6 +18,22 @@ export type GuideChatResponse = GuideReply & {
   ok: true;
   role: GuideRole;
   suggestions: string[];
+  /** Ask the browser widget to start the role-appropriate guided tour. */
+  startTour?: boolean;
+};
+
+/** One hand-holding step of the guided site tour (D-047), supplied server-side per verified role. */
+export type GuideTourStep = {
+  path: string;
+  /** Element id to scroll to and highlight; omitted means the page itself is highlighted. */
+  targetId?: string;
+  /** Admin tab to switch to before highlighting an admin target (admin role only). */
+  tab?: string;
+  title: string;
+  text: string;
+  emotion?: GuideEmotion;
+  durationMs?: number;
+  scrollBlock?: 'start' | 'center';
 };
 
 export type GuideContextResponse = {
@@ -26,7 +42,13 @@ export type GuideContextResponse = {
   greeting: string;
   suggestions: string[];
   modeLabel: string;
+  /** Friendly labels for the highlight annotation for this role's allowed targets. */
+  targetLabels: Record<string, string>;
+  /** Role-scoped guided tour, resolved on the server; never contains other roles' features. */
+  tour: GuideTourStep[];
 };
+
+export const GUIDE_HISTORY_TTL_DAYS = 7;
 
 export type GuideChatRequest = {
   message: string;

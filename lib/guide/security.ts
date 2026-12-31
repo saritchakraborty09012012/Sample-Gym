@@ -97,7 +97,9 @@ const PUBLIC_FORBIDDEN_PATTERNS: RegExp[] = [
   /\badmin\s+(dashboard|panel|login|account|role|access|tool|tools|permission|permissions)\b/i,
   /\b(mechanic( agent)?|audit log|webhook_events|razorpay_plan_map|service[- ]role|guide_logs|mechanic_runs|mechanic_findings|account_registry)\b/i,
   /\b(staff-only|admin-only|internal admin)\b/i,
-  /\badmin tab\b/i,
+  /\b(admin|staff)\s+(tab|tabs|section|sections|feature|features|tool|tools)\b/i,
+  /\bstaff\s+(log\s?in|sign\s?in|portal|account|credentials|panel|dashboard)\b/i,
+  /\bonly\s+staff\s+members\b/i,
 ];
 
 export function containsSecretLeak(text: string): boolean {
@@ -139,6 +141,55 @@ export type ActionPolicy = {
 };
 
 /**
+ * Common words that appear in almost any real English/Hinglish reply. Used only to spot degenerate
+ * model output such as "anaab shanaab" (short, lowercase, punctuation-free, no real words) so it is
+ * rejected and the next model / grounded fallback is used instead of showing gibberish to a visitor.
+ */
+const COMMON_REPLY_WORDS = new Set([
+  'a', 'an', 'the', 'is', 'are', 'am', 'was', 'were', 'be', 'been', 'being', 'do', 'does', 'did', 'can', 'could',
+  'would', 'should', 'will', 'shall', 'may', 'might', 'must', 'to', 'of', 'in', 'on', 'at', 'for', 'from', 'by',
+  'with', 'about', 'as', 'and', 'or', 'but', 'if', 'then', 'than', 'so', 'this', 'that', 'these', 'those', 'it',
+  'its', 'my', 'me', 'i', 'we', 'you', 'your', 'our', 'they', 'them', 'their', 'he', 'she', 'his', 'her', 'have',
+  'has', 'had', 'there', 'here', 'what', 'which', 'who', 'how', 'when', 'where', 'why', 'please', 'tell', 'know',
+  'want', 'need', 'any', 'some', 'get', 'got', 'also', 'just', 'yes', 'no', 'not', 'ok', 'okay', 'sure', 'thanks',
+  'thank', 'hi', 'hello', 'hey', 'welcome', 'open', 'closed', 'monday', 'saturday', 'sunday', 'am', 'pm', 'gym',
+  'plan', 'plans', 'membership', 'member', 'trial', 'free', 'payment', 'pay', 'card', 'upi', 'use', 'tap', 'click',
+  'page', 'site', 'club', 't3', 'guide', 'help', 'check', 'see', 'show', 'find', 'visit', 'call', 'whatsapp',
+  'hai', 'hain', 'haan', 'ji', 'aap', 'kar', 'karein', 'sakte', 'sakti', 'ke', 'ki', 'ka', 'ko', 'mein', 'par',
+  'se', 'yeh', 'woh', 'aur', 'ya', 'nahi', 'kya', 'kaise', 'liye', 'hoga', 'bilkul', 'bhai', 'sir', 'madam',
+]);
+
+/**
+ * Conservative gibberish detector for model replies. Returns true when the text does not look like a
+ * real answer (repeated-character noise, one giant token, or whole sentences with no common word at all).
+ */
+export function isLowQualityReply(raw: string): boolean {
+  const text = raw.trim();
+  if (!text) return true;
+  if (/([A-Za-z])\1{4,}/.test(text)) return true;
+  const words = text.split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const alphaWords = words.map((w) => w.replace(/[^A-Za-z\u00C0-\u024F]/g, '')).filter((w) => w.length > 0);
+  const hasDigit = /\d/.test(text);
+  if (!alphaWords.length) return !/\d{5,}/.test(text);
+  if (alphaWords.some((w) => w.length >= 24)) return true;
+  const hasCommon = words.some((w) => COMMON_REPLY_WORDS.has(w.toLowerCase().replace(/[^a-z]/g, '')));
+  if (hasCommon) {
+    return false;
+  }
+  // No common word at all: short replies are only plausible when they look like a sentence
+  // (capitalised and/or punctuated) or contain a number; longer replies without any common word are noise.
+  if (hasDigit) return false;
+  if (alphaWords.length <= 3) {
+    const first = text[0] || '';
+    const capitalised = /[A-Z\u00C0-\u00DE]/.test(first);
+    const punctuated = /[.!?]$/.test(text);
+    return !(capitalised || punctuated);
+  }
+  return true;
+}
+
+/**
  * Validates raw model text into the strict guide schema. Returns null when the model output
  * is unparseable, leaks secrets/admin info to a non-admin, or has an empty reply.
  */
@@ -147,6 +198,7 @@ export function parseGuideReply(raw: string, role: GuideRole, policy: ActionPoli
   if (!obj) return null;
   const reply = sanitizeReplyText(obj.reply);
   if (!reply) return null;
+  if (isLowQualityReply(reply)) return null;
   if (containsSecretLeak(reply)) return null;
   if (role !== 'admin' && containsPublicAdminLeak(reply)) return null;
 
