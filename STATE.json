@@ -8,8 +8,8 @@
   },
   "session": {
     "started": "2026-12-25",
-    "last_updated": "2026-12-31 (D-046 LIVE: e9885e7 code + f0b43f5 deploy with Vercel env; live verification 28/28 pass)",
-    "current_task": "D-046 COMPLETE + LIVE: T3 Guide mascot + admin-only Mechanic Agent + checkout card preview + UPI receipt (code e9885e7, deployed via f0b43f5 with Vercel Production env FREEAI_API_KEY/FREEAI_API_BASE_URL/FREEAI_MODEL/CRON_SECRET). Local: tsc 0, vitest 191/191, build 0, Playwright 66/66. Live: Playwright 28/28 (0 failed, 0 browser errors): health 200 paymentsMode razorpay; guide bubble bottom-right on /membership (guest) and /admin (verified admin); Public guide vs Verified admin guide modes; guest chat answered timings (3.5-22.4 s, FreeAI or sourced fallback) with forged admin role ignored; guest admin-data request and prompt injection refused with no leaks; /checkout?plan=ignite-monthly card preview labelled non-input animated (inputs=0 faces=2 t3CardFlip+t3Shimmer); /payment/success unknown order shows no UPI receipt; anonymous mechanic GET/POST 401; cron no/wrong bearer 401, exact CRON_SECRET 200 healthy scheduled 12/12 minimal keys; manual Mechanic run via Admin UI 200 healthy 12/12 persisted (20 expandable details); admin dashboard GET returns history + safe config (schedule 0 2 * * *, 07:30 IST, freeAiConfigured, cronConfigured, paymentsMode razorpay); no secrets in HTML/admin/cron payloads. Vercel Cron Jobs UI shows /api/cron/mechanic Active 0 2 * * * UTC. Live DB cleanup: guide_logs 11 QA rows deleted, test cron run deleted, kept the single real healthy manual mechanic_run + 12 findings + 31 logs; payments 0, memberships 0, webhook_events 0, audit_logs 33 pre-existing; registry/profiles unchanged. Local test server PID 16036 stopped. Remaining owner items: Razorpay live keys/env/webhook/live plan mapping, Supabase dashboard steps, owner blanks, owner .env.local ADMIN_PASSWORD is stale (live admin signs in with the old 4-digit PIN - change password/refresh env), 3D asset QA gate (0 passes, unchanged)."
+    "last_updated": "2027-01-01 (D-047 LIVE: a77349c code + 503bbab docs; live verification 34/34 pass)",
+    "current_task": "D-047 COMPLETE + LIVE: T3 Guide guided tours (guest 33, member 39, admin 58 steps from /api/guide/context, server-scoped by verified role), panel header Tour / New chat / History, 7-day localStorage history grouped by date and isolated per role, page-aware deterministic answers incl. polite staff sign-in help on /admin for signed-out visitors, member suggestions, role refresh on member sign-in/out (notifyAuthChanged), Mechanic bubble above the guide bubble for admins on /admin (click = Mechanic tab highlight, no run), guide LLM timeouts [7000,4500,3000] ms (budget 11 s), \"Preview only\" label removed from checkout card preview, every textarea wraps + vertical scroll only. Code commit a77349c (29 files, pushed af6b0c0..a77349c main -> main); Vercel deployed (live /api/guide/context guest 33-step tour confirmed 19:29:45 UTC). Local: tsc 0, vitest 204/204 in 14 files, build 0, Playwright d049/qa-guest.mjs 63/63, d049/qa-admin-member.mjs 39/39 (incl. member tour 39/39, member signup/suggestions/history isolation, sign-out role -> guest, re-login -> member), admin tour 58/58, LLM spot checks d049/qa-llm-spot.mjs; local DB cleaned. Live: d049/live-verify.mjs 34/34 pass, 0 failed, 0 page/console errors: API role isolation + forged role ignored + injection blocked + real free-form Hinglish answer (5.1-6.3 s fresh, 0.5 s repeat) + mechanic/cron 401s; guest bubble/nudge/panel/history/highlight/staff-login help/checkout card preview/textarea wrap; guest tour 33/33 steps in 18 s; mobile 390x844 fits; admin real login -> admin role, mechanic bubble above guide bubble, verified-admin panel mode, add-member answer + highlight, mechanic bubble click -> Mechanic tab highlight (no run), admin context 58-step tour, env-vars/API-keys request refused by model (6.2 s) with no secret; home HTML clean. Two earlier live runs hit transient ERR_CONNECTION_RESET from the QA machine (25/28); probe loaded site in ~2 s, rerun 34/34 clean. Live DB cleanup: 26 live-check guide_logs rows (19:31-19:38 UTC) deleted, 10 pre-existing rows (17:06:56-17:22:50 UTC) kept; mechanic_runs 1 healthy manual (12/12) + 12 findings + 31 logs, registry 2, profiles 2, auth.users 2, memberships 0, payments 0, leads 31 unchanged. Docs: DECISIONS.md D-047, LOG.md D-047, HANDOVER.md D-047 section, STATE.json qa.guide_v2_d047. Remaining owner items: Razorpay live keys/env/webhook/live plan mapping, Supabase dashboard steps, owner blanks, stale .env.local ADMIN_PASSWORD, 3D asset QA gate (0 passes, unchanged), real-phone QA."
   },
   "environment": {
     "os": "Windows (win32)",
@@ -625,6 +625,74 @@
         },
         "honest_limits_note": "FreeAI free-model latency is variable; guide never exceeds ~22 s and falls back to a sourced answer with no actions. UPI receipt on live still only verified by unit tests + mocked local UI, because Razorpay test-mode UPI checkout is QR-only."
       }
+    },
+    "guide_v2_d047": {
+      "date": "2027-01-01",
+      "decision": "D-047",
+      "status": "LIVE on Vercel (code a77349c, docs 503bbab; live verified 34/34 on 2027-01-01)",
+      "files": [
+        "lib/guide/tour.ts (new)",
+        "lib/guide/history.ts (new)",
+        "lib/guide/page-guides.ts (new)",
+        "lib/guide/data/public-tour-steps.json (new)",
+        "lib/guide/data/admin-tour-steps.json (new)",
+        "lib/guide/knowledge.ts",
+        "lib/guide/llm.ts",
+        "lib/guide/service.ts",
+        "lib/guide/security.ts",
+        "lib/guide/types.ts",
+        "lib/guide/data/public-site-knowledge.json",
+        "lib/guide/data/admin-site-knowledge.json",
+        "lib/admin-session.ts",
+        "components/guide/GuideWidget.tsx",
+        "components/account/AccountClient.tsx",
+        "components/account/MemberLoginForm.tsx",
+        "components/account/SignupFlow.tsx",
+        "components/admin/AdminClient.tsx",
+        "components/admin/MechanicTab.tsx",
+        "components/admin/MembersTab.tsx",
+        "components/admin/UpdatesTab.tsx",
+        "components/journey/Journey.tsx",
+        "components/journey/JourneyFallback.tsx",
+        "components/forms/CardPreview.tsx",
+        "components/forms/CheckoutClient.tsx",
+        "components/site/SiteHeader.tsx",
+        "app/globals.css",
+        "app/guide.css",
+        "tests/unit/guide.test.ts"
+      ],
+      "tours": "server-scoped via /api/guide/context by verified role: guest 33 public, member 39 (8 member + 31 public), admin 58 (27 admin + 31 public); admin tour JSON dynamically imported only for verified admin",
+      "history": "7-day localStorage, isolated per role, grouped by date, titled from first user message only, saved only when a session has a user message",
+      "answers": "page-aware deterministic rules (lib/guide/page-guides.ts) before the LLM; signed-out /admin -> polite staff sign-in help highlighting only staff-login-email / staff-login-forgot; member suggestions (memberSuggestions in public-site-knowledge.json); notifyAuthChanged refreshes role on member sign-in/sign-up/sign-out; guide LLM timeouts [4500,5000,6000] -> [7000,4500,3000] ms, budget 11 s, isLowQualityReply gibberish detector",
+      "ui_polish": "Tour / New chat / History in panel header; rotating proactive nudges; mechanic bubble above guide bubble for admins on /admin (hidden while panel open, click opens Mechanic tab + highlights panel, never runs a check); \"Preview only\" label removed from checkout card preview (still non-input); every textarea wraps + vertical scroll only (pre-wrap, overflow-x hidden, overflow-y auto)",
+      "local": {
+        "tsc": "npx tsc --noEmit exit 0",
+        "vitest": "npx vitest run --maxWorkers=2: 204/204 pass in 14 files (new member-suggestions unit test)",
+        "build": "npm run build exit 0 (next start -p 3131 production build, real local DB + real FreeAI key)",
+        "guest_playwright": "d049/qa-guest.mjs: 63/63 pass (d049/qa-guest-report.json, d049/qa-guest.log)",
+        "admin_member_playwright": "d049/qa-admin-member.mjs: 39/39 pass (d049/qa-admin-member-report.json, d049/qa-admin-member.log): member signup (#su-phone/#su-dob/#su-pw/#su-cpw), member suggestions, member history isolation, member tour 39/39, sign-out role -> guest, Member Login re-login -> member",
+        "admin_tour": "58/58 steps verified locally",
+        "llm_spot": "d049/qa-llm-spot.mjs: admin payments question deterministic (guide-local); admin Mechanic question deterministic 2 ms; admin env-vars/API-keys request refused by cheaperinference/beam-contributor in 4.4 s with no secrets; guest Hinglish free-form answered by beam-contributor in 3.5-6.5 s (sensible Hinglish, no invented facts); guest injection blocked by guardrail 0 ms",
+        "cleanup": "local DB cleaned with d049/d049_cleanup.mjs: back to baseline (registry admin@clubt3gym.local + member.qa@clubt3gym.local, profiles 2, auth.users 2, guide_logs 10 pre-existing, mechanic_runs 1 healthy, mechanic_findings 12, mechanic_logs 31, leads 31); local server stopped"
+      },
+      "live": {
+        "script": "d049/live-verify.mjs against https://club-t3-gym.vercel.app (no mocks; real Supabase + FreeAI + Vercel env)",
+        "result": "34/34 pass, 0 failed, 0 uncaught page errors, 0 console errors (d049/live-verify.log, d049/live-verify-results.json)",
+        "api": "health 200 paymentsMode razorpay; context no/bogus token and ?role=admin&admin=1 stays guest 33 steps, no admin/staff-login/member-only labels; guest chat forged role ignored (timings + NAVIGATE:/contact + HIGHLIGHT:contact-info, 364 ms); guest member-bills question -> member-login guidance; guest admin-data question -> no admin data; injection blocked; free-form Hinglish answered (501 ms repeat; fresh runs 5.1-6.3 s); anonymous mechanic GET/POST 401/401; cron missing/wrong bearer 401/401",
+        "browser_guest": "bubble bottom-right (x=1348 y=908 72x72 on 1440x1000), role guest, no mechanic bubble; nudge appears; Public guide mode + greeting + Tour/New chat/History; timings -> /contact + contact-info highlight; New chat saved in History under Today titled \"What are the gym timings?\"; signed-out /admin staff sign-in reply + staff-login-email / staff-login-forgot highlights, no admin tabs; /checkout?plan=ignite-monthly card preview non-input, no \"Preview only\" text; #contact-message wraps 400 chars (pre-wrap, overflow-x hidden, overflow-y auto, sw=498=cw); full guest tour 33/33 steps in 18 s + completion message; mobile 390x844 panel fits (12..378 x 150..690) with all 3 header buttons",
+        "browser_admin": "real owner super-admin login; guide role admin server-verified; mechanic bubble directly above guide bubble (m 1364,842,56,56; b 1348,908,72,72); admin panel Verified admin guide and mechanic bubble hidden while chatting; \"How do I add a member?\" -> Members tab answer + Add member highlight; mechanic bubble click opens Mechanic tab + highlights panel without running a check; admin context role admin with 58-step tour (step 28 path /) and no member-only labels; env-vars/API-keys request refused by model (6.2 s) with no secret",
+        "html": "home HTML 200, no secret values, no admin guide knowledge",
+        "transient_note": "two earlier live runs hit transient ERR_CONNECTION_RESET / slow chunk loads from the QA machine on mobile + admin sections (25/28, 25/28); a direct probe then loaded the site in ~2 s with no failed requests and the rerun was 34/34 clean"
+      },
+      "cleanup_live": {
+        "cutoff": "2026-12-31T19:30:00Z",
+        "deleted": "26 guide_logs rows created by the live checks (19:31:34-19:38:37 UTC)",
+        "guide_logs_after": "10 pre-existing rows (2026-12-31T17:06:56.224Z - 17:22:50.578Z), same as before the live checks",
+        "unchanged": "mechanic_runs 1 healthy manual (12/12, 16:37:02.824Z), mechanic_findings 12, mechanic_logs 31, account_registry 2 (admin@clubt3gym.local active + member.qa@clubt3gym.local active), profiles 2, auth.users 2, memberships 0, payments 0, leads 31"
+      },
+      "limits": "member tour/signup/history verified on the local production build only (live check used guest + admin sessions; no live member account created or touched); real-phone QA not done; live Razorpay payments and the 3D asset QA gate (0 passes) unchanged from D-046",
+      "commit": "a77349c (29 files, pushed af6b0c0..a77349c main -> main) + docs 503bbab",
+      "screenshots": "d049/live-guest-highlight.png, live-guest-history.png, live-checkout-card.png, live-guest-after-tour.png, live-mobile-panel.png, live-admin-bubbles.png, live-admin-mechanic-click.png (live) and a01..a06, m10..m13, g02/g06/g07/g08 (local)"
     }
   },
   "open_blockers": [
@@ -656,7 +724,7 @@
     "D-046 cron: Vercel Schedules -> Cron Jobs lists /api/cron/mechanic Active at 0 2 * * * UTC (07:30 IST); first unattended scheduled run is the next 02:00 UTC; manual Admin -> Mechanic -> Run system check works any time and one healthy manual run is already recorded.",
     "Owner env hygiene: .env.local ADMIN_PASSWORD is stale (the live admin currently signs in with the old 4-digit PIN, not the value in .env.local); change the admin password in the app and refresh ADMIN_PASSWORD in .env.local / any local scripts so they match (never commit it)."
   ],
-  "next_action": "D-046 is complete and live (e9885e7 / deploy f0b43f5, live verified 28/28, docs updated). Remaining owner items: add Razorpay LIVE keys to Vercel Production + update live webhook URL/secret + run npm run razorpay:setup with live keys + small real payment/refund test; Supabase dashboard steps (reset-password email template, real-email admin, SMTP/rate limit, optional min password length); fill owner blanks in BLANK_FIELDS.md (final plan confirmation etc.); refresh stale .env.local ADMIN_PASSWORD after changing the admin password; 3D asset QA gate unchanged (0 passes, no new 3D work). Optional: watch first automatic Mechanic cron run at 07:30 IST and FreeAI guide latency/logs in Admin -> Mechanic.",
+  "next_action": "D-047 is complete and live (a77349c / docs 503bbab, live verified 34/34, docs updated). Remaining owner items: add Razorpay LIVE keys to Vercel Production + update live webhook URL/secret + run npm run razorpay:setup with live keys + small real payment/refund test; Supabase dashboard steps (reset-password email template, real-email admin, SMTP/rate limit, optional min password length); fill owner blanks in BLANK_FIELDS.md (final plan confirmation etc.); refresh stale .env.local ADMIN_PASSWORD after changing the admin password; 3D asset QA gate unchanged (0 passes, no new 3D work). Optional: watch first automatic Mechanic cron run at 07:30 IST and FreeAI guide latency/logs in Admin -> Mechanic.",
   "database": {
     "provider": "Supabase project (url/keys in .env.local, not recorded here)",
     "public_plans_after_d034": "3 launch plans active + VERIFIED (owner-approved placeholders D-034): ignite-monthly ₹1,499/1mo, momentum-quarterly ₹3,999/3mo, elite-annual ₹11,999/12mo; founding-19 remains active=false TERMS_PENDING; integration-test residue left untouched (see cleanup_2026_12_26)",
@@ -723,6 +791,25 @@
       "audit_note": "remaining 33 audit_logs rows are pre-existing 2026-12-25 integration-test residue (left untouched)",
       "razorpay_plan_map": "keeps the 3 test-mode mappings (unchanged)",
       "registry": "unchanged: admin@clubt3gym.local (admin, active) + member.qa@clubt3gym.local (member, active)"
+    },
+    "guide_d047_2027_01_01": {
+      "decision": "D-047",
+      "cleanup_cutoff": "2026-12-31T19:30:00Z",
+      "deleted_guide_logs": 26,
+      "after_cleanup": {
+        "guide_logs": 10,
+        "guide_logs_range": "2026-12-31T17:06:56.224Z - 2026-12-31T17:22:50.578Z",
+        "mechanic_runs": 1,
+        "mechanic_findings": 12,
+        "mechanic_logs": 31,
+        "account_registry": 2,
+        "profiles": 2,
+        "auth_users": 2,
+        "memberships": 0,
+        "payments": 0,
+        "leads": 31
+      },
+      "note": "no new migrations for D-047; live guide_logs rows from the live checks were removed; pre-existing manual-chat rows and the single healthy manual mechanic run kept"
     }
   },
   "deployment": {
@@ -731,9 +818,9 @@
       "project": "club-t3-gym",
       "git_repo": "https://github.com/saritchakraborty09012012/Sample-Gym.git",
       "branch": "main",
-      "live_commit": "e9885e7",
+      "live_commit": "a77349c",
       "first_commit": "81b6d41",
-      "status": "LIVE e9885e7 / deploy f0b43f5 (2026-12-31): D-046 T3 Guide mascot + admin-only Mechanic Agent + checkout card preview + UPI receipt; live verified 28/28 (d046/live-verify.log, 16:32-16:38 UTC) on https://club-t3-gym.vercel.app: guest bubble + Public guide + real FreeAI answers, forged role ignored, guest admin requests/injection refused, checkout card preview non-input animated, no UPI receipt for unverified orders, admin Verified admin guide, manual Mechanic run healthy 12/12 persisted, cron with CRON_SECRET healthy scheduled 12/12 minimal body, admin endpoints 401 anonymous, cron 401 without/with wrong secret, no secrets in payloads; Vercel env FREEAI_API_KEY/FREEAI_API_BASE_URL/FREEAI_MODEL/CRON_SECRET active; Vercel Schedules -> Cron Jobs shows /api/cron/mechanic Active 0 2 * * * UTC | LIVE e9885e7 (2026-12-31; D-046 T3 Guide mascot + admin-only Mechanic Agent + checkout card preview + UPI receipt; pushed 736e111..e9885e7 main -> main; Vercel Production env FREEAI_API_KEY, FREEAI_API_BASE_URL, FREEAI_MODEL, CRON_SECRET added; next deployment picks them up; live verification pending) | LIVE 057fe97 (2026-12-31; D-045 Razorpay payments funnel + fast goal photos + login visibility fix e9b7253; Vercel deploy success 13:18:07 UTC, live-check 14/14 at 13:21-13:22 UTC: health ok/db/supabase true paymentsMode disabled, desktop header Member Login visible, mobile bottom bar CALL WHATSAPP LOGIN MEMBERSHIP + menu Member Login/Sign Up, checkout disabled message, goal image 200 webp cache max-age=604800, D-045 checkout chunk auto-pay; live payments stay disabled until Vercel Razorpay env + live keys) | LIVE 9a7ecb2 (D-044 auth split + member lifecycle + member billing dashboard + admin offline payments, pushed 2026-12-30; live verified 37/37: 26 routes 200 incl. /account/login /account/signup /admin/signup, /api/health 200 ok/db/supabase true payments disabled, check-email unknown->not_registered / member-on-admin->wrong_kind / upper-case admin->active, new chunks contain login/signup/offline-payment strings; local d044 QA 87/87, vitest 113/113) | LIVE c151956 (D-043 admin Keep me signed in + lowercase email, pushed 2026-12-30; live /admin client chunk has \"Keep me signed in\" + lowercase hint; local d043 36/36, vitest 107/107) | live (latest commit 82940ad D-042 runtime PBR material pass, pushed 2026-12-29 ~14:42 IST; live 2026-12-29: /textures/pbr/* 14/14 200 image/webp immutable, /api/health 200 ok/db/supabase true payments disabled, 20/20 routes 200, probe mansion p0.34 28.0 / p0.40 33.3, strength 52.3, cardio 66.1, studio 63.4, join 57.7, no pill, errs [] - live same-code values match local pass 3; D-041 b67539c live 2026-12-28: skyO 1 at p<=0.22, 0.844 @0.24, 0.5 @0.26, 0.156 @0.28, 0 hidden from 0.30 on desktop + mobile, chapter 04 3D from p=0.32, 20/20 routes 200, health 200). Prior: D-040 42f16f5, serving from ~2026-12-27 17:10 IST; live textmotion 1700x1000 DPR 2: idle GL 0 draws/0 clears per s, arrival wheel avg 17.81 ms / p95 17.2 / p99 33.2 / 3 of 131 > 33 ms / 0 reversals / 0 long tasks, goals wheel avg 21.3 ms / p95 17.2 / layoutMs 19.8 / layoutCount 12 / 0 long tasks, scroll up to journey 2,304 draws/s; live mobile 390x844 DPR 3 idle GL 0/0, arrival avg 20.0 / p95 33.3, goals avg 22.6 / p95 33.5, resumed 7,930 draws/s; live vs local resume renders identical; 21/21 routes incl. /api/health 200, health ok/db/supabase true, payments disabled; Vercel commit-status API rate-limited after 16:53 IST so cutover time from direct idle-GL probes: old build 26,631-30,149 draws/3 s through 17:09:44 IST, new build from 17:10:30 IST). Prior: D-039 cac3196 (Vercel success 15:09:30 IST; 16/16 routes 200; 16/16 draco models net=1, 5,516 KB wire; jump-strength bright +0.96 s desktop / +1.17 s mobile 4G), D-038 daad5b8 (live 00:51:50 IST, live check 51/51), D-037 a1df68f (00:26:58 IST), D-036 b02c97b (22:13:40 IST), D-035 c9d8280 (20:50:42 IST), D-034 18a025c (18:17:54 IST), D-033 7d631ae (17:04:26 IST), D-032 e03cacc (13:52 IST).",
+      "status": "LIVE a77349c / docs 503bbab (2027-01-01): D-047 T3 Guide guided tours, 7-day chat history, role-aware answers, mechanic bubble and guide polish; live verified 34/34 pass, 0 failed, 0 page/console errors (d049/live-verify.mjs, d049/live-verify.log, d049/live-verify-results.json) on https://club-t3-gym.vercel.app: guest context 33-step tour (admin/member/staff-login labels absent), forged token/role stays guest, signed-out /admin polite staff sign-in help with staff-login highlights only, guest full tour 33/33 steps in 18 s, guest history saved under Today titled from first user question, proactive nudge, checkout card preview non-input without \"Preview only\", #contact-message wraps with vertical scroll only, mobile 390x844 panel + header buttons fit, admin login -> admin role, mechanic bubble directly above guide bubble (opens Mechanic tab highlight only, no run), admin context 58-step tour, admin add-member answer + highlight, env-vars/API-keys request refused by model (6.2 s) with no secret, injection blocked, Hinglish free-form answered sensibly, anonymous mechanic GET/POST 401/401, cron missing/wrong bearer 401/401; live DB cleanup removed 26 live-check guide_logs rows (10 pre-existing rows kept), kept 1 healthy manual mechanic_run + 12 findings + 31 logs, registry/profiles/auth 2, memberships 0, payments 0, leads 31 | LIVE e9885e7 / deploy f0b43f5 (2026-12-31): D-046 T3 Guide mascot + admin-only Mechanic Agent + checkout card preview + UPI receipt; live verified 28/28 (d046/live-verify.log, 16:32-16:38 UTC) on https://club-t3-gym.vercel.app: guest bubble + Public guide + real FreeAI answers, forged role ignored, guest admin requests/injection refused, checkout card preview non-input animated, no UPI receipt for unverified orders, admin Verified admin guide, manual Mechanic run healthy 12/12 persisted, cron with CRON_SECRET healthy scheduled 12/12 minimal body, admin endpoints 401 anonymous, cron 401 without/with wrong secret, no secrets in payloads; Vercel env FREEAI_API_KEY/FREEAI_API_BASE_URL/FREEAI_MODEL/CRON_SECRET active; Vercel Schedules -> Cron Jobs shows /api/cron/mechanic Active 0 2 * * * UTC | LIVE e9885e7 (2026-12-31; D-046 T3 Guide mascot + admin-only Mechanic Agent + checkout card preview + UPI receipt; pushed 736e111..e9885e7 main -> main; Vercel Production env FREEAI_API_KEY, FREEAI_API_BASE_URL, FREEAI_MODEL, CRON_SECRET added; next deployment picks them up; live verification pending) | LIVE 057fe97 (2026-12-31; D-045 Razorpay payments funnel + fast goal photos + login visibility fix e9b7253; Vercel deploy success 13:18:07 UTC, live-check 14/14 at 13:21-13:22 UTC: health ok/db/supabase true paymentsMode disabled, desktop header Member Login visible, mobile bottom bar CALL WHATSAPP LOGIN MEMBERSHIP + menu Member Login/Sign Up, checkout disabled message, goal image 200 webp cache max-age=604800, D-045 checkout chunk auto-pay; live payments stay disabled until Vercel Razorpay env + live keys) | LIVE 9a7ecb2 (D-044 auth split + member lifecycle + member billing dashboard + admin offline payments, pushed 2026-12-30; live verified 37/37: 26 routes 200 incl. /account/login /account/signup /admin/signup, /api/health 200 ok/db/supabase true payments disabled, check-email unknown->not_registered / member-on-admin->wrong_kind / upper-case admin->active, new chunks contain login/signup/offline-payment strings; local d044 QA 87/87, vitest 113/113) | LIVE c151956 (D-043 admin Keep me signed in + lowercase email, pushed 2026-12-30; live /admin client chunk has \"Keep me signed in\" + lowercase hint; local d043 36/36, vitest 107/107) | live (latest commit 82940ad D-042 runtime PBR material pass, pushed 2026-12-29 ~14:42 IST; live 2026-12-29: /textures/pbr/* 14/14 200 image/webp immutable, /api/health 200 ok/db/supabase true payments disabled, 20/20 routes 200, probe mansion p0.34 28.0 / p0.40 33.3, strength 52.3, cardio 66.1, studio 63.4, join 57.7, no pill, errs [] - live same-code values match local pass 3; D-041 b67539c live 2026-12-28: skyO 1 at p<=0.22, 0.844 @0.24, 0.5 @0.26, 0.156 @0.28, 0 hidden from 0.30 on desktop + mobile, chapter 04 3D from p=0.32, 20/20 routes 200, health 200). Prior: D-040 42f16f5, serving from ~2026-12-27 17:10 IST; live textmotion 1700x1000 DPR 2: idle GL 0 draws/0 clears per s, arrival wheel avg 17.81 ms / p95 17.2 / p99 33.2 / 3 of 131 > 33 ms / 0 reversals / 0 long tasks, goals wheel avg 21.3 ms / p95 17.2 / layoutMs 19.8 / layoutCount 12 / 0 long tasks, scroll up to journey 2,304 draws/s; live mobile 390x844 DPR 3 idle GL 0/0, arrival avg 20.0 / p95 33.3, goals avg 22.6 / p95 33.5, resumed 7,930 draws/s; live vs local resume renders identical; 21/21 routes incl. /api/health 200, health ok/db/supabase true, payments disabled; Vercel commit-status API rate-limited after 16:53 IST so cutover time from direct idle-GL probes: old build 26,631-30,149 draws/3 s through 17:09:44 IST, new build from 17:10:30 IST). Prior: D-039 cac3196 (Vercel success 15:09:30 IST; 16/16 routes 200; 16/16 draco models net=1, 5,516 KB wire; jump-strength bright +0.96 s desktop / +1.17 s mobile 4G), D-038 daad5b8 (live 00:51:50 IST, live check 51/51), D-037 a1df68f (00:26:58 IST), D-036 b02c97b (22:13:40 IST), D-035 c9d8280 (20:50:42 IST), D-034 18a025c (18:17:54 IST), D-033 7d631ae (17:04:26 IST), D-032 e03cacc (13:52 IST).",
       "fix": "vercel.json framework=nextjs + buildCommand=npm run build (D-030); initial deployment served public/ static only -> 404 on app routes",
       "env": "Configured 2026-12-31: Production env has PAYMENTS_MODE=razorpay (test keys, D-048), ALLOW_MOCK_PAYMENTS, RAZORPAY_KEY_ID/KEY_SECRET/WEBHOOK_SECRET, plus D-046 FREEAI_API_KEY, FREEAI_API_BASE_URL, FREEAI_MODEL, CRON_SECRET (Secret type, Production; active since deploy f0b43f5). Live /api/health 200 ok/db/supabase true paymentsMode razorpay; Vercel Cron Jobs lists /api/cron/mechanic Active (0 2 * * * UTC, next run ~9 h at check time).",
       "custom_domain": "none attached",
@@ -755,12 +842,14 @@
         "c151956 admin Keep me signed in + silent refresh + lowercase admin email D-043 (live 2026-12-30)",
         "9a7ecb2 auth split (admin/member signup + login), member add/remove/restore/purge with 30-day window, member billing dashboard, admin offline payment records D-044 (live verified 2026-12-30)",
         "e9885e7 D-046 T3 Guide + Mechanic + checkout card preview + UPI receipt (pushed 2026-12-31)",
-        "f0b43f5 docs + Vercel env activation deploy for D-046 (Ready 41s, live verified 28/28)"
+        "f0b43f5 docs + Vercel env activation deploy for D-046 (Ready 41s, live verified 28/28)",
+        "a77349c D-047 T3 Guide guided tours, 7-day chat history, role-aware answers, mechanic bubble and guide polish (live verified 34/34)",
+        "503bbab docs D-047 DECISIONS/LOG/HANDOVER"
       ],
       "icon_check": "16/16 public routes 200; glyph M16 11.37A4 present for every @clubt3gym.sec4 (footer 1x, /contact 2x); no old lucide-camera next to handle",
       "canonical_check_d033": "live /sitemap.xml, /robots.txt, home canonical + og:url all https://club-t3-gym.vercel.app, 0 localhost occurrences",
       "launch_plans_check_d034": "live 25/25 PASS at ~18:19-18:20 IST (see qa.launch_plans_d034.live_checks)",
-      "live_deploy": "f0b43f5"
+      "live_deploy": "503bbab"
     }
   }
 }
