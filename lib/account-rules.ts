@@ -83,12 +83,19 @@ export function paymentModeLabel(mode: string | null | undefined, method?: strin
   return titleCase(raw);
 }
 
-/** Whole days from today (UTC date) until a YYYY-MM-DD date; negative when already past. */
+/** Last 10 digits of a phone number (Indian mobile), or '' when fewer than 10 digits are present. */
+export function phoneDigits10(value: string | null | undefined): string {
+  const digits = (value || '').replace(/\D/g, '');
+  return digits.length >= 10 ? digits.slice(-10) : '';
+}
+
+/** Whole days from today (India Standard Time calendar date, same as membership dates) until a YYYY-MM-DD date. */
 export function daysUntil(dateStr: string | null | undefined, now: Date = new Date()): number | null {
   if (!dateStr) return null;
   const t = Date.parse(`${dateStr}T00:00:00Z`);
   if (Number.isNaN(t)) return null;
-  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const todayIso = new Date(now.getTime() + 330 * 60_000).toISOString().slice(0, 10);
+  const today = Date.parse(`${todayIso}T00:00:00Z`);
   return Math.round((t - today) / 86_400_000);
 }
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -246,6 +246,31 @@ export default function AfterJourney({
   onlinePayments: boolean;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
+  const [goalsHot, setGoalsHot] = useState(false);
+
+  // D-045: the three goal photos are small (34-80 KB), but inside the pinned horizontal track the 2nd
+  // and 3rd never enter the browser's lazy-load distance until they are already sliding into view, so
+  // the cards showed as black boxes while the image fetched and decoded. Start loading all three a few
+  // screens before the goals section arrives, so they are ready (and decoded) before the track moves.
+  useEffect(() => {
+    const sec = rootRef.current?.querySelector<HTMLElement>('#goals');
+    if (!sec) return;
+    if (!('IntersectionObserver' in window)) {
+      setGoalsHot(true);
+      return;
+    }
+    const warm = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setGoalsHot(true);
+          warm.disconnect();
+        }
+      },
+      { rootMargin: '300% 0px 300% 0px' },
+    );
+    warm.observe(sec);
+    return () => warm.disconnect();
+  }, []);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -764,7 +789,15 @@ export default function AfterJourney({
                     </Link>
                   </div>
                   <figure className="t3-goal-art">
-                    <img src={g.img} alt={g.alt} width={1400} height={874} loading="lazy" decoding="async" />
+                    <img
+                      src={g.img}
+                      alt={g.alt}
+                      width={1400}
+                      height={874}
+                      loading={goalsHot ? 'eager' : 'lazy'}
+                      fetchPriority={goalsHot && i === 0 ? 'high' : 'low'}
+                      decoding="async"
+                    />
                     <figcaption>
                       {String(i + 1).padStart(2, '0')} / {String(GOALS.length).padStart(2, '0')} · Representative image
                     </figcaption>

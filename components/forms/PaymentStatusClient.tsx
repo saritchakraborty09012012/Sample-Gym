@@ -11,11 +11,10 @@ type StatusData = {
   error?: string;
   payment_status?: string;
   amount_inr?: number;
+  autopay?: boolean;
   membership_status?: string | null;
   plan_name?: string | null;
   duration_months?: number | null;
-  expiry_date?: string | null;
-  member_name?: string | null;
 };
 
 export default function PaymentStatusClient({ mode }: { mode: 'success' | 'failed' }) {
@@ -43,6 +42,7 @@ export default function PaymentStatusClient({ mode }: { mode: 'success' | 'faile
         setData(out);
         setAttempts(count);
         const st = out.payment_status;
+        // 'refund_pending' is not final: a refund can complete (-> refunded) or fail (-> captured again), so keep polling.
         const final = !res.ok || st === 'captured' || st === 'failed' || st === 'refunded' || st === 'cancelled';
         if (final || count >= 12) {
           setLoading(false);
@@ -79,12 +79,14 @@ export default function PaymentStatusClient({ mode }: { mode: 'success' | 'faile
 
   const st = data?.payment_status;
   const captured = st === 'captured';
+  const refundPending = st === 'refund_pending';
   const failed = st === 'failed' || st === 'cancelled' || st === 'refunded';
   const pending = loading || !st || !(captured || failed);
+  const exhausted = !loading && attempts >= 12 && pending;
 
   return (
     <div className="card max-w-2xl p-6 md:p-8">
-      {pending && !failed ? (
+      {pending && !failed && !refundPending ? (
         <>
           <div className="flex items-center gap-3">
             <Loader2 size={26} className="animate-spin text-volt" aria-hidden />
@@ -96,7 +98,7 @@ export default function PaymentStatusClient({ mode }: { mode: 'success' | 'faile
               ? 'This can take a few seconds after payment. Please keep this page open — it updates automatically.'
               : 'Please keep this page open while we confirm your payment.'}
           </p>
-          {mode === 'failed' && attempts >= 12 ? (
+          {exhausted ? (
             <p className="mt-3 text-sm leading-relaxed text-muted">
               The payment has not been confirmed yet. If money was deducted, call the gym with your order reference{' '}
               <span className="font-mono text-paper">{orderId}</span> and we will sort it out.
@@ -105,13 +107,28 @@ export default function PaymentStatusClient({ mode }: { mode: 'success' | 'faile
         </>
       ) : null}
 
+      {refundPending ? (
+        <>
+          {exhausted ? <Clock size={28} className="text-orange" aria-hidden /> : <Loader2 size={26} className="animate-spin text-volt" aria-hidden />}
+          <p className="kicker mt-3">Refund in progress</p>
+          <h2 className="display-italic mt-2 text-3xl text-paper md:text-4xl">A refund for this payment is being processed.</h2>
+          <p className="mt-3 text-sm leading-relaxed text-muted">
+            {exhausted
+              ? 'This is taking longer than usual. Please call the gym with your order reference if you need an update.'
+              : 'This page updates automatically once the bank confirms the refund. It can take a few working days to reflect in your account.'}
+          </p>
+          <p className="mt-2 text-xs text-muted">
+            Order reference: <span className="font-mono text-paper">{orderId}</span>
+          </p>
+          <Actions />
+        </>
+      ) : null}
+
       {captured && !pending ? (
         <>
           <CheckCircle2 size={30} className="text-volt" aria-hidden />
           <p className="kicker mt-3">Payment confirmed</p>
-          <h2 className="display-italic mt-2 text-3xl text-paper md:text-4xl">
-            Welcome{data?.member_name ? `, ${data.member_name}` : ''}! Your membership is active.
-          </h2>
+          <h2 className="display-italic mt-2 text-3xl text-paper md:text-4xl">Welcome! Your membership is active.</h2>
           <dl className="mt-5 space-y-2 rounded-2xl border border-line bg-ink/50 p-4 text-sm">
             {data?.plan_name ? (
               <div className="flex justify-between gap-3">
@@ -131,10 +148,10 @@ export default function PaymentStatusClient({ mode }: { mode: 'success' | 'faile
                 <dd className="font-semibold text-paper">{data.duration_months} months</dd>
               </div>
             ) : null}
-            {data?.expiry_date ? (
+            {data?.autopay ? (
               <div className="flex justify-between gap-3">
-                <dt className="text-muted">Valid until</dt>
-                <dd className="font-semibold text-paper">{data.expiry_date}</dd>
+                <dt className="text-muted">Auto-pay</dt>
+                <dd className="font-semibold text-paper">On - renews automatically, cancel anytime in your account</dd>
               </div>
             ) : null}
             <div className="flex justify-between gap-3">

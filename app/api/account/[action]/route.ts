@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { getSql } from '@/lib/db';
 import { json } from '@/lib/http';
 import { requireUser } from '@/lib/auth';
-import { getPaymentsMode } from '@/lib/payments';
+import { cancelRazorpaySubscription, getPaymentsMode, isSubscriptionAlreadyStoppedError } from '@/lib/payments';
+import { istDate } from '@/lib/fulfillment';
 import { clientIp, limitedResponse, rateLimit } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';
@@ -35,11 +36,16 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
   const sql = getSql();
   try {
     if (action === 'me') {
-      // Claim any guest purchases made with the same verified account email.
+      // Claim guest purchases only when BOTH the email and the mobile number on the purchase match the
+      // account's registered profile (sign-up requires the mobile number the gym has on file). Email
+      // alone is not proof of ownership, so it must never be enough to attach someone else's purchase.
       if (user.email) {
         await sql`
           update public.memberships set user_id = ${user.id}, updated_at = now()
           where user_id is null and lower(member_email) = lower(${user.email})
+            and length(regexp_replace(coalesce((select phone from public.profiles where id = ${user.id}), ''), '[^0-9]', '', 'g')) >= 10
+            and right(regexp_replace(coalesce(member_phone, ''), '[^0-9]', '', 'g'), 10)
+              = right(regexp_replace(coalesce((select phone from public.profiles where id = ${user.id}), ''), '[^0-9]', '', 'g'), 10)
         `;
         await sql`
           update public.payments set user_id = ${user.id}, updated_at = now()
@@ -53,7 +59,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
       `;
       const memberships = await sql`
         select m.id, m.plan_id, m.status, m.start_date::text, m.expiry_date::text, m.auto_renew, m.price_paid_inr,
-               m.razorpay_subscription_id is not null as has_subscription, m.cancelled_at::text,
+               (m.razorpay_subscription_id is not null and coalesce(m.subscription_status, '') not in ('cancelled', 'completed', 'halted')) as has_subscription,
+               m.subscription_status, m.cancelled_at::text,
                mp.name as plan_name, mp.slug as plan_slug, mp.duration_months, mp.features as plan_features,
                mp.price_inr as plan_price_inr,
                rp.name as requested_plan_name, rp.slug as requested_plan_slug, m.requested_at::text,
@@ -140,7 +147,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
         select id, slug, name, duration_months, price_inr, active, terms_status, valid_from::text, valid_to::text
         from public.membership_plans where id = ${parsed.data.plan_id} limit 1`;
       const plan = plans[0];
-      const today = new Date().toISOString().slice(0, 10);
+      const today = istDate(new Date());
       const available =
         plan &&
         plan.active &&
@@ -171,6 +178,47 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
         ok: true,
         requested: true,
         message: `Request for ${plan.name} recorded. Online payment is not enabled yet — please pay at the gym desk. The team will activate or change your plan once payment is received.`,
+      });
+    }
+
+    if (action === 'cancel-subscription') {
+      // D-045: stop future autopay charges. The mandate is cancelled at cycle end, so the member keeps every day they paid for.
+      const rows = await sql<
+        { id: string; razorpay_subscription_id: string; subscription_status: string | null }[]
+      >`
+        select id, razorpay_subscription_id, subscription_status from public.memberships
+        where user_id = ${user.id} and razorpay_subscription_id is not null
+          and coalesce(subscription_status, '') not in ('cancelled', 'completed', 'halted')
+        order by created_at desc limit 1
+      `;
+      const m = rows[0];
+      if (!m) {
+        return json({ ok: false, code: 'no_subscription', error: 'There is no active auto-pay mandate on your account.' }, 404);
+      }
+      if (m.subscription_status !== 'cancel_at_cycle_end') {
+        try {
+          await cancelRazorpaySubscription(m.razorpay_subscription_id, true);
+        } catch (err) {
+          // Already cancelled / never authorised on Razorpay's side: fine, just sync our record.
+          // Anything else (5xx, validation, rate limit): do not lie to the member.
+          if (!isSubscriptionAlreadyStoppedError(err)) {
+            console.error('[api/account] cancel-subscription failed:', err instanceof Error ? err.message : err);
+            return json(
+              { ok: false, error: 'Could not reach the payment gateway right now. Please try again in a minute or call the gym.' },
+              502,
+            );
+          }
+        }
+        await sql`update public.memberships set auto_renew = false, subscription_status = 'cancel_at_cycle_end', updated_at = now()
+                  where id = ${m.id}`;
+        await sql`insert into public.audit_logs (actor_id, actor_email, action, entity, entity_id, details)
+          values (${user.id}, ${user.email}, 'membership.autopay_cancelled', 'memberships', ${m.id},
+                  ${sql.json({ subscription_id: m.razorpay_subscription_id, at_cycle_end: true } as never)})`;
+      }
+      return json({
+        ok: true,
+        message:
+          'Auto-pay cancelled. No further payments will be taken and your membership stays active until the end of the period you have already paid for.',
       });
     }
 

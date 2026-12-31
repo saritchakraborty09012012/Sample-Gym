@@ -3,8 +3,17 @@ import { getSql } from '@/lib/db';
 import { json } from '@/lib/http';
 import { checkoutSchema, firstIssue } from '@/lib/validation';
 import { clientIp, limitedResponse, rateLimit } from '@/lib/rate-limit';
-import { createRazorpayOrder, getPaymentsMode, mockPaymentSignature } from '@/lib/payments';
+import {
+  autopayPeriodForMonths,
+  checkoutPurpose,
+  createRazorpayOrder,
+  createRazorpaySubscription,
+  getPaymentsMode,
+  mockPaymentSignature,
+  razorpayKeyMode,
+} from '@/lib/payments';
 import { newMockId } from '@/lib/fulfillment';
+import { getUserFromRequest, type AuthUser } from '@/lib/auth';
 import { sendMetaCapiEvent } from '@/lib/meta';
 
 export const dynamic = 'force-dynamic';
@@ -20,14 +29,37 @@ type PlanRow = {
   joining_fee_inr: number | null;
 };
 
+type CurrentMembership = {
+  id: string;
+  plan_id: string | null;
+  status: string;
+  razorpay_subscription_id: string | null;
+  subscription_status: string | null;
+};
+
+const MAX_BODY_BYTES = 32 * 1024;
+
 export async function POST(req: Request) {
   const ip = clientIp(req);
   const rl = rateLimit(`checkout:${ip}`, 10, 10 * 60 * 1000);
   if (!rl.ok) return limitedResponse(rl.retryAfter);
 
+  const declared = Number(req.headers.get('content-length') || 0);
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
+    return json({ ok: false, error: 'Request body too large' }, 413);
+  }
+  let rawBody: string;
+  try {
+    rawBody = await req.text();
+  } catch {
+    return json({ ok: false, error: 'Invalid request body' }, 400);
+  }
+  if (Buffer.byteLength(rawBody, 'utf8') > MAX_BODY_BYTES) {
+    return json({ ok: false, error: 'Request body too large' }, 413);
+  }
   let body: unknown;
   try {
-    body = await req.json();
+    body = JSON.parse(rawBody);
   } catch {
     return json({ ok: false, error: 'Invalid request body' }, 400);
   }
@@ -48,9 +80,23 @@ export async function POST(req: Request) {
     );
   }
 
+  // Optional member session: signed-in members pay against their existing membership (renew / switch) and can set up autopay.
+  let user: AuthUser | null = null;
+  if (req.headers.get('authorization')) {
+    user = await getUserFromRequest(req).catch(() => null);
+    if (user?.deleted) {
+      return json(
+        { ok: false, code: 'account_removed', error: 'This membership account has been removed by the gym. Contact the gym desk to restore it.' },
+        403,
+      );
+    }
+  }
+
+  const autopay = d.autopay === true;
+
   try {
     const sql = getSql();
-    // Price and status always come from the database — never from the client.
+    // Price and status always come from the database - never from the client.
     const plans = await sql<PlanRow[]>`
       select id, slug, name, duration_months, price_inr, seats_total, seats_sold, joining_fee_inr
       from public.membership_plans
@@ -71,10 +117,83 @@ export async function POST(req: Request) {
       return json({ ok: false, code: 'sold_out', error: 'This plan is currently full. Please contact the gym.' }, 409);
     }
 
-    // Create gateway order first (for razorpay, outside the DB transaction)
-    let gatewayOrderId: string;
+    const currentRows = user
+      ? await sql<CurrentMembership[]>`
+          select id, plan_id, status, razorpay_subscription_id, subscription_status from public.memberships
+          where user_id = ${user.id} and status in ('active', 'expiring', 'expired')
+          order by created_at desc limit 1
+        `
+      : [];
+    const current = currentRows[0] ?? null;
+    const purpose = checkoutPurpose(Boolean(current), Boolean(current && current.plan_id === plan.id));
+
+    // Autopay (Razorpay subscription mandate): only when the plan has a subscription plan id for the current key mode (test/live).
+    let subPlan: { razorpay_plan_id: string; total_count: number } | null = null;
+    if (autopay) {
+      if (mode !== 'razorpay') {
+        return json(
+          { ok: false, code: 'autopay_unavailable', error: 'Auto-renew (autopay) is not available right now. Please pay one-time instead.' },
+          409,
+        );
+      }
+      if (!user) {
+        return json(
+          { ok: false, code: 'login_required', error: 'Please log in to your member account to set up auto-renew (autopay).' },
+          401,
+        );
+      }
+      // The mapped Razorpay plan must match the current DB plan exactly: if the gym changed the price or
+      // duration and the mapping was not regenerated (npm run razorpay:setup), refuse autopay rather than
+      // creating a mandate that would charge the wrong amount or credit the wrong term.
+      const expectedPeriod = autopayPeriodForMonths(plan.duration_months);
+      if (!expectedPeriod) {
+        return json(
+          { ok: false, code: 'autopay_unavailable', error: 'Auto-renew (autopay) is not available for this plan. Please pay one-time instead.' },
+          409,
+        );
+      }
+      const mapped = await sql<
+        { razorpay_plan_id: string; total_count: number; amount_inr: number; period: string; interval_count: number }[]
+      >`
+        select razorpay_plan_id, total_count, amount_inr, period, interval_count from public.razorpay_plan_map
+        where plan_slug = ${plan.slug} and mode = ${razorpayKeyMode()} limit 1
+      `;
+      const mapping = mapped[0];
+      const mappingMatches =
+        Boolean(mapping) &&
+        mapping.amount_inr === plan.price_inr &&
+        mapping.period === expectedPeriod.period &&
+        mapping.interval_count === expectedPeriod.interval &&
+        mapping.total_count > 0;
+      subPlan = mappingMatches ? { razorpay_plan_id: mapping.razorpay_plan_id, total_count: mapping.total_count } : null;
+      if (!subPlan) {
+        return json(
+          {
+            ok: false,
+            code: 'autopay_unavailable',
+            error: 'Auto-renew (autopay) is not switched on for this plan right now. Please pay one-time instead.',
+          },
+          409,
+        );
+      }
+    }
+
+    // Note: an existing autopay mandate is NOT cancelled here. Cancelling before the replacement settles
+    // would silently remove the member's autopay if they abandon the new checkout. The old mandate is stopped
+    // at cycle end only after the replacement / one-time payment is actually captured (see lib/fulfillment.ts).
+
+    // Create the gateway object first (outside the DB transaction).
+    let gatewayOrderId: string | null = null;
+    let subscriptionId: string | null = null;
     let mock: { payment_id: string; signature: string } | undefined;
-    if (mode === 'mock') {
+    if (autopay && subPlan) {
+      const sub = await createRazorpaySubscription({
+        planId: subPlan.razorpay_plan_id,
+        totalCount: subPlan.total_count,
+        notes: { plan: plan.slug, gym: 'club-t3-sec4', purpose },
+      });
+      subscriptionId = sub.id;
+    } else if (mode === 'mock') {
       gatewayOrderId = newMockId('mock_order');
       const mockPayId = newMockId('mock_pay');
       mock = {
@@ -86,50 +205,97 @@ export async function POST(req: Request) {
       gatewayOrderId = await createRazorpayOrder({
         amountInr: plan.price_inr,
         receipt,
-        notes: { plan: plan.slug, gym: 'club-t3-sec4' },
+        notes: { plan: plan.slug, gym: 'club-t3-sec4', purpose },
       });
     }
 
     const result = await sql.begin(async (tx) => {
-      let leadId: string;
-      const existingLead = d.lead_id
-        ? await tx<{ id: string; phone: string }[]>`
-            select id, phone from public.leads where id = ${d.lead_id} limit 1
-          `
-        : [];
-      if (existingLead[0] && existingLead[0].phone === d.phone) {
-        leadId = existingLead[0].id;
-        await tx`update public.leads set status = 'checkout_started', name = ${d.name}, email = ${d.email}, updated_at = now()
-                 where id = ${leadId}`;
-      } else {
-        const leads = await tx<{ id: string }[]>`
-          insert into public.leads (name, phone, email, source, consent, consent_at, status)
-          values (${d.name}, ${d.phone}, ${d.email}, 'checkout', ${d.consent}, now(), 'checkout_started')
-          returning id
-        `;
-        leadId = leads[0].id;
+      let leadId: string | null = null;
+      if (!user) {
+        const existingLead = d.lead_id
+          ? await tx<{ id: string; phone: string }[]>`
+              select id, phone from public.leads where id = ${d.lead_id} limit 1
+            `
+          : [];
+        if (existingLead[0] && existingLead[0].phone === d.phone) {
+          leadId = existingLead[0].id;
+          await tx`update public.leads set status = 'checkout_started', name = ${d.name}, email = ${d.email}, updated_at = now()
+                   where id = ${leadId}`;
+        } else {
+          const leads = await tx<{ id: string }[]>`
+            insert into public.leads (name, phone, email, source, consent, consent_at, status)
+            values (${d.name}, ${d.phone}, ${d.email}, 'checkout', ${d.consent}, now(), 'checkout_started')
+            returning id
+          `;
+          leadId = leads[0].id;
+        }
       }
 
-      const memberships = await tx<{ id: string }[]>`
-        insert into public.memberships (lead_id, plan_id, member_name, member_phone, member_email, status, price_paid_inr, auto_renew)
-        values (${leadId}, ${plan.id}, ${d.name}, ${d.phone}, ${d.email}, 'pending_payment', ${plan.price_inr}, false)
-        returning id
-      `;
-      const membershipId = memberships[0].id;
+      let membershipId: string;
+      if (purpose === 'new' || !current) {
+        // First purchase: a membership row waiting for payment. Reuse an existing pending row for the same
+        // member / lead and plan instead of creating a new duplicate row on every abandoned retry.
+        const reusable = user
+          ? await tx<{ id: string }[]>`
+              select id from public.memberships
+              where user_id = ${user.id} and status = 'pending_payment' and plan_id = ${plan.id}
+              order by created_at desc limit 1 for update
+            `
+          : leadId
+            ? await tx<{ id: string }[]>`
+                select id from public.memberships
+                where user_id is null and lead_id = ${leadId} and status = 'pending_payment' and plan_id = ${plan.id}
+                order by created_at desc limit 1 for update
+              `
+            : [];
+        if (reusable[0]) {
+          membershipId = reusable[0].id;
+          await tx`
+            update public.memberships set member_name = ${d.name}, member_phone = ${d.phone}, member_email = ${d.email},
+              user_id = coalesce(user_id, ${user?.id ?? null}), updated_at = now()
+            where id = ${membershipId}
+          `;
+        } else {
+          const memberships = await tx<{ id: string }[]>`
+            insert into public.memberships (user_id, lead_id, plan_id, member_name, member_phone, member_email, status, price_paid_inr, auto_renew)
+            values (${user?.id ?? null}, ${leadId}, ${plan.id}, ${d.name}, ${d.phone}, ${d.email}, 'pending_payment', ${plan.price_inr}, false)
+            returning id
+          `;
+          membershipId = memberships[0].id;
+        }
+      } else {
+        // Renewal / switch of the member's current active membership: the payment row carries the new plan and purpose.
+        membershipId = current.id;
+        await tx`
+          update public.memberships set member_name = ${d.name}, member_phone = ${d.phone}, member_email = ${d.email}, updated_at = now()
+          where id = ${membershipId}
+        `;
+      }
 
+      // The subscription id is stored on the payment row only; the membership is linked to the mandate when
+      // its first charge settles (recordSubscriptionCharge), so an abandoned mandate never replaces the
+      // member's existing plan / subscription details.
       const payments = await tx<{ id: string }[]>`
-        insert into public.payments (membership_id, plan_id, amount_inr, currency, status, gateway, razorpay_order_id)
-        values (${membershipId}, ${plan.id}, ${plan.price_inr}, 'INR', 'created', ${mode === 'mock' ? 'mock' : 'razorpay'}, ${gatewayOrderId})
+        insert into public.payments (membership_id, user_id, plan_id, amount_inr, currency, status, gateway,
+          razorpay_order_id, razorpay_subscription_id, purpose)
+        values (${membershipId}, ${user?.id ?? null}, ${plan.id}, ${plan.price_inr}, 'INR', 'created',
+          ${mode === 'mock' ? 'mock' : 'razorpay'}, ${gatewayOrderId}, ${subscriptionId},
+          ${subscriptionId ? 'subscription' : purpose})
         returning id
       `;
       const paymentId = payments[0].id;
 
-      await tx`
-        update public.memberships set razorpay_subscription_id = null, updated_at = now() where id = ${membershipId}
-      `;
       await tx`insert into public.audit_logs (action, entity, entity_id, actor_email, details)
         values ('checkout.created', 'payments', ${paymentId}, ${d.email},
-                ${tx.json({ plan: plan.slug, amount_inr: plan.price_inr, mode, order_id: gatewayOrderId } as never)})`;
+                ${tx.json({
+                  plan: plan.slug,
+                  amount_inr: plan.price_inr,
+                  mode,
+                  purpose: subscriptionId ? 'subscription' : purpose,
+                  order_id: gatewayOrderId,
+                  subscription_id: subscriptionId,
+                  member: Boolean(user),
+                } as never)})`;
       return { leadId, membershipId, paymentId };
     });
 
@@ -148,12 +314,15 @@ export async function POST(req: Request) {
     return json({
       ok: true,
       mode,
-      order_id: gatewayOrderId,
+      order_id: gatewayOrderId ?? undefined,
+      subscription_id: subscriptionId ?? undefined,
+      autopay: Boolean(subscriptionId),
+      purpose: subscriptionId ? 'subscription' : purpose,
       amount_inr: plan.price_inr,
       currency: 'INR',
       plan: { slug: plan.slug, name: plan.name, duration_months: plan.duration_months },
       membership_id: result.membershipId,
-      lead_id: result.leadId,
+      lead_id: result.leadId ?? undefined,
       event_id: eventId,
       meta_capi: capi.sent,
       key_id: mode === 'razorpay' ? process.env.RAZORPAY_KEY_ID : undefined,
@@ -162,6 +331,13 @@ export async function POST(req: Request) {
     });
   } catch (err) {
     console.error('[api/checkout]', err);
+    const e = err as { status?: number; code?: string };
+    if (autopay && (e.status === 401 || e.status === 404)) {
+      return json(
+        { ok: false, code: 'autopay_unavailable', error: 'Auto-renew (autopay) could not be started for this plan. Please pay one-time instead.' },
+        409,
+      );
+    }
     return json(
       { ok: false, code: 'gateway_error', error: 'Could not start the payment right now. Please call or WhatsApp the gym.' },
       502,

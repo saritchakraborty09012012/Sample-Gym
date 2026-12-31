@@ -34,6 +34,8 @@ const nextConfig: NextConfig = {
       { source: '/textures/pbr/:path*', headers: immutableAssetHeaders },
       { source: '/images/journey-poster.webp', headers: journeyImageHeaders },
       { source: '/images/journey-night-sky.webp', headers: journeyImageHeaders },
+      // D-045: representative goal photos and gallery stills - compact WebP files that rarely change.
+      { source: '/images/gallery/:path*', headers: journeyImageHeaders },
     ];
   },
 };

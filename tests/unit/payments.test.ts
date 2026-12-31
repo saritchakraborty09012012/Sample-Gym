@@ -1,11 +1,18 @@
 import crypto from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  autopayPeriodForMonths,
+  checkoutPurpose,
   getPaymentsMode,
   hmacHex,
+  isSubscriptionAlreadyStoppedError,
   mockPaymentSignature,
+  razorpayKeyMode,
+  subscriptionPeriodForMonths,
+  subscriptionTotalCount,
   timingSafeEqual,
   verifyRazorpayPaymentSignature,
+  verifyRazorpaySubscriptionSignature,
   verifyRazorpayWebhookSignature,
 } from '@/lib/payments';
 
@@ -62,6 +69,114 @@ describe('razorpay webhook signature', () => {
   it('rejects a body modified by whitespace', () => {
     expect(verifyRazorpayWebhookSignature(raw.replace('{', '{ '), sig, secret)).toBe(false);
     expect(verifyRazorpayWebhookSignature(raw, sig, `${secret}x`)).toBe(false);
+  });
+});
+
+describe('razorpay subscription signature (D-045)', () => {
+  const secret = 'test_key_secret';
+  const subscriptionId = 'sub_ABC123';
+  const paymentId = 'pay_XYZ987';
+  // Razorpay signs subscription checkouts as HMAC(payment_id + "|" + subscription_id).
+  const signature = crypto.createHmac('sha256', secret).update(`${paymentId}|${subscriptionId}`).digest('hex');
+
+  it('accepts the correct subscription checkout signature', () => {
+    expect(verifyRazorpaySubscriptionSignature(paymentId, subscriptionId, signature, secret)).toBe(true);
+  });
+
+  it('is not confused with the one-time order signature order', () => {
+    const orderStyle = crypto.createHmac('sha256', secret).update(`${subscriptionId}|${paymentId}`).digest('hex');
+    expect(verifyRazorpaySubscriptionSignature(paymentId, subscriptionId, orderStyle, secret)).toBe(false);
+    expect(verifyRazorpayPaymentSignature(subscriptionId, paymentId, orderStyle, secret)).toBe(true);
+  });
+
+  it('rejects tampered ids, signature or wrong secret', () => {
+    expect(verifyRazorpaySubscriptionSignature('pay_OTHER', subscriptionId, signature, secret)).toBe(false);
+    expect(verifyRazorpaySubscriptionSignature(paymentId, 'sub_OTHER', signature, secret)).toBe(false);
+    expect(verifyRazorpaySubscriptionSignature(paymentId, subscriptionId, signature, 'wrong')).toBe(false);
+    expect(verifyRazorpaySubscriptionSignature(paymentId, subscriptionId, '', secret)).toBe(false);
+  });
+});
+
+describe('subscription billing period and total count', () => {
+  it('maps 1 / 3 / 12 month plans to Razorpay periods', () => {
+    expect(subscriptionPeriodForMonths(1)).toEqual({ period: 'monthly', interval: 1 });
+    expect(subscriptionPeriodForMonths(3)).toEqual({ period: 'monthly', interval: 3 });
+    expect(subscriptionPeriodForMonths(12)).toEqual({ period: 'yearly', interval: 1 });
+    expect(subscriptionPeriodForMonths(24)).toEqual({ period: 'yearly', interval: 2 });
+  });
+
+  it('never returns a zero/negative interval for odd input', () => {
+    expect(subscriptionPeriodForMonths(0)).toEqual({ period: 'monthly', interval: 1 });
+    expect(subscriptionPeriodForMonths(-5)).toEqual({ period: 'monthly', interval: 1 });
+    expect(subscriptionPeriodForMonths(18)).toEqual({ period: 'monthly', interval: 12 });
+  });
+
+  it('keeps mandates within Razorpay total_count limits', () => {
+    expect(subscriptionTotalCount(1)).toBe(60);
+    expect(subscriptionTotalCount(3)).toBe(20);
+    expect(subscriptionTotalCount(12)).toBe(10);
+    for (const m of [1, 2, 3, 6, 12, 24, 0, 999]) {
+      const n = subscriptionTotalCount(m);
+      expect(n).toBeGreaterThanOrEqual(6);
+      expect(n).toBeLessThanOrEqual(60);
+    }
+  });
+});
+
+describe('autopayPeriodForMonths (D-045 exact billing cadence)', () => {
+  it('maps representable durations exactly', () => {
+    expect(autopayPeriodForMonths(1)).toEqual({ period: 'monthly', interval: 1 });
+    expect(autopayPeriodForMonths(3)).toEqual({ period: 'monthly', interval: 3 });
+    expect(autopayPeriodForMonths(11)).toEqual({ period: 'monthly', interval: 11 });
+    expect(autopayPeriodForMonths(12)).toEqual({ period: 'yearly', interval: 1 });
+    expect(autopayPeriodForMonths(24)).toEqual({ period: 'yearly', interval: 2 });
+  });
+
+  it('refuses durations Razorpay cannot bill exactly (no silent wrong-term mandate)', () => {
+    expect(autopayPeriodForMonths(18)).toBeNull();
+    expect(autopayPeriodForMonths(13)).toBeNull();
+    expect(autopayPeriodForMonths(0)).toBeNull();
+    expect(autopayPeriodForMonths(-3)).toBeNull();
+    expect(autopayPeriodForMonths(Number.NaN)).toBeNull();
+    expect(autopayPeriodForMonths(132)).toBeNull();
+  });
+});
+
+describe('isSubscriptionAlreadyStoppedError', () => {
+  it('accepts only already-stopped / never-billed responses', () => {
+    expect(isSubscriptionAlreadyStoppedError({ status: 404 })).toBe(true);
+    expect(isSubscriptionAlreadyStoppedError(new Error('Subscription cannot be cancelled since no billing cycle is going on'))).toBe(true);
+    expect(isSubscriptionAlreadyStoppedError(new Error('Subscription is already cancelled'))).toBe(true);
+    expect(isSubscriptionAlreadyStoppedError(new Error('Subscription has been completed'))).toBe(true);
+    expect(isSubscriptionAlreadyStoppedError(new Error('Subscription does not exist'))).toBe(true);
+  });
+
+  it('does not swallow unrelated validation / server / rate-limit errors', () => {
+    expect(isSubscriptionAlreadyStoppedError({ status: 500 })).toBe(false);
+    expect(isSubscriptionAlreadyStoppedError({ status: 429 })).toBe(false);
+    expect(isSubscriptionAlreadyStoppedError({ status: 400 })).toBe(false);
+    expect(isSubscriptionAlreadyStoppedError(new Error('Subscription cannot be cancelled for this account'))).toBe(false);
+    expect(isSubscriptionAlreadyStoppedError(new Error('amount must be at least 100'))).toBe(false);
+  });
+});
+
+describe('checkoutPurpose', () => {
+  it('is new without an active membership, renewal on the same plan, switch on another plan', () => {
+    expect(checkoutPurpose(false, false)).toBe('new');
+    expect(checkoutPurpose(false, true)).toBe('new');
+    expect(checkoutPurpose(true, true)).toBe('renewal');
+    expect(checkoutPurpose(true, false)).toBe('switch');
+  });
+});
+
+describe('razorpayKeyMode', () => {
+  it('reads test vs live from the key id prefix', () => {
+    vi.stubEnv('RAZORPAY_KEY_ID', 'rzp_test_abc');
+    expect(razorpayKeyMode()).toBe('test');
+    vi.stubEnv('RAZORPAY_KEY_ID', 'rzp_live_abc');
+    expect(razorpayKeyMode()).toBe('live');
+    vi.stubEnv('RAZORPAY_KEY_ID', '');
+    expect(razorpayKeyMode()).toBe('live');
   });
 });
 

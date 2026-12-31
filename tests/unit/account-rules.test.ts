@@ -8,6 +8,7 @@ import {
   passwordProblem,
   paymentChannel,
   paymentModeLabel,
+  phoneDigits10,
   restoreDaysLeft,
   restoreDeadline,
 } from '@/lib/account-rules';
@@ -69,5 +70,20 @@ describe('account rules', () => {
     expect(daysUntil('2026-12-25', now)).toBe(-5);
     expect(daysUntil(null, now)).toBeNull();
     expect(daysUntil('bad', now)).toBeNull();
+  });
+
+  it('counts daysUntil using the IST calendar date', () => {
+    // 20:00 UTC on 30 Dec is already 31 Dec in India.
+    const now = new Date('2026-12-30T20:00:00Z');
+    expect(daysUntil('2026-12-30', now)).toBe(-1);
+    expect(daysUntil('2026-12-31', now)).toBe(0);
+    expect(daysUntil('2027-01-30', now)).toBe(30);
+  });
+
+  it('normalises phone numbers to the last 10 digits', () => {
+    expect(phoneDigits10('+91 98765 43210')).toBe('9876543210');
+    expect(phoneDigits10('09876543210')).toBe('9876543210');
+    expect(phoneDigits10('12345')).toBe('');
+    expect(phoneDigits10(null)).toBe('');
   });
 });

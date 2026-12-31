@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowRight, Check, CreditCard, Loader2, MessageCircle, Phone, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Check, CreditCard, Loader2, MessageCircle, Phone, RefreshCw, ShieldCheck } from 'lucide-react';
 import { SITE, formatINR } from '@/lib/site';
 import { captureAttribution, firePixel, getAttribution } from '@/lib/tracking-client';
 
@@ -23,6 +23,9 @@ type CheckoutResponse = {
   error?: string;
   mode?: 'mock' | 'razorpay';
   order_id?: string;
+  subscription_id?: string;
+  autopay?: boolean;
+  purpose?: string;
   amount_inr?: number;
   event_id?: string;
   key_id?: string;
@@ -31,7 +34,9 @@ type CheckoutResponse = {
   plan?: { slug: string; name: string; duration_months: number };
 };
 
-type VerifyResponse = { ok?: boolean; event_id?: string | null; error?: string; duplicate?: boolean };
+type VerifyResponse = { ok?: boolean; code?: string; event_id?: string | null; error?: string; duplicate?: boolean };
+
+type VerifyIds = { order_id?: string; subscription_id?: string; payment_id: string; signature: string };
 
 declare global {
   interface Window {
@@ -57,7 +62,12 @@ function loadRazorpay(): Promise<void> {
   return razorpayLoading;
 }
 
-export default function CheckoutClient({ plans }: { plans: PayablePlan[] }) {
+function tenDigitPhone(value: string | null | undefined) {
+  const digits = (value || '').replace(/\D/g, '');
+  return digits.length >= 10 ? digits.slice(-10) : digits;
+}
+
+export default function CheckoutClient({ plans, autopayPlans = [] }: { plans: PayablePlan[]; autopayPlans?: string[] }) {
   const router = useRouter();
   const sp = useSearchParams();
   const initialSlug = sp.get('plan') || '';
@@ -66,15 +76,50 @@ export default function CheckoutClient({ plans }: { plans: PayablePlan[] }) {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [consent, setConsent] = useState(false);
+  const [autopay, setAutopay] = useState(false);
+  const [token, setToken] = useState('');
+  const [memberEmail, setMemberEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
   useEffect(() => {
     captureAttribution();
+    // D-045: signed-in members are prefilled and their checkout is linked to their account (renew / switch / autopay).
+    let saved = '';
+    try {
+      saved = window.sessionStorage.getItem('t3_member_token') || '';
+    } catch {
+      return;
+    }
+    if (!saved) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/account/me', { method: 'POST', headers: { Authorization: `Bearer ${saved}` } });
+        if (!res.ok) return;
+        const out = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          profile?: { full_name?: string | null; phone?: string | null; email?: string | null };
+        };
+        if (cancelled || !out.ok) return;
+        setToken(saved);
+        setMemberEmail(out.profile?.email || '');
+        setName((v) => v || out.profile?.full_name || '');
+        setPhone((v) => v || tenDigitPhone(out.profile?.phone));
+        setEmail((v) => v || out.profile?.email || '');
+      } catch {
+        /* guest checkout still works */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const plan = useMemo(() => plans.find((p) => p.slug === slug) || null, [plans, slug]);
+  const canAutopay = Boolean(token && plan && autopayPlans.includes(plan.slug));
+  const useAutopay = canAutopay && autopay;
 
   if (plans.length === 0) {
     return (
@@ -82,7 +127,7 @@ export default function CheckoutClient({ plans }: { plans: PayablePlan[] }) {
         <p className="kicker">Online checkout is opening soon</p>
         <h2 className="display-italic mt-3 text-3xl text-paper md:text-4xl">Join today at the gym or on WhatsApp.</h2>
         <p className="mt-3 text-sm leading-relaxed text-muted md:text-base">
-          Our three membership plans are live on the Membership page. Online payment on this website will switch on shortly —
+          Our three membership plans are live on the Membership page. Online payment on this website will switch on shortly -
           until then, message us on WhatsApp or visit the gym desk and the team will get you started. Please do not send money
           to any link that is not from the gym.
         </p>
@@ -101,25 +146,33 @@ export default function CheckoutClient({ plans }: { plans: PayablePlan[] }) {
     );
   }
 
-  async function verifyPayment(data: CheckoutResponse, ids: { order_id: string; payment_id: string; signature: string }) {
+  async function verifyPayment(data: CheckoutResponse, ids: VerifyIds) {
+    const ref = ids.subscription_id || ids.order_id || '';
     const res = await fetch('/api/payments/verify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        razorpay_order_id: ids.order_id,
+        razorpay_order_id: ids.order_id || '',
+        razorpay_subscription_id: ids.subscription_id || '',
         razorpay_payment_id: ids.payment_id,
         razorpay_signature: ids.signature,
       }),
     });
     const out = (await res.json().catch(() => ({}))) as VerifyResponse;
     if (!res.ok || !out.ok) {
-      router.push(`/payment/failed?order_id=${encodeURIComponent(ids.order_id)}&reason=verification`);
+      // Payment is still awaiting capture / gateway confirmation: the success page polls until the
+      // signed webhook settles it (or shows a clear "not confirmed yet" message after its retries).
+      if (out.code === 'payment_pending' || out.code === 'gateway_unavailable') {
+        router.push(`/payment/success?order_id=${encodeURIComponent(ref)}&pending=1`);
+        return;
+      }
+      router.push(`/payment/failed?order_id=${encodeURIComponent(ref)}&reason=verification`);
       return;
     }
     if (out.event_id && data.event_id) {
       firePixel('Purchase', out.event_id, { value: data.amount_inr, currency: 'INR', content_name: data.plan?.slug });
     }
-    router.push(`/payment/success?order_id=${encodeURIComponent(ids.order_id)}`);
+    router.push(`/payment/success?order_id=${encodeURIComponent(ref)}`);
   }
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -133,20 +186,24 @@ export default function CheckoutClient({ plans }: { plans: PayablePlan[] }) {
     }
     setBusy(true);
     try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (token) headers.Authorization = `Bearer ${token}`;
       const res = await fetch('/api/checkout', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           plan_slug: plan.slug,
           name,
           phone,
           email,
           consent,
+          autopay: useAutopay,
           ...getAttribution(),
         }),
       });
       const data = (await res.json().catch(() => ({}))) as CheckoutResponse;
-      if (!res.ok || !data.ok || !data.order_id) {
+      if (!res.ok || !data.ok || (!data.order_id && !data.subscription_id)) {
+        if (data.code === 'autopay_unavailable' || data.code === 'login_required') setAutopay(false);
         setError(data.error || 'Could not start checkout. Please call or WhatsApp the gym.');
         setBusy(false);
         return;
@@ -159,7 +216,7 @@ export default function CheckoutClient({ plans }: { plans: PayablePlan[] }) {
         });
       }
 
-      if (data.mode === 'mock' && data.mock) {
+      if (data.mode === 'mock' && data.mock && data.order_id) {
         setNotice('Test mode: verifying a simulated payment (no real money moves).');
         await verifyPayment(data, {
           order_id: data.order_id,
@@ -169,7 +226,7 @@ export default function CheckoutClient({ plans }: { plans: PayablePlan[] }) {
         return;
       }
 
-      if (data.mode === 'razorpay' && data.key_id) {
+      if (data.mode === 'razorpay' && data.key_id && (data.order_id || data.subscription_id)) {
         try {
           await loadRazorpay();
         } catch (err) {
@@ -177,30 +234,53 @@ export default function CheckoutClient({ plans }: { plans: PayablePlan[] }) {
           setBusy(false);
           return;
         }
-        const rzp = new window.Razorpay!({
+        const options: Record<string, unknown> = {
           key: data.key_id,
-          amount: (data.amount_inr || plan.price_inr) * 100,
           currency: 'INR',
-          name: 'Club T3 GYM — Sector 4 Branch',
-          description: `${plan.name} · ${plan.duration_months} month${plan.duration_months > 1 ? 's' : ''}`,
-          order_id: data.order_id,
+          name: 'Club T3 GYM - Sector 4 Branch',
+          description: `${plan.name} - ${plan.duration_months} month${plan.duration_months > 1 ? 's' : ''}${data.subscription_id ? ' (auto-pay)' : ''}`,
           prefill: data.prefill || { name, email, contact: phone },
           notes: { plan_slug: plan.slug },
           theme: { color: '#c8f53b' },
-          handler: (resp: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
-            void verifyPayment(data, {
-              order_id: resp.razorpay_order_id,
-              payment_id: resp.razorpay_payment_id,
-              signature: resp.razorpay_signature,
-            });
+          handler: (resp: {
+            razorpay_order_id?: string;
+            razorpay_subscription_id?: string;
+            razorpay_payment_id: string;
+            razorpay_signature: string;
+          }) => {
+            if (resp.razorpay_subscription_id) {
+              // Autopay mandate: the signature is HMAC(payment_id|subscription_id).
+              void verifyPayment(data, {
+                subscription_id: resp.razorpay_subscription_id,
+                payment_id: resp.razorpay_payment_id,
+                signature: resp.razorpay_signature,
+              });
+            } else if (resp.razorpay_order_id) {
+              // One-time order: the signature is HMAC(order_id|payment_id).
+              void verifyPayment(data, {
+                order_id: resp.razorpay_order_id,
+                payment_id: resp.razorpay_payment_id,
+                signature: resp.razorpay_signature,
+              });
+            } else {
+              router.push(`/payment/failed?order_id=${encodeURIComponent(data.subscription_id || data.order_id || '')}&reason=verification`);
+            }
           },
           modal: {
             ondismiss: () => {
               setBusy(false);
-              setNotice('Payment window closed. No money was deducted — you can try again whenever you are ready.');
+              setNotice('Payment window closed. No money was deducted - you can try again whenever you are ready.');
             },
           },
-        });
+        };
+        if (data.subscription_id) {
+          // Subscription checkout: the amount and first charge come from the Razorpay plan, not from the browser.
+          options.subscription_id = data.subscription_id;
+        } else {
+          options.order_id = data.order_id;
+          options.amount = (data.amount_inr || plan.price_inr) * 100;
+        }
+        const rzp = new window.Razorpay!(options);
         rzp.open();
         return;
       }
@@ -217,7 +297,7 @@ export default function CheckoutClient({ plans }: { plans: PayablePlan[] }) {
     <form onSubmit={onSubmit} noValidate className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-start">
       <div className="space-y-6">
         <div className="card p-6">
-          <p className="kicker">1 · Choose your plan</p>
+          <p className="kicker">1 - Choose your plan</p>
           <div className="mt-4 grid gap-3">
             {plans.map((p) => {
               const active = p.slug === slug;
@@ -243,7 +323,7 @@ export default function CheckoutClient({ plans }: { plans: PayablePlan[] }) {
                     </span>
                     <span className="mt-1 block text-sm text-muted">
                       {p.duration_months} month{p.duration_months > 1 ? 's' : ''}
-                      {p.joining_fee_inr ? ` · joining fee ${formatINR(p.joining_fee_inr)}` : ''}
+                      {p.joining_fee_inr ? ` - joining fee ${formatINR(p.joining_fee_inr)} (payable at the gym desk, not online)` : ''}
                     </span>
                     {p.description ? <span className="mt-1 block text-xs leading-relaxed text-muted/85">{p.description}</span> : null}
                     {p.features.length > 0 ? (
@@ -263,7 +343,13 @@ export default function CheckoutClient({ plans }: { plans: PayablePlan[] }) {
         </div>
 
         <div className="card p-6">
-          <p className="kicker">2 · Your details</p>
+          <p className="kicker">2 - Your details</p>
+          {memberEmail ? (
+            <p className="mt-3 rounded-xl border border-volt/30 bg-volt/5 px-4 py-2.5 text-xs leading-relaxed text-paper" data-testid="member-checkout-note">
+              Paying as <span className="font-semibold">{memberEmail}</span> - this payment is linked to your member account and will
+              renew or switch your current membership automatically once verified.
+            </p>
+          ) : null}
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="co-name" className="label">
@@ -285,6 +371,27 @@ export default function CheckoutClient({ plans }: { plans: PayablePlan[] }) {
               <p className="mt-1.5 text-xs text-muted">Used for your receipt and to link this membership to your account.</p>
             </div>
           </div>
+          {canAutopay ? (
+            <label className="mt-4 flex items-start gap-3 rounded-2xl border border-line bg-ink/40 p-4 text-xs leading-relaxed text-muted">
+              <input
+                type="checkbox"
+                checked={autopay}
+                onChange={(e) => setAutopay(e.target.checked)}
+                data-testid="autopay-toggle"
+                className="mt-0.5 h-4 w-4 shrink-0 accent-volt"
+              />
+              <span>
+                <span className="flex items-center gap-1.5 font-semibold text-paper">
+                  <RefreshCw size={13} className="text-volt" aria-hidden /> Auto-pay (recurring) - renew automatically
+                </span>
+                <span className="mt-1 block">
+                  Sets up a secure autopay mandate on your card / UPI. {formatINR(plan ? plan.price_inr : 0)} is charged now and again
+                  every {plan?.duration_months} month{(plan?.duration_months || 1) > 1 ? 's' : ''} until you cancel. You can cancel
+                  anytime from your member account - your membership stays active until the period you have paid for ends.
+                </span>
+              </span>
+            </label>
+          ) : null}
           <label className="mt-4 flex items-start gap-3 text-xs leading-relaxed text-muted">
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-volt" />
             <span>
@@ -321,16 +428,27 @@ export default function CheckoutClient({ plans }: { plans: PayablePlan[] }) {
               {plan.joining_fee_inr ? (
                 <div className="flex justify-between gap-3">
                   <dt className="text-muted">Joining fee</dt>
-                  <dd className="font-semibold text-paper">{formatINR(plan.joining_fee_inr)}</dd>
+                  <dd className="text-right text-xs font-semibold text-paper">
+                    {formatINR(plan.joining_fee_inr)} - payable at the gym desk, not online
+                  </dd>
                 </div>
               ) : null}
               <div className="flex justify-between gap-3 border-t border-line pt-3">
-                <dt className="font-bold text-paper">Payable now</dt>
-                <dd className="font-display text-3xl font-bold text-volt">{formatINR(plan.price_inr + (plan.joining_fee_inr || 0))}</dd>
+                <dt className="font-bold text-paper">{useAutopay ? 'Charged now, then auto-pay' : 'Payable now'}</dt>
+                {/* Only the plan price is charged online (Razorpay order / subscription amount is plan.price_inr). */}
+                <dd className="font-display text-3xl font-bold text-volt">{formatINR(plan.price_inr)}</dd>
               </div>
+              {useAutopay ? (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted">Renews</dt>
+                  <dd className="font-semibold text-paper">
+                    Every {plan.duration_months} month{plan.duration_months > 1 ? 's' : ''} until cancelled
+                  </dd>
+                </div>
+              ) : null}
             </dl>
             <p className="mt-3 text-xs leading-relaxed text-muted">
-              The amount is calculated on the server from the gym&apos;s database — never from your browser.
+              The amount is calculated on the server from the gym&apos;s database - never from your browser.
             </p>
           </>
         ) : (
@@ -350,7 +468,7 @@ export default function CheckoutClient({ plans }: { plans: PayablePlan[] }) {
 
         <button type="submit" disabled={busy} className="btn btn-volt mt-5 w-full disabled:opacity-70">
           {busy ? <Loader2 size={17} className="animate-spin" aria-hidden /> : <CreditCard size={17} aria-hidden />}
-          {busy ? 'Starting secure payment…' : 'Continue to payment'}
+          {busy ? 'Starting secure payment.' : useAutopay ? 'Set up auto-pay' : 'Continue to payment'}
         </button>
         <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-muted">
           <ShieldCheck size={15} className="mt-0.5 shrink-0 text-volt" aria-hidden />

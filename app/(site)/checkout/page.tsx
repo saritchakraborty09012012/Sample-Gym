@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import CheckoutClient from '@/components/forms/CheckoutClient';
 import { getCheckoutPlans } from '@/lib/content';
-import { getPaymentsMode } from '@/lib/payments';
+import { autopayPeriodForMonths, getPaymentsMode, razorpayKeyMode } from '@/lib/payments';
+import { getSql } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,6 +29,31 @@ export default async function CheckoutPage() {
       features: p.features,
     }));
 
+  // D-045: autopay (Razorpay subscription) is offered only for plans that have a subscription plan id
+  // configured for the current key mode (test / live). Without one the checkout falls back to one-time orders.
+  let autopayPlans: string[] = [];
+  if (onlinePayments && getPaymentsMode() === 'razorpay') {
+    try {
+      const sql = getSql();
+      // Only offer autopay when the mapping exists AND matches the current plan price / billing cadence
+      // (the server re-validates this at checkout; a stale mapping silently disables autopay until
+      // `npm run razorpay:setup` is re-run).
+      const rows = await sql<{ plan_slug: string; amount_inr: number; period: string; interval_count: number }[]>`
+        select plan_slug, amount_inr, period, interval_count from public.razorpay_plan_map where mode = ${razorpayKeyMode()}
+      `;
+      const bySlug = new Map(rows.map((r) => [r.plan_slug, r]));
+      autopayPlans = payable
+        .filter((p) => {
+          const m = bySlug.get(p.slug);
+          const expected = autopayPeriodForMonths(p.duration_months);
+          return Boolean(m && expected && m.amount_inr === p.price_inr && m.period === expected.period && m.interval_count === expected.interval);
+        })
+        .map((p) => p.slug);
+    } catch {
+      autopayPlans = [];
+    }
+  }
+
   return (
     <div className="border-b border-line bg-ink pb-16 pt-[calc(var(--header-h)+2.5rem)] md:pb-24 md:pt-[calc(var(--header-h)+4rem)]">
       <div className="mx-auto max-w-7xl px-4 md:px-6">
@@ -41,8 +67,8 @@ export default async function CheckoutPage() {
             : 'Online checkout is opening soon. See the membership plans and join on WhatsApp or at the gym today.'}
         </p>
         <div className="mt-8">
-          <Suspense fallback={<div className="card p-6 text-sm text-muted">Loading checkout…</div>}>
-            <CheckoutClient plans={payable} />
+          <Suspense fallback={<div className="card p-6 text-sm text-muted">Loading checkout.</div>}>
+            <CheckoutClient plans={payable} autopayPlans={autopayPlans} />
           </Suspense>
         </div>
       </div>

@@ -28,9 +28,19 @@ export function rateLimit(key: string, limit: number, windowMs: number): { ok: b
 }
 
 export function clientIp(req: Request): string {
+  // Prefer headers the hosting proxy sets itself and cannot be spoofed by the caller. On Vercel both
+  // x-vercel-forwarded-for and x-real-ip are overwritten with the real client address; a raw
+  // x-forwarded-for list can be prefixed by the client, so only its last (proxy-appended) hop is used.
+  const vercel = req.headers.get('x-vercel-forwarded-for');
+  if (vercel) return vercel.split(',')[0].trim();
+  const real = req.headers.get('x-real-ip');
+  if (real) return real.trim();
   const fwd = req.headers.get('x-forwarded-for');
-  if (fwd) return fwd.split(',')[0].trim();
-  return req.headers.get('x-real-ip') || 'unknown';
+  if (fwd) {
+    const parts = fwd.split(',').map((p) => p.trim()).filter(Boolean);
+    if (parts.length) return parts[parts.length - 1];
+  }
+  return 'unknown';
 }
 
 export function limitedResponse(retryAfter: number) {

@@ -27,6 +27,7 @@ type Membership = {
   auto_renew: boolean;
   price_paid_inr: number | null;
   has_subscription: boolean;
+  subscription_status: string | null;
   cancelled_at: string | null;
   plan_name: string | null;
   plan_slug: string | null;
@@ -191,7 +192,7 @@ export default function AccountClient() {
     setActionMsg('');
   }
 
-  async function accountAction(action: 'profile' | 'request-plan', body: Record<string, unknown>) {
+  async function accountAction(action: 'profile' | 'request-plan' | 'cancel-subscription', body: Record<string, unknown>) {
     if (!token) return;
     setActionMsg('');
     setError('');
@@ -400,9 +401,28 @@ export default function AccountClient() {
                   ) : null}
                   <p className="mt-3 text-xs leading-relaxed text-muted">
                     {upcoming.autoRenew
-                      ? 'Auto-renew is on for this membership.'
-                      : 'No automatic charge is set up — this is your next renewal date. Pay at the gym desk (or online once online payments are enabled).'}
+                      ? 'Auto-pay is on for this membership - the next cycle is charged automatically to your saved payment method.'
+                      : current.subscription_status === 'cancel_at_cycle_end' || current.subscription_status === 'cancelled'
+                        ? 'Auto-pay is cancelled - no further payments will be taken.'
+                        : 'No automatic charge is set up - this is your next renewal date. Pay online, or at the gym desk.'}
                   </p>
+                  {upcoming.autoRenew && current.has_subscription ? (
+                    <div className="mt-3">
+                      <button
+                        type="button"
+                        onClick={() => void accountAction('cancel-subscription', {})}
+                        disabled={Boolean(actionBusy)}
+                        data-testid="cancel-autopay"
+                        className="btn btn-ghost py-2 text-sm disabled:opacity-60"
+                      >
+                        {actionBusy === 'cancel-subscription' ? <Loader2 size={15} className="animate-spin" aria-hidden /> : null}
+                        Cancel auto-pay
+                      </button>
+                      <p className="mt-2 text-xs leading-relaxed text-muted">
+                        Cancelling stops all future automatic payments. Your membership stays active until {formatDate(upcoming.date)}.
+                      </p>
+                    </div>
+                  ) : null}
                 </>
               ) : (
                 <p className="mt-2 text-sm leading-relaxed text-muted">No upcoming payment scheduled.</p>

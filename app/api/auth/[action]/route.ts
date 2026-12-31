@@ -3,7 +3,7 @@ import { getSql } from '@/lib/db';
 import { json } from '@/lib/http';
 import { getServiceSupabase } from '@/lib/supabase-admin';
 import { clientIp, limitedResponse, rateLimit } from '@/lib/rate-limit';
-import { ACCOUNT_KINDS, dobProblem, isValidEmail, normalizeEmail, passwordProblem } from '@/lib/account-rules';
+import { ACCOUNT_KINDS, dobProblem, isValidEmail, normalizeEmail, passwordProblem, phoneDigits10 } from '@/lib/account-rules';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,6 +13,8 @@ const setupSchema = z.object({
   kind: z.enum(ACCOUNT_KINDS),
   date_of_birth: z.string().max(20),
   password: z.string().max(200),
+  /** Member sign-up: the mobile number registered with the gym (proves more than knowing an email). */
+  phone: z.string().max(20).optional().or(z.literal('')),
 });
 
 type RegistryRow = {
@@ -73,7 +75,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
       if (row.kind !== kind) return json({ ok: true, state: 'wrong_kind', actual_kind: row.kind });
       if (row.status === 'removed') return json({ ok: true, state: 'removed', restore_until: row.restore_until });
       if (row.status === 'active' && row.user_id) return json({ ok: true, state: 'active' });
-      return json({ ok: true, state: 'pending', full_name: row.full_name });
+      // Pending: do not echo the stored name (PII) to an unauthenticated caller who only typed an email.
+      return json({ ok: true, state: 'pending' });
     }
 
     // action === 'setup'
@@ -111,6 +114,32 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
       return json({ ok: false, code: 'removed', error: 'This account was removed by the gym. Ask the gym to restore it within the 30-day window.' }, 409);
     }
 
+    // Member sign-up must match the mobile number the gym has on file (email alone is not proof that the
+    // person signing up is the invited member; guest purchases are claimed on email + phone match).
+    const providedPhone = phoneDigits10(parsed.data.phone || '');
+    const registeredPhone = phoneDigits10(row.phone || '');
+    let phoneForProfile: string | null = row.phone || null;
+    if (kind === 'member') {
+      if (registeredPhone) {
+        if (providedPhone !== registeredPhone) {
+          return json(
+            {
+              ok: false,
+              code: 'phone_mismatch',
+              error: 'The mobile number does not match the one registered with the gym. Use the number you gave the gym, or ask the desk to update it.',
+            },
+            403,
+          );
+        }
+        phoneForProfile = registeredPhone;
+      } else {
+        if (!/^[6-9]\d{9}$/.test(providedPhone)) {
+          return json({ ok: false, code: 'phone_required', error: 'Enter the 10-digit mobile number you gave the gym.' }, 400);
+        }
+        phoneForProfile = providedPhone;
+      }
+    }
+
     const service = getServiceSupabase();
     if (!service) {
       return json({ ok: false, error: 'Account creation is not configured on this server yet.' }, 503);
@@ -121,7 +150,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
       email,
       password,
       email_confirm: true,
-      user_metadata: { full_name: fullName, phone: row.phone || '' },
+      user_metadata: { full_name: fullName, phone: phoneForProfile || '' },
     });
     if (createErr || !created.user) {
       const msg = createErr?.message || 'Could not create your account.';
@@ -142,7 +171,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
         // The on_auth_user_created trigger inserts a member profile; upgrade it to the registered role.
         await tx`
           insert into public.profiles (id, email, full_name, phone, role, date_of_birth)
-          values (${userId}, ${email}, ${fullName}, ${row.phone || null}, ${kind}, ${dob})
+          values (${userId}, ${email}, ${fullName}, ${phoneForProfile}, ${kind}, ${dob})
           on conflict (id) do update set
             email = excluded.email,
             full_name = coalesce(public.profiles.full_name, excluded.full_name),

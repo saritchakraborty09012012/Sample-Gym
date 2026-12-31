@@ -88,6 +88,9 @@ export async function getCheckoutPlans(): Promise<Plan[]> {
              active, terms_status, terms_notes, sort_order
       from public.membership_plans
       where active = true and terms_status = 'VERIFIED'
+        and price_inr is not null and price_inr > 0 and duration_months is not null
+        and (valid_from is null or valid_from <= current_date)
+        and (valid_to is null or valid_to >= current_date)
       order by sort_order asc
     `;
     return rows.map((r) => ({ ...r, features: asArray(r.features) }));

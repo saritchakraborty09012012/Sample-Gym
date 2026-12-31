@@ -40,11 +40,30 @@ export async function getUserFromRequest(req: Request): Promise<AuthUser | null>
   if (error || !data.user) return null;
   const sql = getSql();
   const rows = await sql<
-    { role: string; full_name: string | null; phone: string | null; email: string | null; deleted: boolean }[]
+    {
+      role: string;
+      full_name: string | null;
+      phone: string | null;
+      email: string | null;
+      deleted: boolean;
+      registry_id: string | null;
+      registry_status: string | null;
+      registry_user_id: string | null;
+    }[]
   >`
-    select role, full_name, phone, email, (deleted_at is not null) as deleted from public.profiles where id = ${data.user.id} limit 1
+    select p.role, p.full_name, p.phone, p.email, (p.deleted_at is not null) as deleted,
+           r.id as registry_id, r.status as registry_status, r.user_id as registry_user_id
+    from public.profiles p
+    left join public.account_registry r on r.user_id = p.id
+    where p.id = ${data.user.id} limit 1
   `;
   const profile = rows[0];
+  // D-045 hardening: only accounts that were created through the gym's account registry (admin-added
+  // email + sign-up) and are currently active may use the API. A stray Supabase auth user created by
+  // hand in the dashboard gets no access.
+  if (!profile || !profile.registry_id || profile.registry_status !== 'active' || profile.registry_user_id !== data.user.id) {
+    return null;
+  }
   const base: AuthUser = {
     id: data.user.id,
     email: normalizeEmail(data.user.email ?? profile?.email ?? '') || null,

@@ -20,7 +20,13 @@ import {
   memberActionSchema,
   offlinePaymentSchema,
 } from '@/lib/validation';
-import { getPaymentsMode, razorpayRefund } from '@/lib/payments';
+import {
+  autopayPeriodForMonths,
+  cancelRazorpaySubscription,
+  getPaymentsMode,
+  isSubscriptionAlreadyStoppedError,
+  razorpayRefund,
+} from '@/lib/payments';
 import { addMonths, isoDate, newMockId } from '@/lib/fulfillment';
 import { toCsv } from '@/lib/csv';
 import { normalizeEmail } from '@/lib/account-rules';
@@ -383,6 +389,55 @@ export async function POST(req: Request, ctx: { params: Promise<{ resource: stri
       values (${admin.id}, ${admin.email}, ${action}, ${entity}, ${entityId}, ${sql.json(details as never)})`;
   }
 
+  /** Cancel a Razorpay mandate immediately. Returns false (and logs) when the gateway call really failed. */
+  async function stopMandateImmediately(subId: string): Promise<boolean> {
+    if (getPaymentsMode() !== 'razorpay') return true;
+    try {
+      await cancelRazorpaySubscription(subId, false);
+      return true;
+    } catch (err) {
+      if (isSubscriptionAlreadyStoppedError(err)) return true;
+      console.error('[api/admin] could not cancel mandate:', err instanceof Error ? err.message : err);
+      return false;
+    }
+  }
+
+  /**
+   * Stop every live autopay mandate attached to a member (used before removing / permanently deleting the
+   * account). Fails loudly: if Razorpay refuses the cancel, the caller must abort without deleting anything.
+   */
+  async function stopLiveMandatesFor(
+    where: { userId?: string | null; email?: string | null },
+    context: string,
+  ): Promise<{ ok: true; stopped: number } | { ok: false; subscriptionId: string }> {
+    const userId = where.userId || null;
+    const email = where.email || null;
+    const rows = await sql<{ id: string; razorpay_subscription_id: string }[]>`
+      select id, razorpay_subscription_id from public.memberships
+      where razorpay_subscription_id is not null
+        and coalesce(subscription_status, '') not in ('cancelled', 'completed', 'halted')
+        and (
+          (${userId}::uuid is not null and user_id = ${userId}::uuid)
+          or (${email}::text is not null and user_id is null and lower(member_email) = lower(${email}::text))
+        )
+    `;
+    for (const r of rows) {
+      const ok = await stopMandateImmediately(r.razorpay_subscription_id);
+      if (!ok) return { ok: false, subscriptionId: r.razorpay_subscription_id };
+    }
+    for (const r of rows) {
+      await sql`update public.memberships set subscription_status = 'cancelled', auto_renew = false, updated_at = now()
+                where id = ${r.id}`;
+    }
+    if (rows.length) {
+      await audit('member.autopay_stopped', 'memberships', userId, {
+        context,
+        subscription_ids: rows.map((r) => r.razorpay_subscription_id),
+      });
+    }
+    return { ok: true, stopped: rows.length };
+  }
+
   try {
     switch (resource) {
       case 'leads': {
@@ -476,14 +531,38 @@ export async function POST(req: Request, ctx: { params: Promise<{ resource: stri
           throw err;
         }
         if (!rows[0]) return json({ ok: false, error: 'Plan not found' }, 404);
+        // Autopay safety: a Razorpay subscription plan has a fixed amount and cadence. When the gym changes
+        // the price or duration, every stale mapping for this plan is removed so autopay switches off for it
+        // (one-time payments keep working) until `npm run razorpay:setup` creates fresh Razorpay plans.
+        let autopayReset = false;
+        const expectedAutopay = nextDuration !== null ? autopayPeriodForMonths(nextDuration) : null;
+        if (prev && (prev.price_inr !== nextPrice || prev.duration_months !== nextDuration || nextActive !== prev.active)) {
+          if (nextPrice === null || nextPrice <= 0 || expectedAutopay === null) {
+            const deleted = await sql`delete from public.razorpay_plan_map where plan_slug = ${d.slug} returning id`;
+            autopayReset = deleted.length > 0;
+          } else {
+            const deleted = await sql`delete from public.razorpay_plan_map where plan_slug = ${d.slug}
+              and (amount_inr <> ${nextPrice} or period <> ${expectedAutopay.period} or interval_count <> ${expectedAutopay.interval})
+              returning id`;
+            autopayReset = deleted.length > 0;
+          }
+        }
         await audit(prev ? 'plan.updated' : 'plan.created', 'membership_plans', rows[0].id, {
           slug: d.slug,
           active: nextActive,
           terms_status: nextTerms,
           price_inr: nextPrice,
           duration_months: nextDuration,
+          autopay_reset: autopayReset,
         });
-        return json({ ok: true, row: rows[0] });
+        return json({
+          ok: true,
+          row: rows[0],
+          autopay_reset: autopayReset,
+          message: autopayReset
+            ? 'Plan saved. Auto-pay for this plan is paused until "npm run razorpay:setup" is run with the Razorpay keys.'
+            : undefined,
+        });
       }
       case 'offers': {
         if (!can(admin, 'offers.edit')) return denied();
@@ -544,13 +623,40 @@ export async function POST(req: Request, ctx: { params: Promise<{ resource: stri
           return denied();
         }
         const mRows = await sql<
-          { id: string; status: string; plan_id: string | null; expiry_date: string | null; duration_months: number | null }[]
+          {
+            id: string;
+            status: string;
+            plan_id: string | null;
+            expiry_date: string | null;
+            duration_months: number | null;
+            razorpay_subscription_id: string | null;
+            subscription_status: string | null;
+          }[]
         >`
-          select m.id, m.status, m.plan_id, m.expiry_date::text, mp.duration_months
+          select m.id, m.status, m.plan_id, m.expiry_date::text, mp.duration_months,
+                 m.razorpay_subscription_id, m.subscription_status
           from public.memberships m left join public.membership_plans mp on mp.id = m.plan_id
           where m.id = ${d.id} limit 1`;
         const m = mRows[0];
         if (!m) return json({ ok: false, error: 'Membership not found' }, 404);
+        // A live Razorpay mandate must be stopped at the gateway whenever the gym ends a membership or
+        // refunds it - otherwise Razorpay keeps charging the member after the local status changed.
+        const liveSub =
+          m.razorpay_subscription_id && !['cancelled', 'completed', 'halted'].includes((m.subscription_status || '').toLowerCase())
+            ? m.razorpay_subscription_id
+            : null;
+        const shouldStopMandate = d.action === 'expire' || d.action === 'cancel' || d.action === 'refund';
+        const mandateStopped = shouldStopMandate && liveSub ? await stopMandateImmediately(liveSub) : true;
+        if (shouldStopMandate && liveSub && !mandateStopped) {
+          return json(
+            {
+              ok: false,
+              error:
+                'Could not cancel the auto-pay mandate at Razorpay, so nothing was changed. Please try again in a minute or cancel the subscription in the Razorpay dashboard first.',
+            },
+            502,
+          );
+        }
 
         if (d.action === 'activate') {
           const today = new Date();
@@ -560,9 +666,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ resource: stri
         } else if (d.action === 'mark_expiring') {
           await sql`update public.memberships set status = 'expiring', updated_at = now() where id = ${d.id}`;
         } else if (d.action === 'expire') {
-          await sql`update public.memberships set status = 'expired', auto_renew = false, updated_at = now() where id = ${d.id}`;
+          await sql`update public.memberships set status = 'expired', auto_renew = false,
+                    subscription_status = case when ${liveSub !== null} then 'cancelled' else subscription_status end,
+                    updated_at = now() where id = ${d.id}`;
         } else if (d.action === 'cancel') {
-          await sql`update public.memberships set status = 'cancelled', auto_renew = false, cancelled_at = now(), updated_at = now() where id = ${d.id}`;
+          await sql`update public.memberships set status = 'cancelled', auto_renew = false, cancelled_at = now(),
+                    subscription_status = case when ${liveSub !== null} then 'cancelled' else subscription_status end,
+                    updated_at = now() where id = ${d.id}`;
         } else if (d.action === 'refund') {
           const payRows = await sql<{ id: string; status: string; amount_inr: number; razorpay_payment_id: string | null; gateway: string }[]>`
             select id, status, amount_inr, razorpay_payment_id, gateway from public.payments
@@ -577,7 +687,20 @@ export async function POST(req: Request, ctx: { params: Promise<{ resource: stri
                 mode = 'razorpay';
               } catch (err) {
                 console.error('[admin refund]', err);
-                return json({ ok: false, error: 'Razorpay refund failed. Nothing was changed. Please check the Razorpay dashboard and try again.' }, 502);
+                if (liveSub) {
+                  // The mandate was already stopped above; record that honestly so the DB matches Razorpay.
+                  await sql`update public.memberships set auto_renew = false, subscription_status = 'cancelled', updated_at = now() where id = ${d.id}`;
+                  await audit('membership.autopay_stopped', 'memberships', d.id, { subscription_id: liveSub, context: 'refund_aborted' });
+                }
+                return json(
+                  {
+                    ok: false,
+                    error: liveSub
+                      ? 'Auto-pay was cancelled, but the Razorpay refund failed. Please retry the refund from the admin panel or the Razorpay dashboard.'
+                      : 'Razorpay refund failed. Nothing was changed. Please check the Razorpay dashboard and try again.',
+                  },
+                  502,
+                );
               }
             } else {
               // Mock / offline payments: record the refund without calling a live gateway.
@@ -586,11 +709,24 @@ export async function POST(req: Request, ctx: { params: Promise<{ resource: stri
             }
             await sql`update public.payments set status = 'refunded', refund_id = ${refundId}, refunded_at = now(), updated_at = now() where id = ${pay.id}`;
           }
-          await sql`update public.memberships set status = 'refunded', auto_renew = false, cancelled_at = coalesce(cancelled_at, now()), updated_at = now() where id = ${d.id}`;
-          await audit('membership.refunded', 'memberships', d.id, { refund_id: refundId, mode, notes: d.notes || null });
+          await sql`update public.memberships set status = 'refunded', auto_renew = false, cancelled_at = coalesce(cancelled_at, now()),
+                    subscription_status = case when ${liveSub !== null} then 'cancelled' else subscription_status end,
+                    updated_at = now() where id = ${d.id}`;
+          await audit('membership.refunded', 'memberships', d.id, {
+            refund_id: refundId,
+            mode,
+            notes: d.notes || null,
+            subscription_id: liveSub,
+            mandate_cancelled: Boolean(liveSub),
+          });
           return json({ ok: true, refund_id: refundId, mode });
         }
-        await audit(`membership.${d.action}`, 'memberships', d.id, { notes: d.notes || null, previous_status: m.status });
+        await audit(`membership.${d.action}`, 'memberships', d.id, {
+          notes: d.notes || null,
+          previous_status: m.status,
+          subscription_id: shouldStopMandate ? liveSub : null,
+          mandate_cancelled: Boolean(shouldStopMandate && liveSub),
+        });
         return json({ ok: true });
       }
       case 'payments': {
@@ -759,6 +895,18 @@ export async function POST(req: Request, ctx: { params: Promise<{ resource: stri
             await audit('member.invite_cancelled', 'account_registry', target.id, { email: target.email });
             return json({ ok: true, pending_removed: true, message: `${target.email} invite removed.` });
           }
+          // Stop live autopay mandates before removing the account so a removed member is never charged again.
+          const autopay = await stopLiveMandatesFor({ userId: target.user_id, email: target.email }, 'member_removed');
+          if (!autopay.ok) {
+            return json(
+              {
+                ok: false,
+                error:
+                  'Could not cancel this member\'s auto-pay mandate at Razorpay, so the account was not removed. Please try again or cancel the subscription in the Razorpay dashboard first.',
+              },
+              502,
+            );
+          }
           const updated = await sql<{ restore_until: string }[]>`
             update public.account_registry
             set status = 'removed', removed_at = now(), removed_by = ${admin.id}, removed_by_email = ${admin.email},
@@ -818,6 +966,18 @@ export async function POST(req: Request, ctx: { params: Promise<{ resource: stri
         if (d.action === 'purge') {
           if (target.status !== 'removed') {
             return json({ ok: false, error: 'Remove the member first. The 30-day restore window applies before permanent deletion.' }, 409);
+          }
+          // Mandates are cancelled when the member is removed; this also catches any mandate restored/created later.
+          const autopay = await stopLiveMandatesFor({ userId: target.user_id, email: target.email }, 'member_purged');
+          if (!autopay.ok) {
+            return json(
+              {
+                ok: false,
+                error:
+                  'Could not cancel this member\'s auto-pay mandate at Razorpay, so nothing was deleted. Please try again or cancel the subscription in the Razorpay dashboard first.',
+              },
+              502,
+            );
           }
           await sql.begin(async (tx) => {
             if (target.user_id) {

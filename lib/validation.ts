@@ -57,6 +57,8 @@ export const checkoutSchema = z.object({
   email: z.string().trim().email('Enter a valid email').max(120),
   consent: z.literal(true, { message: 'Please accept the terms and privacy consent' }),
   lead_id: z.string().uuid().optional().or(z.literal('')),
+  /** D-045: opt in to a Razorpay autopay mandate (recurring). Only honoured when the plan has a subscription plan id. */
+  autopay: z.boolean().optional(),
 });
 
 export const adminLeadUpdateSchema = z.object({

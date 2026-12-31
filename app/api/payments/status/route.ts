@@ -15,23 +15,31 @@ export async function GET(req: Request) {
   }
   try {
     const sql = getSql();
+    // D-045: the reference may be a Razorpay order id (one-time) or a subscription id (autopay).
+    // A subscription can have several charge rows, so prefer the settled/captured one.
+    // Public, unauthenticated endpoint: never return personal data (name, phone, email, expiry). The
+    // order/subscription reference is only used to show the payment + plan confirmation on the status page.
     const rows = await sql<
       {
         payment_status: string;
         amount_inr: number;
+        purpose: string;
+        is_subscription: boolean;
         membership_status: string | null;
         plan_name: string | null;
         duration_months: number | null;
-        expiry_date: string | null;
-        member_name: string | null;
       }[]
     >`
-      select p.status as payment_status, p.amount_inr, m.status as membership_status, mp.name as plan_name,
-             mp.duration_months, m.expiry_date::text, m.member_name
+      select p.status as payment_status, p.amount_inr, p.purpose,
+             (p.razorpay_subscription_id is not null) as is_subscription,
+             m.status as membership_status, mp.name as plan_name,
+             mp.duration_months
       from public.payments p
       left join public.memberships m on m.id = p.membership_id
       left join public.membership_plans mp on mp.id = p.plan_id
-      where p.razorpay_order_id = ${orderId} limit 1
+      where p.razorpay_order_id = ${orderId} or p.razorpay_subscription_id = ${orderId}
+      order by case when p.status = 'captured' then 0 when p.status = 'created' then 1 else 2 end, p.created_at desc
+      limit 1
     `;
     const r = rows[0];
     if (!r) return json({ ok: false, error: 'Order not found' }, 404);
@@ -40,11 +48,11 @@ export async function GET(req: Request) {
       order_id: orderId,
       payment_status: r.payment_status,
       amount_inr: r.amount_inr,
+      purpose: r.purpose,
+      autopay: r.is_subscription,
       membership_status: r.membership_status,
       plan_name: r.plan_name,
       duration_months: r.duration_months,
-      expiry_date: r.expiry_date,
-      member_name: r.member_name ? r.member_name.split(' ')[0] : null,
     });
   } catch (err) {
     console.error('[api/payments/status]', err);

@@ -16,6 +16,7 @@ export default function SignupFlow({ kind }: { kind: 'admin' | 'member' }) {
   const router = useRouter();
   const [step, setStep] = useState<Step>('email');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [dob, setDob] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -58,10 +59,14 @@ export default function SignupFlow({ kind }: { kind: 'admin' | 'member' }) {
       }
       if (data.state === 'pending') {
         setStep('details');
-        setInfo('Email verified. Now set your date of birth and a password.');
+        setInfo(
+          kind === 'member'
+            ? 'Email found on the gym list. Now enter the mobile number you gave the gym, your date of birth and a password.'
+            : 'Email found on the admin list. Now set your date of birth and a password.',
+        );
       } else if (data.state === 'active') {
         setStep('login');
-        setInfo('Email verified. This email already has an account with a password — please log in instead.');
+        setInfo('This email already has an account with a password - please log in instead.');
       } else if (data.state === 'removed') {
         setError('This account was removed by the gym. Ask the gym desk to restore it (possible within 30 days of removal).');
       } else if (data.state === 'wrong_kind') {
@@ -91,6 +96,12 @@ export default function SignupFlow({ kind }: { kind: 'admin' | 'member' }) {
     if (busy) return;
     setError('');
     setInfo('');
+    const phoneDigits = phone.replace(/\D/g, '');
+    const phone10 = phoneDigits.length >= 10 ? phoneDigits.slice(-10) : phoneDigits;
+    if (kind === 'member' && !/^[6-9]\d{9}$/.test(phone10)) {
+      setError('Enter the 10-digit mobile number you gave the gym.');
+      return;
+    }
     const dobErr = dobProblem(dob);
     if (dobErr) {
       setError(dobErr);
@@ -110,7 +121,7 @@ export default function SignupFlow({ kind }: { kind: 'admin' | 'member' }) {
       const res = await fetch('/api/auth/setup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, kind, date_of_birth: dob, password }),
+        body: JSON.stringify({ email, kind, date_of_birth: dob, password, phone: kind === 'member' ? phone10 : '' }),
       });
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean; code?: string; error?: string };
       if (!res.ok || !data.ok) {
@@ -211,7 +222,7 @@ export default function SignupFlow({ kind }: { kind: 'admin' | 'member' }) {
       ) : (
         <form onSubmit={createAccount} className="mt-5 space-y-4">
           <div className="rounded-xl border border-line bg-ink/50 px-4 py-3 text-sm">
-            <p className="text-xs uppercase tracking-wider text-muted">Email verified</p>
+            <p className="text-xs uppercase tracking-wider text-muted">Email matched with gym list</p>
             <p className="mt-0.5 break-all font-semibold text-paper">{email}</p>
             <button
               type="button"
@@ -227,6 +238,27 @@ export default function SignupFlow({ kind }: { kind: 'admin' | 'member' }) {
               Use a different email
             </button>
           </div>
+          {kind === 'member' ? (
+            <div>
+              <label htmlFor="su-phone" className="label">
+                Mobile number registered with the gym
+              </label>
+              <input
+                id="su-phone"
+                type="tel"
+                inputMode="numeric"
+                required
+                autoComplete="tel"
+                className="field"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="10-digit mobile number"
+              />
+              <p className="mt-1.5 text-xs text-muted">
+                Use the same mobile number you gave the gym. It must match our records and is used to link any guest purchases to your account.
+              </p>
+            </div>
+          ) : null}
           <div>
             <label htmlFor="su-dob" className="label">
               Date of birth
