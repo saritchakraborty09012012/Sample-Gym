@@ -25,7 +25,7 @@ export default function PrivacyPage() {
         copy={`How Club T3 GYM, Sector 4 Branch handles the information you share on this website. Last updated: ${UPDATED}.`}
       />
 
-      <article className="border-b border-line bg-ink py-14 md:py-20">
+      <article className="border-b border-line bg-ink py-14 md:py-20" data-guide-id="privacy-content">
         <div className="legal mx-auto max-w-3xl space-y-9 px-4 text-sm leading-relaxed text-muted md:px-6 md:text-base">
           <section>
             <h2>1. Who we are</h2>

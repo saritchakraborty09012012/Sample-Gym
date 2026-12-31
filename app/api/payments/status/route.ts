@@ -28,12 +28,14 @@ export async function GET(req: Request) {
         membership_status: string | null;
         plan_name: string | null;
         duration_months: number | null;
+        method: string | null;
+        razorpay_payment_id: string | null;
       }[]
     >`
       select p.status as payment_status, p.amount_inr, p.purpose,
              (p.razorpay_subscription_id is not null) as is_subscription,
              m.status as membership_status, mp.name as plan_name,
-             mp.duration_months
+             mp.duration_months, p.method, p.razorpay_payment_id
       from public.payments p
       left join public.memberships m on m.id = p.membership_id
       left join public.membership_plans mp on mp.id = p.plan_id
@@ -43,6 +45,12 @@ export async function GET(req: Request) {
     `;
     const r = rows[0];
     if (!r) return json({ ok: false, error: 'Order not found' }, 404);
+    const captured = r.payment_status === 'captured';
+    // Method and payment reference are only exposed for verified captured payments. Reference is the gateway
+    // payment id (or the order id as fallback) - never personal data. Used by the UPI receipt on /payment/success.
+    const rawMethod = typeof r.method === 'string' ? r.method.trim().toLowerCase() : '';
+    const paymentMethod = captured && /^[a-z0-9_ -]{2,24}$/.test(rawMethod) ? rawMethod : null;
+    const paymentReference = captured ? r.razorpay_payment_id || orderId : null;
     return json({
       ok: true,
       order_id: orderId,
@@ -53,6 +61,8 @@ export async function GET(req: Request) {
       membership_status: r.membership_status,
       plan_name: r.plan_name,
       duration_months: r.duration_months,
+      payment_method: paymentMethod,
+      payment_reference: paymentReference,
     });
   } catch (err) {
     console.error('[api/payments/status]', err);

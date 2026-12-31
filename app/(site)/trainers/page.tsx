@@ -31,7 +31,7 @@ export default async function TrainersPage() {
         copy="We only publish a trainer profile once the gym has verified the person's role, experience and consent. Until then, coaching is an enquiry with the gym directly."
       />
 
-      <section className="border-b border-line bg-ink py-14 md:py-20">
+      <section className="border-b border-line bg-ink py-14 md:py-20" data-guide-id="trainers-list">
         <div className="mx-auto max-w-7xl px-4 md:px-6">
           {trainers.length > 0 ? (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

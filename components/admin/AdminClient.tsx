@@ -4,6 +4,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
+  Activity,
+  AlertTriangle,
   BadgePercent,
   CalendarCheck,
   CheckCircle2,
@@ -24,6 +26,8 @@ import {
   Trash2,
   Upload,
   UserRound,
+  Wrench,
+  X,
   UserRoundCheck,
   Users,
   type LucideIcon,
@@ -51,11 +55,14 @@ import UpdatesTab from './UpdatesTab';
 import AdminsTab from './AdminsTab';
 import MembersTab from './MembersTab';
 import OfflinePaymentModal from './OfflinePaymentModal';
+import MechanicTab from './MechanicTab';
 import { uploadImage } from './upload';
 import type { AdminInfo, Row, TabSave } from './shared';
+import type { MechanicDashboardResponse, MechanicRun } from '@/lib/mechanic/types';
 
 type TabId =
   | 'overview'
+  | 'mechanic'
   | 'leads'
   | 'trials'
   | 'enquiries'
@@ -72,6 +79,7 @@ type TabId =
 
 const TABS: { id: TabId; label: string; perm: AdminPermission; icon: LucideIcon }[] = [
   { id: 'overview', label: 'Overview', perm: 'dashboard.view', icon: LayoutDashboard },
+  { id: 'mechanic', label: 'Mechanic', perm: 'dashboard.view', icon: Wrench },
   { id: 'leads', label: 'Leads', perm: 'leads.view', icon: Users },
   { id: 'trials', label: 'Trials', perm: 'trials.view', icon: CalendarCheck },
   { id: 'enquiries', label: 'Enquiries', perm: 'enquiries.view', icon: MessageSquare },
@@ -135,6 +143,10 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
   const [msg, setMsg] = useState('');
   const [rowBusy, setRowBusy] = useState('');
   const [offlineOpen, setOfflineOpen] = useState(false);
+  /** Latest Mechanic run shown as a dashboard-wide alert banner (attention / failed / fixed). */
+  const [mechanicAlert, setMechanicAlert] = useState<MechanicRun | null>(null);
+  const [mechanicAlertDismissed, setMechanicAlertDismissed] = useState<string>('');
+  const [mechanicAlertTick, setMechanicAlertTick] = useState(0);
   /** Current session (access + refresh token). Kept in a ref so timers/fetches never read a stale value. */
   const sessionRef = useRef<AdminSession | null>(null);
   /** In-flight token refresh, shared by concurrent callers (API 401 retry, timer, tab wake-up). */
@@ -484,6 +496,45 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
     if (token && admin && effectiveTab) void load(effectiveTab);
   }, [effectiveTab, token, admin, load]);
 
+  // Dashboard-wide Mechanic alert: fetch the latest run whenever a dashboard-view admin is signed in.
+  useEffect(() => {
+    if (!token || !admin || !can('dashboard.view')) {
+      setMechanicAlert(null);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/admin/mechanic', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
+        const out = (await res.json().catch(() => ({}))) as { ok?: boolean; latest?: { run?: MechanicRun } | null };
+        if (cancelled || !res.ok || !out.ok) return;
+        setMechanicAlert(out.latest?.run ?? null);
+      } catch {
+        /* banner is best-effort; the Mechanic tab still works */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [token, admin, can, mechanicAlertTick]);
+
+  // The T3 Guide can ask the admin panel to switch tabs after navigating to /admin (admin mode only).
+  useEffect(() => {
+    if (!admin) return;
+    const onGuideTab = (event: Event) => {
+      const wanted = (event as CustomEvent<{ tab?: string }>).detail?.tab;
+      if (!wanted) return;
+      const target = TABS.find((t) => t.id === wanted);
+      if (target && (admin.is_super_admin || admin.permissions.includes(target.perm))) {
+        setMsg('');
+        setError('');
+        setTab(target.id);
+      }
+    };
+    window.addEventListener('t3-guide:admin-tab', onGuideTab);
+    return () => window.removeEventListener('t3-guide:admin-tab', onGuideTab);
+  }, [admin]);
+
   async function signIn(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
@@ -711,8 +762,13 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
     ? EXPORT_CATALOGUE.filter((c) => can(c.view)).map((c) => ({ type: c.type, label: c.label }))
     : [];
 
+  const showMechanicAlert =
+    mechanicAlert &&
+    ['attention', 'failed', 'fixed'].includes(mechanicAlert.status) &&
+    mechanicAlert.id !== mechanicAlertDismissed;
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-5" data-guide-id="admin-panel">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-volt/40 bg-volt/10 text-volt">
@@ -740,6 +796,61 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
         </div>
       </div>
 
+      {showMechanicAlert && mechanicAlert ? (
+        <div
+          role="alert"
+          data-guide-id="admin-mechanic-alert"
+          className={`flex flex-wrap items-start gap-3 rounded-2xl border px-4 py-3.5 text-sm ${
+            mechanicAlert.status === 'fixed'
+              ? 'border-sky-400/40 bg-sky-400/[0.07]'
+              : mechanicAlert.status === 'failed'
+                ? 'border-red-500/45 bg-red-500/[0.08]'
+                : 'border-orange/45 bg-orange/[0.08]'
+          }`}
+        >
+          <span
+            className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${
+              mechanicAlert.status === 'fixed'
+                ? 'border-sky-400/45 text-sky-300'
+                : mechanicAlert.status === 'failed'
+                  ? 'border-red-500/45 text-red-300'
+                  : 'border-orange/50 text-orange'
+            }`}
+          >
+            {mechanicAlert.status === 'fixed' ? <CheckCircle2 size={16} aria-hidden /> : <AlertTriangle size={16} aria-hidden />}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold text-paper">
+              {mechanicAlert.status === 'fixed' ? 'Mechanic fixed an issue' : mechanicAlert.status === 'failed' ? 'Mechanic check failed' : 'Mechanic needs your attention'}: {mechanicAlert.headline}
+            </p>
+            <p className="mt-0.5 leading-relaxed text-muted">{mechanicAlert.summary}</p>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {visibleTabs.some((t) => t.id === 'mechanic') ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setMsg('');
+                  setError('');
+                  setTab('mechanic');
+                }}
+                className="btn btn-volt px-3 py-1.5 text-xs"
+              >
+                <Activity size={13} aria-hidden /> View details
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => setMechanicAlertDismissed(mechanicAlert.id || 'dismissed')}
+              aria-label="Dismiss Mechanic alert"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-line text-muted transition-colors hover:border-volt/50 hover:text-volt"
+            >
+              <X size={14} aria-hidden />
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {visibleTabs.length ? (
         <div aria-label="Admin sections" className="-mx-1 flex flex-wrap gap-1.5 px-1">
           {visibleTabs.map((t) => {
@@ -748,6 +859,7 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
               <button
                 key={t.id}
                 type="button"
+                data-guide-id={`admin-tab-${t.id}`}
                 onClick={() => {
                   setMsg('');
                   setError('');
@@ -790,6 +902,18 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
 
       {data && effectiveTab === 'overview' ? (
         <Overview data={data} onExport={exportCsv} exportItems={exportItems} loadRows={loadExportRows} />
+      ) : null}
+      {data && effectiveTab === 'mechanic' ? (
+        <MechanicTab
+          data={data as MechanicDashboardResponse}
+          token={token}
+          onUpdated={(dashboard, message) => {
+            setDataset({ resource: 'mechanic', payload: dashboard });
+            setMsg(message);
+            setMechanicAlert(dashboard.latest?.run ?? null);
+            setMechanicAlertTick((v) => v + 1);
+          }}
+        />
       ) : null}
       {data && effectiveTab === 'leads' ? <LeadsTab rows={data.rows || []} canEdit={can('leads.edit')} canExport={can('exports.download')} onSave={(b, m) => save('leads', b, m)} /> : null}
       {data && effectiveTab === 'trials' ? <TrialsTab rows={data.rows || []} canEdit={can('trials.edit')} canExport={can('exports.download')} onSave={(b, m) => save('trials', b, m)} /> : null}
@@ -928,19 +1052,21 @@ function Overview({
           </div>
         ))}
       </div>
-      <Panel title="Export data (CSV)">
-        {exportItems.length ? (
-          <ExportList items={exportItems} onExport={onExport} loadRows={loadRows} />
-        ) : (
-          <p className="text-sm text-muted">CSV export is not enabled for your admin account.</p>
-        )}
-        <p className="mt-4 text-sm text-muted">
-          Config: payments <span className="font-semibold text-paper">{data.config?.paymentsMode}</span> · database{' '}
-          <span className="font-semibold text-paper">{data.config?.database ? 'connected' : 'not set'}</span> · Meta Pixel{' '}
-          <span className="font-semibold text-paper">{data.config?.meta?.pixel ? 'configured' : 'off'}</span> · Meta CAPI{' '}
-          <span className="font-semibold text-paper">{data.config?.meta?.capi ? 'configured' : 'off'}</span>
-        </p>
-      </Panel>
+      <div data-guide-id="admin-export">
+        <Panel title="Export data (CSV)">
+          {exportItems.length ? (
+            <ExportList items={exportItems} onExport={onExport} loadRows={loadRows} />
+          ) : (
+            <p className="text-sm text-muted">CSV export is not enabled for your admin account.</p>
+          )}
+          <p className="mt-4 text-sm text-muted">
+            Config: payments <span className="font-semibold text-paper">{data.config?.paymentsMode}</span> · database{' '}
+            <span className="font-semibold text-paper">{data.config?.database ? 'connected' : 'not set'}</span> · Meta Pixel{' '}
+            <span className="font-semibold text-paper">{data.config?.meta?.pixel ? 'configured' : 'off'}</span> · Meta CAPI{' '}
+            <span className="font-semibold text-paper">{data.config?.meta?.capi ? 'configured' : 'off'}</span>
+          </p>
+        </Panel>
+      </div>
       <div className="grid gap-5 lg:grid-cols-2">
         <Panel title="Recent leads">
           <SimpleTable rows={data.recent_leads || []} cols={['created_at', 'name', 'phone', 'source', 'status']} empty="No leads yet." />

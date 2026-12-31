@@ -55,6 +55,8 @@ ambientCG (https://ambientcg.com, **CC0 1.0 Universal**) - runtime detail maps f
 
 ## 5. In-house tools & original work
 
-All Blender geometry scripts (`blender/scripts/t3_*.py`, `t3_mansion*.py`), texture generators (`make_mansion_textures.py`, `make_sky_assets.py` — retired sky), the Next.js 16 application in `app/`, `components/`, `lib/`, API routes, tests and QA tooling were authored for this project. No paid or third-party 3D model packs were used.
+All Blender geometry scripts (`blender/scripts/t3_*.py`, `t3_mansion*.py`), texture generators (`make_mansion_textures.py`, `make_sky_assets.py` - retired sky), the Next.js 16 application in `app/`, `components/`, `lib/`, API routes, tests and QA tooling were authored for this project. No paid or third-party 3D model packs were used.
 
-_Last updated: 2026-12-28._
+**D-046 (original, in-house):** the T3 Guide mascot is an original inline SVG drawn in code (`components/guide/Mascot.tsx`) - no third-party artwork, photos or characters were used; the checkout card preview (`components/forms/CardPreview.tsx`) and UPI receipt (`components/forms/PaymentStatusClient.tsx`) are original CSS/SVG designs; the guide knowledge files (`lib/guide/data/public-site-knowledge.json`, `admin-site-knowledge.json`) were written from this project's own site copy and verified gym facts. The Guide and Mechanic AI calls use **FreeAI** (`https://www.freeai.com/api/v1`, OpenAI-compatible chat completions) as a third-party language-model service - no FreeAI content, artwork or model weights are shipped or redistributed.
+
+_Last updated: 2026-12-31._

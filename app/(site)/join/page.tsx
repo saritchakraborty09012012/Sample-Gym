@@ -32,7 +32,7 @@ export default function JoinPage() {
   return (
     <>
       {/* ── Hero + form (lightweight, no 3D on this page) ─────────────── */}
-      <section className="relative overflow-hidden border-b border-line bg-ink">
+      <section className="relative overflow-hidden border-b border-line bg-ink" data-guide-id="join-enquiry">
         <img
           src="/images/join-poster.webp"
           alt=""
@@ -92,7 +92,7 @@ export default function JoinPage() {
       </section>
 
       {/* ── Highlights ────────────────────────────────────────────────── */}
-      <section className="border-b border-line bg-ink-2/40 py-14 md:py-20">
+      <section className="border-b border-line bg-ink-2/40 py-14 md:py-20" data-guide-id="join-highlights">
         <div className="mx-auto max-w-7xl px-4 md:px-6">
           <p className="kicker">Why Sector 4 is talking</p>
           <h2 className="display-italic mt-3 max-w-2xl text-4xl text-paper sm:text-5xl">

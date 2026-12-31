@@ -19,7 +19,7 @@ export default function MemberLoginPage() {
         <h1 className="display-italic mt-3 text-4xl text-paper sm:text-5xl">
           Member <span className="text-volt">log in.</span>
         </h1>
-        <div className="mt-8">
+        <div className="mt-8" data-guide-id="account-login-form">
           <MemberLoginForm supabaseConfigured={supabaseConfigured} />
         </div>
       </div>

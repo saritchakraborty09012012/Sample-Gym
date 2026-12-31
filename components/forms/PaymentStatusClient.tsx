@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { ArrowRight, CheckCircle2, Clock, Loader2, MessageCircle, Phone, XCircle } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Clock, Loader2, MessageCircle, Phone, ShieldCheck, XCircle } from 'lucide-react';
 import { SITE, formatINR } from '@/lib/site';
 
 type StatusData = {
@@ -15,7 +15,74 @@ type StatusData = {
   membership_status?: string | null;
   plan_name?: string | null;
   duration_months?: number | null;
+  payment_method?: string | null;
+  payment_reference?: string | null;
 };
+
+/** Phone-style UPI receipt shown only after the server confirms a captured UPI payment. Never names any UPI app. */
+function UpiReceipt({ data, orderId }: { data: StatusData; orderId: string }) {
+  const reference = data.payment_reference || orderId;
+  const showOrderRow = Boolean(orderId && orderId !== reference);
+  return (
+    <div className="t3-upi-phone" data-testid="upi-receipt" role="group" aria-label="UPI payment receipt">
+      <div className="t3-upi-notch" aria-hidden="true" />
+      <div className="t3-upi-screen">
+        <span className="t3-upi-check" aria-hidden="true">
+          <CheckCircle2 size={30} />
+        </span>
+        <p className="t3-upi-title">Payment successful</p>
+        <p className="t3-upi-amount">{typeof data.amount_inr === 'number' ? formatINR(data.amount_inr) : '—'}</p>
+        <p className="t3-upi-to">
+          Paid to <strong>Club T3 GYM</strong>
+          <span className="mt-0.5 block text-[0.68rem] text-muted">Sector 4 Branch · Bokaro Steel City</span>
+        </p>
+        <dl className="t3-upi-rows">
+          <div className="t3-upi-row">
+            <dt>Plan</dt>
+            <dd>{data.plan_name || 'Gym membership'}</dd>
+          </div>
+          {data.duration_months ? (
+            <div className="t3-upi-row">
+              <dt>Duration</dt>
+              <dd>
+                {data.duration_months} month{data.duration_months > 1 ? 's' : ''}
+              </dd>
+            </div>
+          ) : null}
+          <div className="t3-upi-row">
+            <dt>Paid via</dt>
+            <dd>UPI</dd>
+          </div>
+          {data.autopay ? (
+            <div className="t3-upi-row">
+              <dt>Auto-pay</dt>
+              <dd>On — renews automatically</dd>
+            </div>
+          ) : null}
+          <div className="t3-upi-row">
+            <dt>Reference</dt>
+            <dd className="mono" data-testid="upi-reference">
+              {reference}
+            </dd>
+          </div>
+          {showOrderRow ? (
+            <div className="t3-upi-row">
+              <dt>Order</dt>
+              <dd className="mono">{orderId}</dd>
+            </div>
+          ) : null}
+        </dl>
+        <span className="t3-upi-status">
+          <ShieldCheck size={12} aria-hidden /> Verified by the Club T3 GYM server
+        </span>
+        <p className="t3-upi-note">
+          Website receipt · This receipt appears on the Club T3 GYM site only after our server confirms the UPI payment. It is not a
+          bank or UPI app notification.
+        </p>
+      </div>
+    </div>
+  );
+}
 
 export default function PaymentStatusClient({ mode }: { mode: 'success' | 'failed' }) {
   const sp = useSearchParams();
@@ -66,7 +133,7 @@ export default function PaymentStatusClient({ mode }: { mode: 'success' | 'faile
 
   if (!orderId) {
     return (
-      <div className="card max-w-2xl p-6 md:p-8">
+      <div className="card max-w-2xl p-6 md:p-8" data-guide-id="payment-receipt">
         <p className="kicker">No order reference</p>
         <h2 className="display-italic mt-2 text-3xl text-paper">We could not find an order to show.</h2>
         <p className="mt-2 text-sm leading-relaxed text-muted">
@@ -83,9 +150,10 @@ export default function PaymentStatusClient({ mode }: { mode: 'success' | 'faile
   const failed = st === 'failed' || st === 'cancelled' || st === 'refunded';
   const pending = loading || !st || !(captured || failed);
   const exhausted = !loading && attempts >= 12 && pending;
+  const upiCaptured = captured && !pending && data?.payment_method === 'upi';
 
   return (
-    <div className="card max-w-2xl p-6 md:p-8">
+    <div className="card max-w-2xl p-6 md:p-8" data-guide-id="payment-receipt">
       {pending && !failed && !refundPending ? (
         <>
           <div className="flex items-center gap-3">
@@ -125,49 +193,80 @@ export default function PaymentStatusClient({ mode }: { mode: 'success' | 'faile
       ) : null}
 
       {captured && !pending ? (
-        <>
-          <CheckCircle2 size={30} className="text-volt" aria-hidden />
-          <p className="kicker mt-3">Payment confirmed</p>
-          <h2 className="display-italic mt-2 text-3xl text-paper md:text-4xl">Welcome! Your membership is active.</h2>
-          <dl className="mt-5 space-y-2 rounded-2xl border border-line bg-ink/50 p-4 text-sm">
-            {data?.plan_name ? (
-              <div className="flex justify-between gap-3">
-                <dt className="text-muted">Plan</dt>
-                <dd className="font-semibold text-paper">{data.plan_name}</dd>
-              </div>
-            ) : null}
-            {typeof data?.amount_inr === 'number' ? (
-              <div className="flex justify-between gap-3">
-                <dt className="text-muted">Amount paid</dt>
-                <dd className="font-semibold text-paper">{formatINR(data.amount_inr)}</dd>
-              </div>
-            ) : null}
-            {data?.duration_months ? (
-              <div className="flex justify-between gap-3">
-                <dt className="text-muted">Duration</dt>
-                <dd className="font-semibold text-paper">{data.duration_months} months</dd>
-              </div>
-            ) : null}
-            {data?.autopay ? (
-              <div className="flex justify-between gap-3">
-                <dt className="text-muted">Auto-pay</dt>
-                <dd className="font-semibold text-paper">On - renews automatically, cancel anytime in your account</dd>
-              </div>
-            ) : null}
-            <div className="flex justify-between gap-3">
-              <dt className="text-muted">Order reference</dt>
-              <dd className="font-mono text-xs text-paper">{orderId}</dd>
+        upiCaptured ? (
+          <>
+            <div className="mb-4 flex items-center gap-2">
+              <CheckCircle2 size={22} className="text-volt" aria-hidden />
+              <p className="kicker !text-volt">Payment confirmed · UPI receipt</p>
             </div>
-          </dl>
-          <p className="mt-4 text-sm leading-relaxed text-muted">
-            Show this confirmation at the gym front desk on your first visit. Create or sign in to your{' '}
-            <Link href="/account" className="text-volt underline underline-offset-2">
-              member account
-            </Link>{' '}
-            with the same email to see your membership, expiry and receipts.
-          </p>
-          <Actions />
-        </>
+            <UpiReceipt data={data || {}} orderId={orderId} />
+            <h2 className="display-italic mt-5 text-center text-3xl text-paper md:text-4xl">Welcome! Your membership is active.</h2>
+            <p className="mt-3 text-center text-sm leading-relaxed text-muted">
+              Show this receipt at the gym front desk on your first visit. Create or sign in to your{' '}
+              <Link href="/account" className="text-volt underline underline-offset-2">
+                member account
+              </Link>{' '}
+              with the same email to see your membership, expiry and receipts.
+            </p>
+            <Actions />
+          </>
+        ) : (
+          <>
+            <CheckCircle2 size={30} className="text-volt" aria-hidden />
+            <p className="kicker mt-3">Payment confirmed</p>
+            <h2 className="display-italic mt-2 text-3xl text-paper md:text-4xl">Welcome! Your membership is active.</h2>
+            <dl className="mt-5 space-y-2 rounded-2xl border border-line bg-ink/50 p-4 text-sm">
+              {data?.plan_name ? (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted">Plan</dt>
+                  <dd className="font-semibold text-paper">{data.plan_name}</dd>
+                </div>
+              ) : null}
+              {typeof data?.amount_inr === 'number' ? (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted">Amount paid</dt>
+                  <dd className="font-semibold text-paper">{formatINR(data.amount_inr)}</dd>
+                </div>
+              ) : null}
+              {data?.duration_months ? (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted">Duration</dt>
+                  <dd className="font-semibold text-paper">{data.duration_months} months</dd>
+                </div>
+              ) : null}
+              {data?.autopay ? (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted">Auto-pay</dt>
+                  <dd className="font-semibold text-paper">On - renews automatically, cancel anytime in your account</dd>
+                </div>
+              ) : null}
+              {data?.payment_method ? (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted">Paid via</dt>
+                  <dd className="font-semibold capitalize text-paper">{data.payment_method.replace(/_/g, ' ')}</dd>
+                </div>
+              ) : null}
+              {data?.payment_reference ? (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted">Payment reference</dt>
+                  <dd className="break-all text-right font-mono text-xs text-paper">{data.payment_reference}</dd>
+                </div>
+              ) : null}
+              <div className="flex justify-between gap-3">
+                <dt className="text-muted">Order reference</dt>
+                <dd className="font-mono text-xs text-paper">{orderId}</dd>
+              </div>
+            </dl>
+            <p className="mt-4 text-sm leading-relaxed text-muted">
+              Show this confirmation at the gym front desk on your first visit. Create or sign in to your{' '}
+              <Link href="/account" className="text-volt underline underline-offset-2">
+                member account
+              </Link>{' '}
+              with the same email to see your membership, expiry and receipts.
+            </p>
+            <Actions />
+          </>
+        )
       ) : null}
 
       {failed ? (

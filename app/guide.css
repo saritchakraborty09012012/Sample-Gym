@@ -1,0 +1,790 @@
+/* T3 Guide - floating mascot, chat panel and page highlight (D-046). Original artwork, no external assets. */
+
+.t3g-root {
+  position: fixed;
+  inset: 0;
+  z-index: 82;
+  pointer-events: none;
+  font-family: var(--font-sans);
+  color: var(--color-paper);
+}
+
+.t3g-root *,
+.t3g-root *::before,
+.t3g-root *::after {
+  box-sizing: border-box;
+}
+
+/* ── Page highlight ─────────────────────────────────────────────── */
+
+.t3g-highlight {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  z-index: 1;
+  border-radius: 18px;
+  border: 2px solid rgba(200, 245, 59, 0.95);
+  box-shadow:
+    0 0 0 1px rgba(7, 8, 10, 0.85),
+    0 0 0 6px rgba(200, 245, 59, 0.14),
+    0 0 42px rgba(200, 245, 59, 0.35);
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    opacity 0.22s ease,
+    width 0.2s ease,
+    height 0.2s ease,
+    transform 0.2s ease;
+}
+
+.t3g-highlight[data-visible='true'] {
+  opacity: 1;
+  animation: t3g-highlight-pulse 1.9s ease-in-out infinite;
+}
+
+.t3g-highlight-label {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(200, 245, 59, 0.6);
+  background: rgba(7, 8, 10, 0.92);
+  padding: 5px 10px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-volt);
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+}
+
+.t3g-highlight[data-big='true'] .t3g-highlight-label {
+  display: inline-flex;
+}
+
+.t3g-highlight-label::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-volt);
+  box-shadow: 0 0 10px var(--color-volt);
+}
+
+/* ── Floating bubble mascot ─────────────────────────────────────── */
+
+.t3g-bubble {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  width: 72px;
+  height: 72px;
+  border: 0;
+  padding: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 0;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  /* No transform transition until the first placement has settled, so the mascot fades in at its
+     corner instead of flying in from the top-left on first paint. */
+  transition: opacity 0.25s ease;
+  will-change: transform;
+}
+
+.t3g-bubble[data-ready='true'] {
+  opacity: 1;
+}
+
+.t3g-bubble[data-glide='true'] {
+  transition:
+    transform 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.25s ease;
+}
+
+.t3g-bubble:focus-visible {
+  outline: 2px solid var(--color-volt);
+  outline-offset: 4px;
+}
+
+.t3g-bubble-inner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid rgba(200, 245, 59, 0.58);
+  background: radial-gradient(circle at 34% 26%, rgba(200, 245, 59, 0.3), rgba(12, 14, 17, 0.97) 64%);
+  box-shadow:
+    0 18px 38px -14px rgba(0, 0, 0, 0.85),
+    0 0 0 6px rgba(200, 245, 59, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.t3g-bubble:hover .t3g-bubble-inner,
+.t3g-bubble:focus-visible .t3g-bubble-inner {
+  transform: scale(1.06);
+  border-color: var(--color-volt);
+  box-shadow:
+    0 20px 42px -14px rgba(0, 0, 0, 0.9),
+    0 0 0 7px rgba(200, 245, 59, 0.11),
+    0 0 34px rgba(200, 245, 59, 0.22);
+}
+
+.t3g-bubble:active .t3g-bubble-inner {
+  transform: scale(0.96);
+}
+
+.t3g-bubble-pulse {
+  position: absolute;
+  inset: -5px;
+  border-radius: 999px;
+  border: 1px solid rgba(200, 245, 59, 0.55);
+  pointer-events: none;
+  animation: t3g-pulse 3s ease-out infinite;
+}
+
+.t3g-bubble[data-open='true'] .t3g-bubble-pulse,
+.t3g-bubble[data-pointing='true'] .t3g-bubble-pulse {
+  animation: none;
+  opacity: 0;
+}
+
+.t3g-bubble-tip {
+  position: absolute;
+  right: calc(100% + 12px);
+  top: 50%;
+  transform: translateY(-50%) translateX(6px);
+  padding: 7px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(200, 245, 59, 0.3);
+  background: rgba(12, 14, 17, 0.95);
+  color: var(--color-paper);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease;
+  box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.9);
+}
+
+.t3g-bubble:hover .t3g-bubble-tip,
+.t3g-bubble:focus-visible .t3g-bubble-tip {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+.t3g-bubble[data-pointing='true'] .t3g-bubble-tip,
+.t3g-bubble[data-open='true'] .t3g-bubble-tip {
+  display: none;
+}
+
+/* ── Mascot SVG character ───────────────────────────────────────── */
+
+.t3g-mascot {
+  display: block;
+  width: 88%;
+  height: 88%;
+  overflow: visible;
+  animation: t3g-float 3.8s ease-in-out infinite;
+}
+
+.t3g-bubble[data-pointing='true'] .t3g-mascot {
+  animation: none;
+  transform: rotate(7deg);
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.t3g-bubble[data-emotion='celebrate'] .t3g-mascot {
+  animation: t3g-celebrate-bounce 0.7s ease-in-out infinite;
+}
+
+.t3g-bubble[data-emotion='thinking'] .t3g-mascot,
+.t3g-bubble[data-busy='true'] .t3g-mascot {
+  animation: t3g-think-bob 1.15s ease-in-out infinite;
+}
+
+.t3g-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: t3g-blink 4.4s ease-in-out infinite;
+}
+
+.t3g-arm {
+  transform-origin: 0 0;
+  transition: transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.t3g-emotion-wave .t3g-arm-right {
+  animation: t3g-wave-arm 0.55s ease-in-out infinite alternate;
+}
+
+.t3g-emotion-point .t3g-arm-right {
+  transform: rotate(-82deg);
+}
+
+.t3g-emotion-point .t3g-arm-left {
+  transform: rotate(18deg);
+}
+
+.t3g-emotion-celebrate .t3g-arm-left {
+  transform: rotate(78deg);
+}
+
+.t3g-emotion-celebrate .t3g-arm-right {
+  transform: rotate(-78deg);
+}
+
+.t3g-emotion-thinking .t3g-arm-right {
+  transform: rotate(-152deg);
+}
+
+.t3g-emotion-thinking .t3g-eye-left,
+.t3g-emotion-thinking .t3g-eye-right {
+  animation: none;
+  transform: translate(3px, -3px);
+}
+
+.t3g-spark {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.t3g-emotion-celebrate .t3g-spark {
+  animation: t3g-sparkle 0.9s ease-in-out infinite;
+}
+
+.t3g-emotion-celebrate .t3g-spark-2 {
+  animation-delay: 0.18s;
+}
+
+.t3g-emotion-celebrate .t3g-spark-3 {
+  animation-delay: 0.34s;
+}
+
+.t3g-think-dots {
+  opacity: 0;
+}
+
+.t3g-emotion-thinking .t3g-think-dots,
+.t3g-mini[data-busy='true'] .t3g-think-dots {
+  opacity: 1;
+}
+
+.t3g-think-dots circle {
+  animation: t3g-think-dot 1s ease-in-out infinite;
+}
+
+.t3g-think-dots circle:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.t3g-think-dots circle:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.t3g-think-dots circle:nth-child(4) {
+  animation-delay: 0.45s;
+}
+
+/* ── Chat panel ─────────────────────────────────────────────────── */
+
+.t3g-panel {
+  position: fixed;
+  right: 20px;
+  bottom: var(--t3g-panel-bottom, 106px);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  width: min(390px, calc(100vw - 24px));
+  max-height: min(72dvh, 640px);
+  min-height: 300px;
+  pointer-events: auto;
+  overflow: hidden;
+  border-radius: 22px;
+  border: 1px solid rgba(200, 245, 59, 0.3);
+  background: linear-gradient(180deg, rgba(18, 21, 26, 0.985) 0%, rgba(9, 11, 14, 0.99) 100%);
+  box-shadow:
+    0 30px 80px -24px rgba(0, 0, 0, 0.9),
+    0 0 0 1px rgba(255, 255, 255, 0.03) inset,
+    0 0 44px -22px rgba(200, 245, 59, 0.45);
+  animation: t3g-panel-in 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: bottom right;
+}
+
+.t3g-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 12px 12px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: linear-gradient(180deg, rgba(200, 245, 59, 0.07), rgba(200, 245, 59, 0));
+}
+
+.t3g-mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(200, 245, 59, 0.45);
+  background: radial-gradient(circle at 35% 28%, rgba(200, 245, 59, 0.26), rgba(12, 14, 17, 0.96) 65%);
+}
+
+.t3g-mini .t3g-mascot {
+  width: 86%;
+  height: 86%;
+  animation: none;
+}
+
+.t3g-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.05;
+  color: var(--color-paper);
+}
+
+.t3g-mode {
+  margin: 2px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--color-muted);
+}
+
+.t3g-mode::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-volt);
+  box-shadow: 0 0 8px rgba(200, 245, 59, 0.8);
+}
+
+.t3g-root[data-role='admin'] .t3g-mode::before {
+  background: #7dd3fc;
+  box-shadow: 0 0 8px rgba(125, 211, 252, 0.85);
+}
+
+.t3g-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--color-paper);
+  cursor: pointer;
+  transition:
+    border-color 0.18s ease,
+    color 0.18s ease,
+    background 0.18s ease;
+}
+
+.t3g-icon-btn:hover {
+  border-color: rgba(200, 245, 59, 0.6);
+  color: var(--color-volt);
+  background: rgba(200, 245, 59, 0.08);
+}
+
+.t3g-messages {
+  flex: 1;
+  min-height: 120px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(200, 245, 59, 0.35) transparent;
+}
+
+.t3g-msg {
+  max-width: 88%;
+  padding: 9px 12px;
+  border-radius: 15px;
+  font-size: 0.84rem;
+  line-height: 1.48;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  animation: t3g-msg-in 0.22s ease both;
+}
+
+.t3g-msg-assistant {
+  align-self: flex-start;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-bottom-left-radius: 5px;
+  background: rgba(255, 255, 255, 0.045);
+  color: var(--color-paper);
+}
+
+.t3g-root[data-role='admin'] .t3g-msg-assistant {
+  border-color: rgba(125, 211, 252, 0.22);
+  background: rgba(125, 211, 252, 0.07);
+}
+
+.t3g-msg-user {
+  align-self: flex-end;
+  border-bottom-right-radius: 5px;
+  background: var(--color-volt);
+  color: #07080a;
+  font-weight: 600;
+}
+
+.t3g-msg-error {
+  border-color: rgba(242, 138, 46, 0.4);
+  background: rgba(242, 138, 46, 0.1);
+}
+
+.t3g-typing {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 2px;
+}
+
+.t3g-typing span {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-volt);
+  animation: t3g-typing-dot 1s ease-in-out infinite;
+}
+
+.t3g-typing span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.t3g-typing span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.t3g-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 14px 10px;
+}
+
+.t3g-chip {
+  max-width: 100%;
+  border-radius: 999px;
+  border: 1px solid rgba(200, 245, 59, 0.28);
+  background: rgba(200, 245, 59, 0.06);
+  padding: 6px 11px;
+  color: var(--color-paper);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease,
+    color 0.18s ease;
+}
+
+.t3g-chip:hover {
+  border-color: var(--color-volt);
+  background: rgba(200, 245, 59, 0.13);
+  color: var(--color-volt);
+}
+
+.t3g-chip:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.t3g-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(7, 8, 10, 0.6);
+}
+
+.t3g-input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  border-radius: 13px;
+  border: 1px solid #2a313b;
+  background: #0b0d10;
+  padding: 0 12px;
+  color: var(--color-paper);
+  font-size: 16px;
+  line-height: 1.2;
+  transition: border-color 0.15s ease;
+}
+
+.t3g-input::placeholder {
+  color: #697482;
+  font-size: 0.82rem;
+}
+
+.t3g-input:focus {
+  outline: none;
+  border-color: var(--color-volt);
+}
+
+.t3g-send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 13px;
+  border: 0;
+  background: var(--color-volt);
+  color: #07080a;
+  cursor: pointer;
+  transition:
+    transform 0.16s ease,
+    background 0.16s ease;
+}
+
+.t3g-send:hover {
+  background: var(--color-volt-2);
+}
+
+.t3g-send:active {
+  transform: scale(0.95);
+}
+
+.t3g-send:disabled {
+  opacity: 0.45;
+  cursor: default;
+  transform: none;
+}
+
+.t3g-foot {
+  margin: 0;
+  padding: 7px 14px 9px;
+  background: rgba(7, 8, 10, 0.6);
+  font-size: 0.62rem;
+  line-height: 1.35;
+  color: rgba(154, 163, 173, 0.85);
+}
+
+/* ── Keyframes ──────────────────────────────────────────────────── */
+
+@keyframes t3g-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(1.5deg);
+  }
+}
+
+@keyframes t3g-celebrate-bounce {
+  0%,
+  100% {
+    transform: translateY(0) scale(1) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-7px) scale(1.05) rotate(3deg);
+  }
+}
+
+@keyframes t3g-think-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-3px) rotate(2deg);
+  }
+}
+
+@keyframes t3g-blink {
+  0%,
+  42%,
+  48%,
+  100% {
+    transform: scaleY(1);
+  }
+  45% {
+    transform: scaleY(0.12);
+  }
+}
+
+@keyframes t3g-wave-arm {
+  from {
+    transform: rotate(-72deg);
+  }
+  to {
+    transform: rotate(-124deg);
+  }
+}
+
+@keyframes t3g-sparkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.4) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1) rotate(25deg);
+  }
+}
+
+@keyframes t3g-think-dot {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+@keyframes t3g-pulse {
+  0% {
+    transform: scale(0.94);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(1.24);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.24);
+    opacity: 0;
+  }
+}
+
+@keyframes t3g-highlight-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px rgba(7, 8, 10, 0.85),
+      0 0 0 6px rgba(200, 245, 59, 0.14),
+      0 0 36px rgba(200, 245, 59, 0.28);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px rgba(7, 8, 10, 0.85),
+      0 0 0 9px rgba(200, 245, 59, 0.2),
+      0 0 54px rgba(200, 245, 59, 0.5);
+  }
+}
+
+@keyframes t3g-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes t3g-msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes t3g-typing-dot {
+  0%,
+  80%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  40% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+/* ── Mobile layout ──────────────────────────────────────────────── */
+
+@media (max-width: 639px) {
+  .t3g-bubble {
+    width: 64px;
+    height: 64px;
+  }
+  .t3g-panel {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    bottom: var(--t3g-panel-bottom, 88px);
+    max-height: min(68dvh, 580px);
+    border-radius: 20px;
+    transform-origin: bottom right;
+  }
+  .t3g-foot {
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t3g-highlight[data-visible='true'],
+  .t3g-bubble-pulse,
+  .t3g-bubble[data-ready='true'] .t3g-mascot,
+  .t3g-panel .t3g-mascot,
+  .t3g-mini .t3g-mascot,
+  .t3g-spark,
+  .t3g-think-dots circle {
+    animation: none !important;
+  }
+  .t3g-bubble {
+    transition-duration: 0.01ms;
+  }
+  .t3g-panel,
+  .t3g-msg {
+    animation-duration: 0.01ms;
+  }
+}
+
+@media print {
+  .t3g-root {
+    display: none !important;
+  }
+}

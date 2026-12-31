@@ -8,8 +8,8 @@
   },
   "session": {
     "started": "2026-12-25",
-    "last_updated": "2026-12-31 (D-045 Razorpay payments funnel + goal photo fix + login visibility fix LIVE in 057fe97 / e9b7253)",
-    "current_task": "D-045 LIVE in 057fe97 (pushed 2026-12-31; docs synced): Razorpay payment funnel (one-time orders + autopay subscriptions via per-mode razorpay_plan_map, fail-closed verify, HMAC-verified webhook with processed_at ledger, refunds + mandate stop audit, monotonic subscription lifecycle), server-authoritative checkout pricing, admin mandate cancellation on membership close/remove/purge, rate limits, goal photos eager-preload + week cache headers; login visibility fix e9b7253 (Member Login in desktop header, mobile menu and mobile 4-button bar). Local test mode: tsc 0, vitest 144/144 (11 files), build 0, signed webhook/lifecycle E2E passed, one-time test card success + failure E2E passed (real Razorpay test checkout); migrations 0005 + 0006 applied; test-mode subscription plans mapped; QA test rows cleaned from DB. Live: health ok/db/supabase true, paymentsMode disabled, live-check 14/14 (login visible desktop + mobile, goal cache header, D-045 checkout chunk served). Honest limits: real browser autopay mandate blocked by RBI tokenization OTP, UPI QR-only in test modal (no VPA entry), real Razorpay dashboard webhook delivery not observed; live Razorpay keys/env/webhook/live plan mapping are owner actions (docs/ADMIN_GUIDE.md section 2C). Remaining: 3D asset QA gate (0 passes unchanged), owner blanks, Supabase dashboard-only steps."
+    "last_updated": "2026-12-31 (D-046 T3 Guide mascot + admin Mechanic Agent + checkout card preview + UPI receipt; local verification 66/66, vitest 191/191, live verification pending commit)",
+    "current_task": "D-046 (local verification passed, docs updated, commit + live verification in progress): global T3 Guide mascot/help agent on every public page + /admin (original SVG, emotions idle|wave|point|celebrate|thinking, server-verified role guest|member|admin from Supabase bearer token, structured JSON actions NAVIGATE/SCROLL_TO/HIGHLIGHT with glide-to-target, lexical RAG from public/admin knowledge JSON, FreeAI OpenAI-compatible model chain cheaperinference/beam-contributor -> auto/chat:free -> auto/coding:free with 22 s budget + deterministic RAG fallback, injection blocking, PII masking, validation, cache, rate limits, guide_logs); admin-only Mechanic Agent (12 checks, daily Vercel cron 0 2 * * * = 07:30 IST via /api/cron/mechanic with CRON_SECRET, manual admin run, safe self-fix only = expire past memberships, alert banner + Mechanic tab with expandable findings, history, guide logs, mechanic_runs/findings/logs tables; payment-consistency check limited to captured online payments because anonymous offline ledger rows after member purge are intentional); /checkout animated non-input card preview (Preview only); phone-style UPI receipt on /payment/success only when /api/payments/status returns verified captured + upi, no UPI/wallet brand names; migration 0007 applied live. Local: tsc 0, vitest 191/191 (14 files), build 0, Playwright d046/verify-local.mjs 66/66 pass 0 failed 0 browser errors; Mechanic manual + cron runs healthy 12/12 after fix. Cleanup: 2 orphan D-044 QA offline payments + 31 D-045/D-048 QA memberships/payments + 3 webhook events + 39 QA audits + local guide_logs/mechanic rows removed (memberships 0, payments 0, webhook_events 0, guide_logs 0, mechanic_runs 0, audit_logs 33 pre-existing). Remaining: commit/push, Vercel Production env FREEAI_API_KEY + CRON_SECRET, live checks."
   },
   "environment": {
     "os": "Windows (win32)",
@@ -539,6 +539,51 @@
         "Live Razorpay keys, Vercel env vars, production webhook URL/secret and live plan mapping (npm run razorpay:setup with live keys) still needed for live payments (docs/ADMIN_GUIDE.md section 2C)",
         "Test-mode Razorpay checkout endpoints rate-limit automated attempts; no real phone hardware test"
       ]
+    },
+    "guide_mechanic_d046": {
+      "date": "2026-12-31",
+      "migration": "supabase/migrations/0007_guide_mechanic.sql applied via npm run db:migrate (guide_logs, mechanic_runs, mechanic_findings, mechanic_logs; RLS on, revoked from anon/authenticated, service_role only)",
+      "local_runs": {
+        "tsc": "exit 0",
+        "vitest": "191/191 pass in 14 files (new tests/unit/guide.test.ts, tests/unit/mechanic.test.ts, tests/unit/payment-status.test.ts)",
+        "build": "exit 0 (new routes /api/guide/chat, /api/guide/context, /api/admin/mechanic, /api/cron/mechanic)",
+        "server": "next start -p 3123 (production build, real live DB + real FreeAI key in .env.local)",
+        "playwright": "d046/verify-local.mjs -> d046/local-verify.log + d046/local-verify-results.json: 66/66 pass, 0 failed, 0 uncaught browser errors (2026-12-31 16:21 UTC)"
+      },
+      "guide_checks": [
+        "guest bubble bottom-right desktop + mobile 390x844 above bottom action bar",
+        "guest panel opens in Public guide mode with public greeting and public suggestions",
+        "real timings/plans questions answered via live guide API; some runs answered by FreeAI (3-9 s), some fell back to the deterministic sourced reply after the 22 s budget",
+        "prompt injection blocked (model=guardrail) with no admin leak",
+        "NAVIGATE /membership + HIGHLIGHT membership-plans executed; highlight box overlaps target and stays clamped in viewport; target scrolled into view; mascot points (emotion=point) and glides next to target then returns to idle corner; persists across client navigation",
+        "all 17 public routes expose data-guide-id targets",
+        "guest /admin NAVIGATE + admin-tab-mechanic highlight refused by widget (defense in depth)",
+        "role isolation: no/bogus token -> guest; body role field ignored; guest asking for admin data gets no admin reply/actions",
+        "verified admin login -> guide resolves Verified admin guide (AUTH_CHANGED_EVENT refresh), admin panel + API chat role=admin with admin suggestions, admin guide action auto-switches to Mechanic tab and highlights admin-mechanic-run",
+        "anonymous mechanic GET/POST 401; cron missing/wrong bearer 401/401; exact CRON_SECRET cron 200 minimal response; dashboard GET admin-only with no secret values"
+      ],
+      "payment_ui_checks": [
+        "checkout card preview: labelled Preview only, 0 inputs, 2 faces, 7 skeleton elements, t3CardFlip + t3Shimmer running, flips front/back",
+        "UPI receipt shown only for mocked verified captured + upi status (PAYMENT SUCCESSFUL, Paid via UPI, reference, order); names no UPI/wallet brand; hidden for card/pending/failed"
+      ],
+      "mechanic": {
+        "checks": 12,
+        "safe_fix_registry": [
+          "expire_past_memberships"
+        ],
+        "first_run_finding": "attention 11 ok / 1 unresolved critical payments.captured_without_active_membership caused by 2 orphan D-044 QA offline payments (QA UPI ref 4455, membership_id null after purge)",
+        "fix": "check narrowed to captured online payments (gateway in razorpay/mock); offline anonymous ledger rows after purge excluded; QA rows removed",
+        "final_runs": "manual + scheduled: healthy, 12 checks, 12 ok, 0 fixed, 0 unresolved, persisted",
+        "schedule": "vercel.json crons: GET /api/cron/mechanic at 0 2 * * * (07:30 IST); requires CRON_SECRET in Vercel; 503 when unset"
+      },
+      "cleanup": "removed 2 orphan D-044 QA offline payments; 31 D-045/D-048 QA memberships (qa.d045.*, qa.d048.*); 31 QA payments incl. orders order_UIhJMQPyiPrrv7, order_UIhKzP0myfArYC, order_UIhI1FdfvZVJla, order_UIhIgeXudqMQxB; 3 webhook_events; 39 QA/razorpay/system:payments/mechanic audit rows; all local guide_logs + mechanic_runs (cascade). Verified counts: memberships 0, payments 0, webhook_events 0, guide_logs 0, mechanic_runs 0, mechanic_findings 0, mechanic_logs 0, audit_logs 33 (pre-existing 2026-12-25), registry 2 baseline rows, profiles 2.",
+      "limits": [
+        "FreeAI free-model latency variable: 3-9 s when a model answers, up to ~22 s when all models time out -> deterministic knowledge-base fallback reply with no actions (logged fallback=true)",
+        "Live Razorpay test-mode UPI checkout is QR-only (test VPA random@razorpay), so the UPI receipt is verified by unit tests + mocked /api/payments/status UI checks, not a completed real UPI payment on the live domain",
+        "Vercel Cron fires for Production deployments at 02:00 UTC (07:30 IST) only",
+        "No real phone hardware test (1440x900 desktop + 390x844 mobile viewports)"
+      ],
+      "live": "pending commit/push + Vercel Production env (FREEAI_API_KEY, CRON_SECRET) + live checks"
     }
   },
   "open_blockers": [
@@ -563,9 +608,13 @@
     "D-045 honest limits: real browser autopay mandate not completed headlessly (Razorpay RBI tokenisation OTP rejected / Skip OTP 500); owner manual test in Razorpay test mode recommended. Server-side autopay lifecycle is covered by the signed webhook E2E.",
     "D-045 honest limits: Razorpay test-mode checkout shows UPI as QR-only with test VPA random@razorpay (no UPI ID/VPA field), so a UPI payment was not completed in the modal; verify and webhook code is method-agnostic and webhook E2E covers method upi charges.",
     "D-045 honest limits: real Razorpay dashboard webhook delivery was not observed in webhook_events during the test payment (quick tunnel logged no requests; own signed POST via the tunnel returned 200). Confirm delivery in Razorpay Dashboard -> Webhooks -> delivery logs after configuring the production URL.",
-    "D-045 live handover pending: live Razorpay keys, Vercel env vars, production webhook URL + secret, live Razorpay subscription plan mapping (npm run razorpay:setup with live keys), then re-test live payments and webhook delivery (docs/ADMIN_GUIDE.md section 2C)."
+    "D-045 live handover pending: live Razorpay keys, Vercel env vars, production webhook URL + secret, live Razorpay subscription plan mapping (npm run razorpay:setup with live keys), then re-test live payments and webhook delivery (docs/ADMIN_GUIDE.md section 2C).",
+    "D-046 honest limits: FreeAI free models answer in ~3-9 s but can time out; after the 22 s budget the guide returns a deterministic knowledge-base reply with no page actions (logged fallback=true). Live latency is not guaranteed.",
+    "D-046 honest limits: Razorpay test-mode UPI checkout is still QR-only (test VPA random@razorpay), so the UPI receipt was verified by unit tests + mocked /api/payments/status in the browser, not by a completed real UPI payment on the live domain.",
+    "D-046 live env: Vercel Production needs FREEAI_API_KEY (server-only) for AI answers/Mechanic summary and CRON_SECRET for the daily 07:30 IST Mechanic cron (GET /api/cron/mechanic returns 503 without it). Without FREEAI_API_KEY the guide still answers from its built-in knowledge and the Mechanic still runs its real checks.",
+    "D-046: Vercel Cron for /api/cron/mechanic runs at 02:00 UTC (07:30 IST) on Production deployments only - first scheduled run after deploy; manual Admin -> Mechanic -> Run system check is available any time."
   ],
-  "next_action": "D-045 code + docs synced; live 057fe97 verified 14/14 (login visibility e9b7253 live, payments still disabled on Vercel). Owner next: (1) optionally manual test autopay + UPI in Razorpay test mode; (2) for live payments add Vercel env vars + live Razorpay webhook + run npm run razorpay:setup with live keys (docs/ADMIN_GUIDE.md 2C) and confirm webhook delivery logs; (3) owner blanks in BLANK_FIELDS.md, Supabase dashboard steps. 3D asset QA gate remains 0 passes (unchanged).",
+  "next_action": "D-046: commit + push to GitHub main -> Vercel production deploy; add Vercel Production env FREEAI_API_KEY + CRON_SECRET (if not already set via browser) and redeploy; run live checks (guide bubble + context guest/admin, role isolation, mechanic admin GET/POST, cron 401/503/200, card preview on /checkout, UPI receipt condition); update docs with commit hash + live results. Remaining owner items unchanged: Razorpay live keys/env/webhook/live plan mapping, Supabase dashboard steps, owner blanks in BLANK_FIELDS.md, 3D asset QA gate (0 passes, unchanged).",
   "database": {
     "provider": "Supabase project (url/keys in .env.local, not recorded here)",
     "public_plans_after_d034": "3 launch plans active + VERIFIED (owner-approved placeholders D-034): ignite-monthly ₹1,499/1mo, momentum-quarterly ₹3,999/3mo, elite-annual ₹11,999/12mo; founding-19 remains active=false TERMS_PENDING; integration-test residue left untouched (see cleanup_2026_12_26)",
@@ -607,6 +656,31 @@
         "webhook_events": 0
       },
       "note": "D-045 QA user/memberships/payments/sim webhook rows/test audit rows removed; pre-existing D-044 data untouched"
+    },
+    "guide_mechanic_2026_12_31": {
+      "decision": "D-046",
+      "migrations_applied": [
+        "0007_guide_mechanic.sql"
+      ],
+      "tables": [
+        "guide_logs",
+        "mechanic_runs",
+        "mechanic_findings",
+        "mechanic_logs"
+      ],
+      "after_cleanup": {
+        "memberships": 0,
+        "payments": 0,
+        "webhook_events": 0,
+        "guide_logs": 0,
+        "mechanic_runs": 0,
+        "mechanic_findings": 0,
+        "mechanic_logs": 0,
+        "audit_logs": 33
+      },
+      "audit_note": "remaining 33 audit_logs rows are pre-existing 2026-12-25 integration-test residue (left untouched)",
+      "razorpay_plan_map": "keeps the 3 test-mode mappings (unchanged)",
+      "registry": "unchanged: admin@clubt3gym.local (admin, active) + member.qa@clubt3gym.local (member, active)"
     }
   },
   "deployment": {

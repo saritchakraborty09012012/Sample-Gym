@@ -85,7 +85,7 @@ export default async function MembershipPage() {
         </div>
       </PageHero>
 
-      <section id="plans" className="scroll-mt-24 border-b border-line bg-ink py-14 md:py-20">
+      <section id="plans" className="scroll-mt-24 border-b border-line bg-ink py-14 md:py-20" data-guide-id="membership-plans">
         <div className="mx-auto max-w-7xl px-4 md:px-6">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <Reveal>
@@ -170,7 +170,7 @@ export default async function MembershipPage() {
         </div>
       </section>
 
-      <section className="bg-ink py-14 md:py-20">
+      <section className="bg-ink py-14 md:py-20" data-guide-id="membership-faq">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 md:px-6 lg:grid-cols-[0.85fr_1.15fr]">
           <Reveal>
             <p className="kicker">Membership FAQ</p>

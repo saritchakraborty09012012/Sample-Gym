@@ -54,10 +54,10 @@ export default function ContactPage() {
         </div>
       </PageHero>
 
-      <section className="border-b border-line bg-ink py-14 md:py-20">
+      <section className="border-b border-line bg-ink py-14 md:py-20" data-guide-id="contact-info">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 md:px-6 lg:grid-cols-[1.05fr_0.95fr]">
           <Reveal>
-            <div className="card overflow-hidden">
+            <div className="card overflow-hidden" data-guide-id="contact-map">
               <div className="aspect-[4/3] w-full bg-panel-2 sm:aspect-[16/10]">
                 <iframe
                   title="OpenStreetMap map showing Club T3 GYM at Shree Mansion, Sector 4, Bokaro Steel City"
@@ -126,7 +126,7 @@ export default function ContactPage() {
           </Reveal>
 
           <Reveal delay={120}>
-            <div className="card p-6 md:p-8">
+            <div className="card p-6 md:p-8" data-guide-id="contact-form">
               <p className="kicker">Send a message</p>
               <h2 className="display-italic mt-3 text-3xl text-paper md:text-4xl">
                 Questions? <span className="text-volt">Write to us.</span>

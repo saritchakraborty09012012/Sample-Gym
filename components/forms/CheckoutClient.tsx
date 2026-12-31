@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowRight, Check, CreditCard, Loader2, MessageCircle, Phone, RefreshCw, ShieldCheck } from 'lucide-react';
 import { SITE, formatINR } from '@/lib/site';
 import { captureAttribution, firePixel, getAttribution } from '@/lib/tracking-client';
+import CardPreview from './CardPreview';
 
 type PayablePlan = {
   slug: string;
@@ -295,7 +296,7 @@ export default function CheckoutClient({ plans, autopayPlans = [] }: { plans: Pa
 
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-start">
-      <div className="space-y-6">
+      <div className="space-y-6" data-guide-id="checkout-form">
         <div className="card p-6">
           <p className="kicker">1 - Choose your plan</p>
           <div className="mt-4 grid gap-3">
@@ -411,9 +412,11 @@ export default function CheckoutClient({ plans, autopayPlans = [] }: { plans: Pa
             </span>
           </label>
         </div>
+
+        <CardPreview />
       </div>
 
-      <aside className="card p-6 lg:sticky lg:top-24">
+      <aside className="card p-6 lg:sticky lg:top-24" data-guide-id="checkout-summary">
         <p className="kicker">Order summary</p>
         {plan ? (
           <>

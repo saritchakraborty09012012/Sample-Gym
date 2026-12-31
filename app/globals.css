@@ -360,3 +360,400 @@ body {
     transform: none;
   }
 }
+
+/* ── Checkout animated card preview (D-046) - clearly labelled, non-input, original artwork ── */
+
+.t3-card-stage {
+  display: flex;
+  justify-content: center;
+  perspective: 1100px;
+  padding: 6px 0 2px;
+}
+
+.t3-card-3d {
+  position: relative;
+  width: 100%;
+  max-width: 330px;
+  aspect-ratio: 1.586;
+  transform-style: preserve-3d;
+  animation: t3CardFlip 7.5s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.t3-card-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid rgba(200, 245, 59, 0.35);
+  background:
+    radial-gradient(circle at 88% 12%, rgba(200, 245, 59, 0.22), transparent 45%),
+    radial-gradient(circle at 8% 96%, rgba(47, 123, 255, 0.16), transparent 42%),
+    linear-gradient(135deg, #161b21 0%, #0b0d11 55%, #12161c 100%);
+  box-shadow:
+    0 22px 40px -22px rgba(0, 0, 0, 0.95),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: var(--color-paper);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.t3-card-front {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+}
+
+.t3-card-back {
+  transform: rotateY(180deg);
+  padding: 16px 18px;
+}
+
+.t3-card-glow {
+  position: absolute;
+  inset: auto -30% -55% auto;
+  width: 72%;
+  aspect-ratio: 1;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(200, 245, 59, 0.2), transparent 65%);
+  pointer-events: none;
+}
+
+.t3-card-glow-back {
+  inset: -40% auto auto -30%;
+}
+
+.t3-card-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.t3-card-brand {
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-volt);
+}
+
+.t3-card-kind {
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(154, 163, 173, 0.9);
+}
+
+.t3-card-mid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 2px;
+}
+
+.t3-card-chip {
+  width: 38px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid rgba(7, 8, 10, 0.5);
+  background:
+    linear-gradient(90deg, transparent 44%, rgba(7, 8, 10, 0.35) 45%, rgba(7, 8, 10, 0.35) 55%, transparent 56%),
+    linear-gradient(180deg, transparent 44%, rgba(7, 8, 10, 0.35) 45%, rgba(7, 8, 10, 0.35) 55%, transparent 56%),
+    linear-gradient(135deg, #e8d585, #b99a3c);
+}
+
+.t3-card-num {
+  display: flex;
+  gap: 8px;
+}
+
+.t3-card-skel {
+  display: block;
+  height: 11px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.1) 0%, rgba(200, 245, 59, 0.42) 45%, rgba(255, 255, 255, 0.1) 85%);
+  background-size: 220% 100%;
+  animation: t3Shimmer 2.4s linear infinite;
+}
+
+.t3-card-num .t3-card-skel {
+  flex: 1;
+}
+
+.t3-card-bottom {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  margin-top: auto;
+}
+
+.t3-card-field {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.t3-card-field-short {
+  flex: 0 0 64px;
+}
+
+.t3-card-label {
+  font-size: 0.52rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(154, 163, 173, 0.9);
+}
+
+.t3-card-skel-name {
+  width: 100%;
+  max-width: 130px;
+}
+
+.t3-card-skel-date {
+  width: 100%;
+}
+
+.t3-card-stripe {
+  height: 34px;
+  margin: 0 -18px 14px;
+  background: linear-gradient(180deg, #050607, #14181e);
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.t3-card-sign {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 8px;
+  background: rgba(245, 247, 242, 0.9);
+  padding: 8px 10px;
+}
+
+.t3-card-skel-sign {
+  flex: 1;
+  height: 12px;
+  background: linear-gradient(90deg, rgba(7, 8, 10, 0.14) 0%, rgba(7, 8, 10, 0.34) 45%, rgba(7, 8, 10, 0.14) 85%);
+  background-size: 220% 100%;
+}
+
+.t3-card-cvv {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.t3-card-cvv .t3-card-label {
+  color: rgba(7, 8, 10, 0.65);
+}
+
+.t3-card-cvv-dots {
+  border-radius: 5px;
+  background: #07080a;
+  padding: 2px 7px;
+  color: var(--color-volt);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+}
+
+.t3-card-back-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 0.58rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: rgba(154, 163, 173, 0.9);
+}
+
+@keyframes t3CardFlip {
+  0%,
+  40% {
+    transform: rotateY(0deg);
+  }
+  50%,
+  90% {
+    transform: rotateY(180deg);
+  }
+  100% {
+    transform: rotateY(360deg);
+  }
+}
+
+@keyframes t3Shimmer {
+  0% {
+    background-position: 120% 0;
+  }
+  100% {
+    background-position: -120% 0;
+  }
+}
+
+/* ── UPI receipt (shown only on verified captured UPI payments) ── */
+
+.t3-upi-phone {
+  width: 100%;
+  max-width: 360px;
+  margin: 0 auto;
+  border-radius: 34px;
+  border: 1px solid rgba(200, 245, 59, 0.25);
+  background: linear-gradient(180deg, #1a1f26 0%, #0b0d10 100%);
+  padding: 10px;
+  box-shadow:
+    0 28px 60px -28px rgba(0, 0, 0, 0.95),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  animation: t3ReceiptIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.t3-upi-notch {
+  width: 86px;
+  height: 6px;
+  margin: 0 auto 10px;
+  border-radius: 999px;
+  background: #050607;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.t3-upi-screen {
+  border-radius: 26px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(200, 245, 59, 0.14), transparent 42%),
+    #0d1014;
+  padding: 20px 16px 16px;
+  text-align: center;
+}
+
+.t3-upi-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 999px;
+  border: 1px solid rgba(200, 245, 59, 0.55);
+  background: radial-gradient(circle at 35% 28%, rgba(200, 245, 59, 0.35), rgba(200, 245, 59, 0.08) 70%);
+  color: var(--color-volt);
+  box-shadow: 0 0 34px rgba(200, 245, 59, 0.25);
+  animation: t3ReceiptPop 0.55s 0.12s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.t3-upi-title {
+  margin: 12px 0 0;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-volt);
+}
+
+.t3-upi-amount {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--color-paper);
+}
+
+.t3-upi-to {
+  margin: 8px 0 0;
+  font-size: 0.82rem;
+  color: var(--color-muted);
+}
+
+.t3-upi-to strong {
+  color: var(--color-paper);
+  font-weight: 700;
+}
+
+.t3-upi-rows {
+  margin: 16px 0 0;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+  padding: 4px 12px;
+  text-align: left;
+}
+
+.t3-upi-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  font-size: 0.78rem;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.08);
+}
+
+.t3-upi-row:last-child {
+  border-bottom: 0;
+}
+
+.t3-upi-row dt {
+  color: var(--color-muted);
+  flex-shrink: 0;
+}
+
+.t3-upi-row dd {
+  margin: 0;
+  color: var(--color-paper);
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.t3-upi-row dd.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.7rem;
+  font-weight: 500;
+}
+
+.t3-upi-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(200, 245, 59, 0.35);
+  background: rgba(200, 245, 59, 0.08);
+  padding: 5px 10px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--color-volt);
+}
+
+.t3-upi-note {
+  margin: 12px 0 0;
+  font-size: 0.62rem;
+  line-height: 1.45;
+  color: rgba(154, 163, 173, 0.85);
+}
+
+@keyframes t3ReceiptIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes t3ReceiptPop {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

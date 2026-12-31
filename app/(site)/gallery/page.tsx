@@ -40,7 +40,7 @@ export default async function GalleryPage() {
         </div>
       </PageHero>
 
-      <section className="border-b border-line bg-ink py-10 md:py-20">
+      <section className="border-b border-line bg-ink py-10 md:py-20" data-guide-id="gallery-grid">
         <div className="mx-auto max-w-7xl px-4 md:px-6">
           <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 md:gap-5">
             {items.map((g, i) => {

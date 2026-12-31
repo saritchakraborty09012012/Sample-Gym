@@ -374,7 +374,7 @@ export default function Journey() {
     'display-italic mt-2 text-[2.45rem] leading-[0.9] text-paper drop-shadow-[0_4px_24px_rgba(0,0,0,0.65)] sm:text-5xl lg:text-7xl';
 
   return (
-    <section ref={sectionRef} id="journey" aria-label="Club T3 GYM 3D journey" className="relative h-[950vh] md:h-[1250vh]">
+    <section ref={sectionRef} id="journey" aria-label="Club T3 GYM 3D journey" className="relative h-[950vh] md:h-[1250vh]" data-guide-id="home-journey">
       <div
         className="sticky top-0 h-[100svh] w-full overflow-hidden bg-ink"
         data-warm={(['mansion', 'stairs', 'base', 'equip'] as const).filter((k) => warm[k]).join(' ')}

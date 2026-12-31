@@ -16,7 +16,7 @@ export default function MemberSignupPage() {
         <h1 className="display-italic mt-3 text-4xl text-paper sm:text-5xl">
           Create your <span className="text-volt">account.</span>
         </h1>
-        <div className="mt-8">
+        <div className="mt-8" data-guide-id="account-signup-form">
           <SignupFlow kind="member" />
         </div>
       </div>

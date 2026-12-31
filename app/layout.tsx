@@ -6,8 +6,10 @@ import '@fontsource/saira-condensed/800.css';
 import '@fontsource/saira-condensed/900.css';
 import '@fontsource-variable/manrope/wght.css';
 import './globals.css';
+import './guide.css';
 import MetaPixel from '@/components/site/MetaPixel';
 import ConsentBanner from '@/components/site/ConsentBanner';
+import GuideWidget from '@/components/guide/GuideWidget';
 import { SITE } from '@/lib/site';
 import { SITE_URL } from '@/lib/site-url';
 
@@ -71,6 +73,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         <MetaPixel />
         <ConsentBanner />
+        {/* Global T3 Guide mascot + chat. Lives in the root layout so it persists across client navigations. */}
+        <GuideWidget />
         <noscript>
           {/* Without JavaScript the IntersectionObserver-driven .reveal cards would stay hidden. */}
           <style>{'.reveal{opacity:1 !important;transform:none !important}'}</style>

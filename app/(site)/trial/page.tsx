@@ -25,7 +25,7 @@ export default function TrialPage() {
         copy="Send a trial request with the day and time that suits you. The gym team will call you to confirm availability and the exact slot — no payment is collected here."
       />
 
-      <section className="border-b border-line bg-ink py-14 md:py-20">
+      <section className="border-b border-line bg-ink py-14 md:py-20" data-guide-id="trial-info">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 md:px-6 lg:grid-cols-[0.85fr_1.15fr]">
           <Reveal>
             <p className="kicker">How a trial works</p>
@@ -69,7 +69,7 @@ export default function TrialPage() {
           </Reveal>
 
           <Reveal delay={120}>
-            <div className="card p-6 md:p-8">
+            <div className="card p-6 md:p-8" data-guide-id="trial-form">
               <p className="kicker">Trial request</p>
               <h2 className="display-italic mt-3 text-3xl text-paper md:text-4xl">
                 Request your <span className="text-volt">free trial.</span>

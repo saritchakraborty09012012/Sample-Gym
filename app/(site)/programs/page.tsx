@@ -48,7 +48,7 @@ export default async function ProgramsPage() {
         </div>
       </PageHero>
 
-      <section className="border-b border-line bg-ink py-14 md:py-20">
+      <section className="border-b border-line bg-ink py-14 md:py-20" data-guide-id="programs-list">
         <div className="mx-auto max-w-7xl px-4 md:px-6">
           <div className="grid gap-5 md:grid-cols-2">
             {programs.map((p, i) => {

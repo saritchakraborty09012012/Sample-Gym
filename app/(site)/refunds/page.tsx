@@ -36,7 +36,7 @@ export default async function RefundsPage() {
         }
       />
 
-      <article className="border-b border-line bg-ink py-14 md:py-20">
+      <article className="border-b border-line bg-ink py-14 md:py-20" data-guide-id="refund-policy">
         <div className="mx-auto max-w-3xl px-4 md:px-6">
           {policy ? (
             <div className="card whitespace-pre-line p-6 text-sm leading-relaxed text-paper/90 md:p-8 md:text-base">{policy}</div>

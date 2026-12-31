@@ -20,7 +20,9 @@ export default function AccountPage() {
           See your current plan, nearest upcoming payment, facilities you can avail, and every past bill with its payment mode and date-time.
         </p>
         <div className="mt-8">
-          <AccountClient />
+          <div data-guide-id="account-dashboard">
+            <AccountClient />
+          </div>
         </div>
       </div>
     </div>

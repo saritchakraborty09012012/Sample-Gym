@@ -12,6 +12,12 @@
 export const ADMIN_SESSION_KEY = 't3_admin_session';
 export const ADMIN_LEGACY_TOKEN_KEY = 't3_admin_token';
 export const ADMIN_REMEMBER_KEY = 't3_admin_remember';
+/**
+ * Same-tab event fired after the stored admin session is written or cleared. `storage` events only reach
+ * other tabs, so UI that shows role-dependent state (for example the T3 Guide) listens to this to re-ask
+ * the server which role the browser has. The event carries no token and grants nothing by itself.
+ */
+export const AUTH_CHANGED_EVENT = 't3-auth-changed';
 /** Refresh the access token when it is this many seconds away from expiring. */
 export const ADMIN_SESSION_SKEW_SEC = 60;
 
@@ -106,6 +112,15 @@ function remove(storage: StorageLike | null, key: string): void {
   }
 }
 
+function notifyAuthChanged(): void {
+  if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') return;
+  try {
+    window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
+  } catch {
+    /* ignore */
+  }
+}
+
 /** Reads the per-tab session first, then the kept (localStorage) session, then a legacy tab token. */
 export function readStoredAdminSession(storages: SessionStorages = defaultStorages()): AdminSession | null {
   const tab = parseStoredAdminSession(read(storages.tab, ADMIN_SESSION_KEY), false);
@@ -131,12 +146,14 @@ export function writeStoredAdminSession(session: AdminSession, storages: Session
     remove(storages.local, ADMIN_SESSION_KEY);
   }
   remove(storages.tab, ADMIN_LEGACY_TOKEN_KEY);
+  notifyAuthChanged();
 }
 
 export function clearStoredAdminSession(storages: SessionStorages = defaultStorages()): void {
   remove(storages.local, ADMIN_SESSION_KEY);
   remove(storages.tab, ADMIN_SESSION_KEY);
   remove(storages.tab, ADMIN_LEGACY_TOKEN_KEY);
+  notifyAuthChanged();
 }
 
 /** Remembers the checkbox choice for the next sign-in screen (default: unchecked). */

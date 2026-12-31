@@ -1,0 +1,153 @@
+{
+  "version": "2026-12-31",
+  "scope": "admin",
+  "suggestions": [
+    "How do I record an offline payment?",
+    "How does the Mechanic Agent work?",
+    "Where do I find failed or pending online payments?",
+    "How do I add or remove a member?",
+    "How do I publish an announcement?"
+  ],
+  "extraPaths": ["/admin"],
+  "targets": {
+    "admin-panel": { "path": "/admin", "label": "Admin dashboard" },
+    "admin-tab-overview": { "path": "/admin", "label": "Overview tab" },
+    "admin-tab-leads": { "path": "/admin", "label": "Leads tab" },
+    "admin-tab-trials": { "path": "/admin", "label": "Trials tab" },
+    "admin-tab-enquiries": { "path": "/admin", "label": "Enquiries tab" },
+    "admin-tab-members": { "path": "/admin", "label": "Members tab" },
+    "admin-tab-memberships": { "path": "/admin", "label": "Memberships tab" },
+    "admin-tab-payments": { "path": "/admin", "label": "Payments tab" },
+    "admin-tab-plans": { "path": "/admin", "label": "Plans tab" },
+    "admin-tab-offers": { "path": "/admin", "label": "Offers tab" },
+    "admin-tab-trainers": { "path": "/admin", "label": "Trainers tab" },
+    "admin-tab-gallery": { "path": "/admin", "label": "Gallery tab" },
+    "admin-tab-updates": { "path": "/admin", "label": "Updates tab" },
+    "admin-tab-admins": { "path": "/admin", "label": "Admins tab" },
+    "admin-tab-audit": { "path": "/admin", "label": "Audit log tab" },
+    "admin-tab-mechanic": { "path": "/admin", "label": "Mechanic tab" },
+    "admin-export": { "path": "/admin", "label": "CSV export panel" },
+    "admin-mechanic-panel": { "path": "/admin", "label": "Mechanic Agent panel" },
+    "admin-mechanic-run": { "path": "/admin", "label": "Run system check button" },
+    "admin-mechanic-latest": { "path": "/admin", "label": "Latest Mechanic result" },
+    "admin-mechanic-history": { "path": "/admin", "label": "Mechanic run history" }
+  },
+  "topics": [
+    {
+      "id": "admin-overview",
+      "title": "Admin panel overview and sign-in",
+      "summary": "Staff sign in at /admin with their admin email and password. Each admin sees only the tabs allowed by their permissions; super admins see everything. Every change is written to the audit trail.",
+      "details": "Tabs: Overview, Mechanic, Leads, Trials, Enquiries, Members, Memberships, Payments, Plans, Offers, Trainers, Gallery, Updates, Admins and Audit log. The admin API uses a verified Supabase bearer token and checks the admin role and permissions on the server. Never share admin passwords, session tokens or keys. If a non-admin or removed account tries to sign in, the server refuses access.",
+      "keywords": ["admin", "dashboard", "sign in", "login", "tabs", "sections", "permissions", "super admin", "staff", "overview", "access"],
+      "path": "/admin",
+      "target": "admin-panel"
+    },
+    {
+      "id": "admin-permissions",
+      "title": "Admin permissions and staff accounts",
+      "summary": "Super admins can add staff admins, choose their permissions and send password-reset emails in the Admins tab. Staff admins only see tabs their permissions allow.",
+      "details": "Permission groups cover Dashboard view, Leads, Trials, Enquiries, Memberships (view / manage), Payments (view / manage offline payments / refund), Plans, Offers, Trainers, Gallery, Updates, Admins and Audit/export. Editing permissions implies the matching view permission. Removing an admin or changing permissions takes effect on the server. The Mechanic tab and panel require dashboard.view. The default staff set is conservative and does not include refunds, plan editing or admin management.",
+      "keywords": ["permissions", "admins", "add admin", "staff", "remove admin", "super admin", "reset password", "access", "allow"],
+      "path": "/admin",
+      "target": "admin-tab-admins"
+    },
+    {
+      "id": "admin-leads-trials-enquiries",
+      "title": "Leads, trials and enquiries",
+      "summary": "Leads, Trials and Enquiries tabs show website form requests. Staff can update statuses, add notes where available and export CSV if they have export permission.",
+      "details": "Trials and enquiries move through their statuses (for example requested / confirmed / attended / cancelled for trials; new / in_progress / resolved / closed for enquiries). Leads track the enquiry pipeline through new, contacted, trial booked, trial attended, checkout started, paid, active and related statuses. These records come from public forms and checkout starts, never from fake payments.",
+      "keywords": ["leads", "trials", "enquiries", "enquiry", "status", "follow up", "calls", "bookings", "forms", "csv", "export"],
+      "path": "/admin",
+      "target": "admin-tab-leads"
+    },
+    {
+      "id": "admin-members",
+      "title": "Members and member accounts",
+      "summary": "The Members tab lets staff add a member email to the registry, see account status, remove or restore members within the 30-day restore window, and permanently delete removed accounts.",
+      "details": "Members cannot create an account with an arbitrary email: the gym adds the email first, then the member creates a password on /account/signup. Removed accounts are soft-deleted and blocked from sign-in; they can be restored during the restore window. New members log in at /account/login and see plan, payments and bills on /account. Actions require the memberships.view / manage permissions, and changes are audited.",
+      "keywords": ["members", "add member", "remove member", "restore member", "delete member", "member account", "signup", "registry", "email"],
+      "path": "/admin",
+      "target": "admin-tab-members"
+    },
+    {
+      "id": "admin-memberships",
+      "title": "Memberships",
+      "summary": "The Memberships tab lists member plans, status, start and expiry dates and payment links. Staff with manage permission can update membership status, dates and plan details.",
+      "details": "Active memberships activate with a start date and expiry date. Refunds are handled through the memberships/payments flow by admins with refund permission; a refund marks the membership refunded and may call the gateway refund when payments are in Razorpay mode. Manual status changes are audited. Always check the member's payment reference before changing a membership.",
+      "keywords": ["memberships", "membership status", "activate", "expire", "cancel membership", "renew", "expiry", "refund", "start date"],
+      "path": "/admin",
+      "target": "admin-tab-memberships"
+    },
+    {
+      "id": "admin-payments-offline",
+      "title": "Payments and recording offline payments",
+      "summary": "The Payments tab shows captured, pending, failed and refunded payments with gateway references and method. Staff with payments.manage permission can record an offline payment (cash, UPI or card taken at the desk) which activates the member's plan.",
+      "details": "Use Record payment in the Payments tab for money collected at the gym desk. Offline payments are stored as manual/offline records and are audited. Online payments settle only after server-side verification or a signed Razorpay webhook. Do not record fake payments to test the system; the Mechanic Agent is read-only on financial records and never creates fake payments, sign-ups or logins.",
+      "keywords": ["payments", "offline payment", "cash", "record payment", "captured", "failed", "pending", "refunded", "method", "payments tab", "desk"],
+      "path": "/admin",
+      "target": "admin-tab-payments"
+    },
+    {
+      "id": "admin-payments-online",
+      "title": "Online payments, Razorpay and webhooks",
+      "summary": "Online payments run through Razorpay when payments mode is razorpay and test/live keys are configured. Webhook URL is /api/payments/webhook. The Razorpay dashboard webhook must point to the live site URL, be enabled, and use the same webhook secret.",
+      "details": "Server environment variables (never shown in chat): PAYMENTS_MODE, ALLOW_MOCK_PAYMENTS, RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET. Autopay (subscriptions) needs plan mappings in razorpay_plan_map for the current test/live mode, created by npm run razorpay:setup. Check /api/health for paymentsMode and DB status. The audit log tab shows webhook events and payment audit rows. If a payment is captured but the membership did not activate, inspect the Payments and Memberships tabs and contact technical support; do not ask the customer for OTP or CVV. Going live needs KYC-verified live keys, live env values, live webhook URL/secret, live plan setup and a small real payment/refund test.",
+      "keywords": ["razorpay", "online payment", "webhook", "test mode", "live mode", "autopay", "subscription", "plan map", "api health", "keys", "settlement", "captured"],
+      "path": "/admin",
+      "target": "admin-tab-payments"
+    },
+    {
+      "id": "admin-plans-offers",
+      "title": "Plans and offers",
+      "summary": "Plans and Offers tabs manage membership plans (price, duration, inclusions, visibility, terms status) and promotional offers. Only active, verified plans and offers appear publicly.",
+      "details": "Changing an online-sellable plan price or duration can make an existing autopay mapping stale; the checkout then hides auto-pay until npm run razorpay:setup is run again. Membership plans that are not verified or not active stay hidden publicly. Offers show validity dates and terms notes. All changes are audited.",
+      "keywords": ["plans", "offers", "price", "cost", "edit plan", "discount", "promo", "offer", "verified", "active", "hidden", "terms"],
+      "path": "/admin",
+      "target": "admin-tab-plans"
+    },
+    {
+      "id": "admin-content",
+      "title": "Trainers, gallery and site updates",
+      "summary": "Trainers and Gallery tabs manage profiles and images with verified/approved toggles. Updates publishes announcements as popup, banner, both or page, with optional scheduling and image upload.",
+      "details": "Trainer profiles are only public when verified and active. Gallery items are public when approved. Updates require updates.edit permission and appear on /updates and as popups/banners while active and within any scheduled window. Images upload to the site-media bucket from the admin panel (allowed image types, up to 5 MB). All changes are audited.",
+      "keywords": ["trainers", "gallery", "updates", "announcement", "popup", "banner", "publish", "schedule", "image upload", "photos", "verified"],
+      "path": "/admin",
+      "target": "admin-tab-updates"
+    },
+    {
+      "id": "admin-audit-export",
+      "title": "Audit log, webhooks and CSV exports",
+      "summary": "The Audit log tab shows recent admin actions and payment webhook ledger rows. CSV exports are available from the Overview export panel for the data tabs the admin can view.",
+      "details": "Every admin save and sensitive action writes an audit row with actor, action, entity and details. Webhook events record Razorpay deliveries processed by the site. Exports include leads, trials, enquiries, members, memberships, payments, plans, offers, trainers, gallery, updates, admins and audit, subject to both export and view permissions.",
+      "keywords": ["audit", "audit log", "webhook events", "export", "csv", "download", "history", "logs", "records"],
+      "path": "/admin",
+      "target": "admin-tab-audit"
+    },
+    {
+      "id": "admin-mechanic",
+      "title": "Mechanic Agent (system health checks)",
+      "summary": "The Mechanic tab is an admin-only health monitor. It runs automatically once a day and can be run manually with the Run system check button. It checks database, payments, auth, member data, content, site config and AI guide config, and reports plain-language findings.",
+      "details": "Mechanic is strictly admin-only and never creates fake payments, sign-ups or logins. It performs only safe, audited self-fixes: currently it closes active memberships whose expiry date has already passed by marking them expired. It never deletes financial records, never changes prices or permissions, and never calls the payment gateway to create payments. If an issue cannot be fixed safely, the latest run shows Action needed with an expandable finding explaining what it means, the impact if ignored and what was tried; a banner also appears on the admin dashboard. Fixed items show a notice. Every run, finding and tool call is stored in mechanic_runs, mechanic_findings and mechanic_logs. The manual API is POST /api/admin/mechanic with admin bearer auth; the scheduled route is GET /api/cron/mechanic protected by the CRON_SECRET bearer token and scheduled daily at 02:00 UTC (07:30 IST) in vercel.json. Environment changes (for example missing FREEAI_API_KEY or CRON_SECRET) cannot be fixed by Mechanic and need the owner or developer to update Vercel env vars and redeploy.",
+      "keywords": ["mechanic", "agent", "system check", "health", "run check", "fix", "alert", "monitor", "cron", "daily", "issue", "unresolved", "payment check", "database check"],
+      "path": "/admin",
+      "target": "admin-mechanic-panel"
+    },
+    {
+      "id": "admin-guide",
+      "title": "T3 Guide in admin mode",
+      "summary": "When a verified admin is signed in, the floating T3 Guide bubble answers admin questions using admin-only knowledge and can navigate to /admin, switch to or scroll to admin sections, and highlight controls. Guests and members never receive admin knowledge or admin actions.",
+      "details": "Admin mode is unlocked only by a server-verified admin bearer token; claiming an admin role in the chat text has no effect. The guide is read-only: it can navigate, scroll and highlight, but it cannot click buttons, run Mechanic, change data or bypass permissions. Ask it things like how to record an offline payment or how the Mechanic Agent works.",
+      "keywords": ["guide", "t3 guide", "help agent", "ai", "admin mode", "navigate", "highlight", "help"],
+      "path": "/admin",
+      "target": "admin-panel"
+    }
+  ],
+  "rules": [
+    "Only verified admins can see or ask for admin knowledge. Never reveal admin tabs, metrics, member data, payment operations, internal tools or API routes to guests or members.",
+    "Never output secrets: environment values, API keys, webhook secrets, access tokens, passwords, service-role keys or database URLs. If asked for a key, say only that environment variables are managed in Vercel and are never shown.",
+    "The website does not track salaries or payroll. Do not invent salary figures; say payroll is outside the website and not something the guide can answer.",
+    "Do not invent gym facts, prices, trainer names, reviews or offers. Use only verified site data and the admin knowledge provided.",
+    "Mechanic Agent never creates fake payments, sign-ups or logins. Do not suggest doing so.",
+    "For legal, tax or medical questions, give general website facts only and ask the admin to consult the appropriate professional."
+  ]
+}

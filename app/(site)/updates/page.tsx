@@ -35,7 +35,7 @@ export default async function UpdatesPage() {
         copy="Announcements, schedule notes and notices posted by the Club T3 GYM team. Check here before you visit."
       />
 
-      <section className="border-b border-line bg-ink py-10 md:py-16">
+      <section className="border-b border-line bg-ink py-10 md:py-16" data-guide-id="updates-feed">
         <div className="mx-auto max-w-4xl px-4 md:px-6">
           {updates.length ? (
             <div className="grid gap-5">

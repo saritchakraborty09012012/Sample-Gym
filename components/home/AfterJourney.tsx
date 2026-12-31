@@ -668,7 +668,7 @@ export default function AfterJourney({
       </div>
 
       {/* ── Arrival: photo window opens as you scroll ────────────────── */}
-      <section id="explore" className="t3-arrival" data-pin="arrival" aria-labelledby="arrival-title">
+      <section id="explore" className="t3-arrival" data-pin="arrival" aria-labelledby="arrival-title" data-guide-id="home-explore">
         <div className="t3-arrival-stage">
           <div className="t3-arrival-rows" aria-hidden="true">
             {[0, 1, 2].map((row) => (
@@ -729,7 +729,7 @@ export default function AfterJourney({
       </section>
 
       {/* ── The floor: scattered photos converge into a collage ──────── */}
-      <section id="floor" className="t3-gym" data-pin="gym" aria-labelledby="gym-title">
+      <section id="floor" className="t3-gym" data-pin="gym" aria-labelledby="gym-title" data-guide-id="home-floor">
         <div className="t3-gym-stage">
           <div className="t3-gym-lead">
             <p className="t3-kicker">The floor</p>
@@ -767,7 +767,7 @@ export default function AfterJourney({
       </section>
 
       {/* ── Goals: horizontal track + progress rail ──────────────────── */}
-      <section id="goals" className="t3-goals" data-pin="goals" aria-labelledby="goals-title">
+      <section id="goals" className="t3-goals" data-pin="goals" aria-labelledby="goals-title" data-guide-id="home-goals">
         <div className="t3-goals-stage">
           <header className="t3-goals-head">
             <p className="t3-kicker">Start with a goal</p>
@@ -820,7 +820,7 @@ export default function AfterJourney({
       </section>
 
       {/* ── How it works: paper section with sticky stacked cards ────── */}
-      <section id="how" className="t3-how" aria-labelledby="how-title">
+      <section id="how" className="t3-how" aria-labelledby="how-title" data-guide-id="home-how">
         <div className="t3-shell">
           <header className="t3-how-head t3-rise" data-in>
             <p className="t3-kicker t3-kicker-dark">How it works</p>
@@ -867,7 +867,7 @@ export default function AfterJourney({
       </section>
 
       {/* ── What we train: programs flying past a giant word ─────────── */}
-      <section id="programs" className="t3-train" data-pin="train" aria-labelledby="train-title">
+      <section id="programs" className="t3-train" data-pin="train" aria-labelledby="train-title" data-guide-id="home-programs">
         <div className="t3-train-stage">
           <div className="t3-train-bg" aria-hidden="true" />
           <header className="t3-train-head">
@@ -924,7 +924,7 @@ export default function AfterJourney({
       </section>
 
       {/* ── Ask us about: long rows, heavy on focus, volt sweep ──────── */}
-      <section id="ask" className="t3-ask" aria-labelledby="ask-title">
+      <section id="ask" className="t3-ask" aria-labelledby="ask-title" data-guide-id="home-ask">
         <div className="t3-shell">
           <header className="t3-ask-head t3-rise" data-in>
             <p className="t3-kicker">Ask us about</p>
@@ -963,7 +963,7 @@ export default function AfterJourney({
       </section>
 
       {/* ── Membership ───────────────────────────────────────────────── */}
-      <section id="plans" className="t3-plans" aria-labelledby="plans-title">
+      <section id="plans" className="t3-plans" aria-labelledby="plans-title" data-guide-id="home-plans">
         <div className="t3-plans-glow" aria-hidden="true" />
         <div className="t3-shell">
           <div className="t3-plans-head t3-rise" data-in>
@@ -1030,7 +1030,7 @@ export default function AfterJourney({
       </section>
 
       {/* ── FAQ: light paper, native details ─────────────────────────── */}
-      <section id="faq" className="t3-faqsec" aria-labelledby="faq-title">
+      <section id="faq" className="t3-faqsec" aria-labelledby="faq-title" data-guide-id="home-faq">
         <div className="t3-shell t3-faq-grid">
           <div className="t3-faq-intro t3-rise" data-in>
             <p className="t3-kicker t3-kicker-dark">Good to know</p>
@@ -1068,7 +1068,7 @@ export default function AfterJourney({
       </section>
 
       {/* ── Closing CTA + fitted wordmark ────────────────────────────── */}
-      <section className="t3-close" aria-labelledby="close-title">
+      <section className="t3-close" aria-labelledby="close-title" data-guide-id="home-close">
         <div className="t3-shell t3-close-inner t3-rise" data-in>
           <p className="t3-kicker">Club T3 GYM · Sector 4, Bokaro</p>
           <h2 id="close-title" className="t3-close-title">

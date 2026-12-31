@@ -25,7 +25,7 @@ export default function TermsPage() {
         copy={`The rules for using this website and enquiring or joining online. Last updated: ${UPDATED}.`}
       />
 
-      <article className="border-b border-line bg-ink py-14 md:py-20">
+      <article className="border-b border-line bg-ink py-14 md:py-20" data-guide-id="terms-content">
         <div className="legal mx-auto max-w-3xl space-y-9 px-4 text-sm leading-relaxed text-muted md:px-6 md:text-base">
           <section>
             <h2>1. Accepting these terms</h2>
