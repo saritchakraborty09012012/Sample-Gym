@@ -143,6 +143,88 @@ The Payments table shows: paid at (date-time), member, plan, amount, paid offlin
 
 ---
 
+## 2C. Online payments - Razorpay (D-045)
+
+### Current status (honest)
+
+- **Live site (`https://club-t3-gym.vercel.app`): online payments are still DISABLED** (`PAYMENTS_MODE` not set in Vercel; `/api/health` shows `paymentsMode:"disabled"`). `/checkout` shows the "Online checkout is opening soon" screen.
+- **Test mode is configured locally only:** `.env.local` has `PAYMENTS_MODE=razorpay` with `rzp_test_...` keys, test-mode autopay plans are mapped in `public.razorpay_plan_map` (mode `test`), and a test-mode webhook was registered against a temporary tunnel (not production).
+- Code, DB migrations (`0005`, `0006`), signed webhook/lifecycle tests and one-time test-card payments are verified. See "Test-mode limits" below for what was **not** completed.
+
+### How checkout works
+
+1. A visitor picks a plan on `/checkout` (member sign-in is optional for one-time payment; signed-in members get their details prefilled and their payment is linked to their account).
+2. **One-time payment:** the server creates a Razorpay order for the plan's current DB price (server-authoritative - the browser cannot set the amount). After Razorpay Checkout, the browser posts the payment id + signature to `/api/payments/verify`. The server checks the HMAC signature, fetches the payment from Razorpay, confirms `captured`, order, amount and plan, then records the payment and activates/extends the membership. A failed verification leaves the payment pending/unchanged (`/payment/failed` explains and polls the public status endpoint).
+3. **Autopay (recurring):** offered only to signed-in members and only when the plan is mapped to a Razorpay subscription plan for the current key mode and its duration can be billed exactly (1-11 months = monthly x N cycles; 12, 24 ... 120 months = yearly x N; e.g. 18 months has no autopay). The browser opens a Razorpay subscription mandate; the signature is `HMAC(payment_id|subscription_id)`. The membership is activated the same way, `auto_renew=true`, and later cycles arrive through Razorpay webhooks (`subscription.charged` etc.).
+4. **Webhooks (`/api/payments/webhook`):** raw-body HMAC (constant-time) verified before parsing; 256 KB cap; each event id is claimed in `webhook_events` and stamped `processed_at` only after fulfillment + audit succeed, so duplicates are skipped and failed handling can be retried. Handles 14 events: `payment.captured`, `payment.failed`, `order.paid`, `subscription.authenticated`, `subscription.activated`, `subscription.resumed`, `subscription.paused`, `subscription.halted`, `subscription.cancelled`, `subscription.completed`, `subscription.charged`, `refund.created`, `refund.processed`, `refund.failed`.
+5. **Lifecycle rules:** membership terms use Asia/Kolkata calendar months; renewal charges extend from the later of today/expiry; subscription state only moves forward (delayed/out-of-order events cannot revive a cancelled/halted/completed mandate); a charge on a closed membership is recorded without reactivating it; amount mismatches are rejected and audited.
+6. **Refunds and admin actions:** a full refund (admin or `refund.processed` webhook) marks the payment and membership refunded and best-effort cancels the Razorpay mandate (failure audited `autopay.old_mandate_stop_failed`); partial refunds are audit-only. Closing/removing/purging a member or membership cancels the mandate (best effort, audited). Razorpay's `created` (never authorised) subscription quirk (`400 no billing cycle is going on`) is treated as already stopped; real errors are not swallowed.
+7. **Public plan filtering:** `/membership` and `/checkout` only show plans with a price above zero, a duration set and inside the `valid_from`/`valid_to` window.
+
+### Environment variables (Vercel Production + local `.env.local`)
+
+| Variable | Value / purpose |
+|---|---|
+| `PAYMENTS_MODE` | `disabled` (default, safe), `razorpay` (live/test real gateway), or `mock` (local only with `ALLOW_MOCK_PAYMENTS=true` and non-production; mock is refused in production) |
+| `ALLOW_MOCK_PAYMENTS` | keep `false` in production |
+| `RAZORPAY_KEY_ID` | `rzp_test_...` for test mode, `rzp_live_...` for live (Razorpay Dashboard -> Account & Settings -> API Keys) |
+| `RAZORPAY_KEY_SECRET` | server-only secret; never prefix with `NEXT_PUBLIC_`, never commit |
+| `RAZORPAY_WEBHOOK_SECRET` | long random secret you set on the Razorpay webhook (48 hex recommended); must match the dashboard value exactly for that mode |
+
+Autopay plan ids are **not** env vars - they live in `public.razorpay_plan_map` per mode (`test` / `live`), created by `npm run razorpay:setup`. Never put real keys in the repo; `.env.local` is git-ignored and `.env.example` only has blanks.
+
+### Test mode (local QA setup)
+
+1. Put test keys in `.env.local` (`PAYMENTS_MODE=razorpay`, `RAZORPAY_KEY_ID=rzp_test_...`, `RAZORPAY_KEY_SECRET=...`). With test mode, use Razorpay Dashboard in **Test Mode** for plans and webhooks.
+2. Run `npm run razorpay:setup -- --dry-run` first (shows what would be created), then `npm run razorpay:setup` to create the Razorpay subscription plans and store their ids in `razorpay_plan_map` (`mode=test`). Safe to re-run; the script never prints keys. If Razorpay replies 401/403, the Subscriptions product is not activated on the account (click "Get Started" on Dashboard -> Subscriptions).
+3. Webhook: in Razorpay Dashboard -> Settings -> Webhooks add `https://<public-url>/api/payments/webhook` with the 14 events above and the same secret as `RAZORPAY_WEBHOOK_SECRET`. For local testing the public URL must be a tunnel to your local server (e.g. Cloudflare quick tunnel -> `http://127.0.0.1:3111`); a tunnel is **not** for production.
+4. Razorpay test cards/UPI:
+   - One-time success card: `4100 2800 0000 1007` (any future expiry, any CVV). Enter card -> Continue -> RBI save-card prompt -> **Maybe later** -> a popup page (mock bank) opens -> click **Success**. The site then calls `/api/payments/verify` and redirects to `/payment/success`.
+   - Failure card: `4100 2800 0000 0009`; in the popup click **Failure** -> checkout shows "Retry payment", site stays on `/checkout`, payment stays `created` and membership is unchanged.
+   - Autopay test card: `4718 6091 0820 4366` (RBI tokenisation OTP is required in the Razorpay modal; see limits).
+   - UPI: test-mode standard checkout shows a **UPI QR only** (no UPI ID/VPA field); the QR currently decodes to test VPA `random@razorpay`. `success@razorpay` / `failure@razorpay` cannot be typed in this modal.
+5. Keep `webhook_events` rows (admin -> Audit log / webhook list) when testing so you can confirm real dashboard deliveries. Delete test/QA payments/memberships afterwards so live ledgers stay clean.
+
+### Test-mode limits (verified 2026-12-31)
+
+- **Autopay browser mandate not completed headlessly:** signing a test autopay mandate with card `4718 6091 0820 4366` stops at Razorpay's RBI card-saving OTP screen (`123456` rejected, repeated attempts rate-limited, Skip OTP once returned a Razorpay 500). EMandate needs a real bank account; Razorpay's hosted page has hCaptcha. The full subscription lifecycle (activation, charged cycles, pause/resume/halt/cancel, refunds, idempotency, amount mismatch) was verified server-side by signed webhook E2E tests, and one-time card payments were verified end-to-end in the browser. **Do a manual autopay signup test in Razorpay test mode before go-live.**
+- **UPI not completed end-to-end:** because only a QR with test VPA `random@razorpay` is offered, a UPI success/failure was not completed in the modal. The verify/webhook code is payment-method agnostic; the signed webhook E2E covers a captured `method:"upi"` subscription charge. Verify UPI once manually in test mode or after go-live with a small amount.
+- **Real dashboard webhook delivery unconfirmed:** our public tunnel accepted a signed POST and returned 200, and the signed E2E passes, but no delivery from Razorpay's dashboard appeared in `webhook_events` during the test payment (the quick tunnel logged no requests). After configuring the production webhook URL, check Razorpay Dashboard -> Webhooks -> delivery logs and confirm rows appear in `webhook_events`.
+- Test-mode Razorpay checkout endpoints rate-limit automated/OTP attempts; avoid retry loops.
+
+### Go-live checklist (owner / handover)
+
+1. Complete Razorpay KYC/live activation and generate **Live** API keys (`rzp_live_...`).
+2. In Vercel -> Project `club-t3-gym` -> Settings -> Environment Variables (Production), add/update:
+   - `PAYMENTS_MODE=razorpay`
+   - `RAZORPAY_KEY_ID=rzp_live_...`
+   - `RAZORPAY_KEY_SECRET=<live secret>`
+   - `RAZORPAY_WEBHOOK_SECRET=<new long random secret>`
+   - `ALLOW_MOCK_PAYMENTS=false`
+   Redeploy (push or Vercel Redeploy). Check `https://club-t3-gym.vercel.app/api/health` -> `paymentsMode:"razorpay"`, `db:true`, `supabase:true`.
+3. In Razorpay Dashboard (switch to **Live Mode**) -> Settings -> Webhooks, add `https://club-t3-gym.vercel.app/api/payments/webhook` with the same 14 events and the exact `RAZORPAY_WEBHOOK_SECRET` value. (Test-mode webhooks/plans do not carry over to live.)
+4. Locally, with **live** keys in `.env.local` (never commit), run `npm run razorpay:setup -- --dry-run`, then `npm run razorpay:setup` - this creates live Razorpay subscription plans and writes `razorpay_plan_map` rows with `mode=live` (test rows stay untouched). If Subscriptions is not yet enabled on live, the script explains what to do and one-time payments keep working without autopay.
+5. Do a small real live payment (one-time card) and refund it from the admin/dashboard; confirm: payment row `captured`, membership active, webhook delivery logged in Razorpay and a row in `webhook_events`, `/payment/success` shows the plan and amount. Then test autopay and UPI manually with a small amount.
+6. Confirm plan prices/durations are final in Admin -> Plans (see next section) **before** creating live plans.
+7. Keep the temporary tunnel/cloudflared stopped; production webhooks must point at the Vercel domain only.
+
+### Changing a plan price, duration or name later
+
+Razorpay subscription plans are immutable. Edit the plan in **Admin -> Plans** (price / duration / etc.), then run `npm run razorpay:setup -- --dry-run` to see the drift, then `npm run razorpay:setup`:
+- If the price, period or interval changed, the script creates a **new** Razorpay plan and replaces the mapping for that mode. Existing mandates on the old plan keep billing the old amount; their next charge is rejected as an amount mismatch and audited (`payment.subscription_amount_mismatch`) - cancel/migrate those mandates in the Razorpay dashboard.
+- If only the cycle count (`total_count`) changed, the mapping row is updated in place.
+- Plans with price 0, missing duration, or outside their valid date window are hidden from the public site; durations Razorpay cannot bill exactly (e.g. 18 months) simply do not offer autopay.
+- Always run `--dry-run` first and never edit `razorpay_plan_map` by hand unless you know the Razorpay plan ids.
+
+### Security notes
+
+- Amounts are computed server-side from the DB plan; the browser never supplies the price.
+- Verify checks signature + server-side Razorpay payment fetch + `captured` status + order/amount/plan before activating; webhook checks raw-body HMAC before parsing and is idempotent via unique `razorpay_payment_id` + `webhook_events` ledger.
+- Mock payments are blocked when `NODE_ENV=production` or `ALLOW_MOCK_PAYMENTS` is not `true`.
+- Admin actions stay permission-gated; service keys stay server-side only.
+
+---
+
 ## 3. Tables (Excel / Supabase-style)
 
 Every data tab uses one shared table component (`components/admin/DataTable.tsx`):
@@ -223,25 +305,26 @@ Project: `club-t3-gym` (ref `ijrbzqzovqizqfruxwko`).
 3. **Authentication → Providers → Email** (optional): minimum password length is 6 by default. Lower to 4 only if 4-digit PINs are required (not recommended).
 4. **Project Settings → Authentication → SMTP Settings** (optional but recommended): connect a real SMTP provider for reliable reset delivery and higher limits.
 5. **Create a real super-admin login for yourself** (optional): Admin → Admins → Add admin email with your real email (tick super admin), then open `/admin/signup`, verify the email and set DOB + password. Remove/rename the `.local` login afterwards if desired.
-6. **Database migrations**: `0002_admin_dashboard.sql` (creates `admin_permissions`, `site_updates`, policies, indexes, and the `site-media` bucket) and `0004_auth_members_billing.sql` (D-044: `account_registry`, profile/membership/payment columns, `t3_purge_removed_accounts()`, hourly `t3-purge-removed-accounts` pg_cron job) were applied with `npm run db:migrate`. Re-running is idempotent. If you apply them in the Supabase dashboard instead, paste the files from `supabase/migrations/` into **SQL Editor** in order (0001 → 0004). The D-044 migration needs the `pg_cron` extension available on your Supabase project (enabled by the migration).
+6. **Database migrations**: `0002_admin_dashboard.sql` (creates `admin_permissions`, `site_updates`, policies, indexes, and the `site-media` bucket), `0004_auth_members_billing.sql` (D-044: `account_registry`, profile/membership/payment columns, `t3_purge_removed_accounts()`, hourly `t3-purge-removed-accounts` pg_cron job) and `0005_payments_funnel.sql` + `0006_webhook_ledger_pending.sql` (D-045: payment purpose/idempotency, subscription columns, `razorpay_plan_map`, webhook ledger claim-before-process) were applied with `npm run db:migrate`. Re-running is idempotent. If you apply them in the Supabase dashboard instead, paste the files from `supabase/migrations/` into **SQL Editor** in order (0001 → 0006). The D-044 migration needs the `pg_cron` extension available on your Supabase project (enabled by the migration).
 
 ---
 
 ## 7. Vercel environment variables
 
-The live deployment currently has **no environment variables**, so `/admin` shows "Supabase auth is not configured" and `/api/health` reports `db:false, supabase:false`. Add these in **Vercel → Project `club-t3-gym` → Settings → Environment Variables** (Production; values from your local `.env.local`, never commit them) and redeploy:
+The live deployment already has the Supabase/DB variables configured (`/api/health` reports `db:true, supabase:true`). Add/update these in **Vercel → Project `club-t3-gym` → Settings → Environment Variables** (Production; values from your local `.env.local`, never commit them) and redeploy:
 
 | Variable | Needed for |
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Admin login, reset emails, uploads, public updates API |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` (or `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) | Admin login, forgot-password email request, public updates |
-| `SUPABASE_SERVICE_ROLE_KEY` | Add/edit admins, image uploads (server-only — never prefix with `NEXT_PUBLIC_`) |
-| `DATABASE_URL` / `DIRECT_DATABASE_URL` | All admin data tables, leads/trials/enquiries, plans, updates |
+| `SUPABASE_SERVICE_ROLE_KEY` | Add/edit admins, member lifecycle, image uploads (server-only — never prefix with `NEXT_PUBLIC_`) |
+| `DATABASE_URL` / `DIRECT_DATABASE_URL` | All admin data tables, leads/trials/enquiries, plans, payments, updates |
 | `NEXT_PUBLIC_SITE_URL` (optional on Vercel) | Canonical URLs, sitemap, robots, reset link origin fallback. On Vercel it auto-uses the system production domain (`club-t3-gym.vercel.app`); set it only when a custom domain is attached. Locally `.env.local` keeps `http://localhost:3000`. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Only used by `npm run admin:create` (not by runtime login) |
-| Optional: `RAZORPAY_*`, `META_*`, `SMS_*`, etc. | Payments / tracking / notifications stay disabled until provided |
+| Payments (D-045, optional until go-live): `PAYMENTS_MODE=razorpay`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `ALLOW_MOCK_PAYMENTS=false` | Online checkout + autopay + webhooks. Leave `PAYMENTS_MODE=disabled` (or unset) to keep online payments off. Full runbook in section 2C. |
+| Optional: `META_*`, `SMS_*`, etc. | Tracking / notifications stay disabled until provided |
 
-After adding variables, trigger a new deployment (Vercel redeploys automatically on the next push, or use **Redeploy**). Then check `https://club-t3-gym.vercel.app/api/health` → `db:true`, `supabase:true`.
+After adding variables, trigger a new deployment (Vercel redeploys automatically on the next push, or use **Redeploy**). Then check `https://club-t3-gym.vercel.app/api/health` → `db:true`, `supabase:true`, and `paymentsMode` should read `disabled` (until Razorpay env is added) or `razorpay` (after go-live env).
 
 ---
 
@@ -259,6 +342,13 @@ After adding variables, trigger a new deployment (Vercel redeploys automatically
 - `public.payments` — `gateway` may be `'offline'`; added `payment_mode`, `paid_at`, `recorded_by`, `recorded_by_email`, `reference_note`; `membership_id`/`user_id` are `ON DELETE SET NULL` so bills survive member purge as anonymous ledger rows.
 - `public.t3_purge_removed_accounts()` — security-definer function executable only by `service_role`; deletes memberships + auth user + registry row for removed accounts whose `restore_until` has passed and writes a `member.purged` audit row (`actor_email = 'system:purge'`). Scheduled hourly at `:17` by the `t3-purge-removed-accounts` pg_cron job; also called lazily by the auth/member APIs.
 - `tests/unit/account-rules.test.ts` — 6 unit tests for `lib/account-rules.ts` (email, password, DOB, restore window, payment channel/mode).
+
+### Added by D-045 (`supabase/migrations/0005_payments_funnel.sql`, `0006_webhook_ledger_pending.sql`)
+
+- `public.payments` — new `purpose` (`new` | `renewal` | `switch` | `subscription`, default `new`); unique partial index `payments_razorpay_payment_unique` on `razorpay_payment_id` (a Razorpay payment id can only be recorded once).
+- `public.memberships` — new `razorpay_plan_id`, `subscription_status` (Razorpay subscription state, merged monotonically by webhooks/verify).
+- `public.razorpay_plan_map` — per-mode Razorpay subscription plan mapping: `plan_slug` (→ `membership_plans.slug`), `mode` (`test` | `live`), `razorpay_plan_id`, `period`, `interval_count`, `total_count`, `amount_inr`, timestamps; unique `(plan_slug, mode)`. RLS enabled, revoked from `anon`/`authenticated` (server/service role only). Filled by `npm run razorpay:setup`.
+- `public.webhook_events.processed_at` — nullable with no default: a webhook row is claimed with `processed_at IS NULL` before handling and stamped after fulfillment + audit complete; retries may re-process an unprocessed claim while processed duplicates are skipped.
 
 ---
 
@@ -289,6 +379,10 @@ All routes require `Authorization: Bearer <supabase access token>` and an admin 
 | `POST /api/auth/check-email` | Public — `{email, kind: "admin" \| "member"}` → `not_registered` \| `wrong_kind` \| `removed` \| `active` \| `pending` (rate-limited) |
 | `POST /api/auth/setup` | Public — `{email, kind, date_of_birth, password}` for a pending registry invite; creates the account and signs in |
 | `POST /api/account/[action]` | Member bearer token — `me`, `profile`, `request-plan`; `cancel`/`delete` always 403 `self_cancel_blocked`; removed accounts 403 `account_removed` |
+| `POST /api/checkout` | Public (optional member bearer token) — creates a Razorpay order or subscription from a plan slug using server-side DB pricing; mock only outside production with `ALLOW_MOCK_PAYMENTS=true` |
+| `POST /api/payments/verify` | Public — verifies Razorpay checkout signature, fetches the payment server-side, activates/extends the membership only when `captured` and order/amount/plan match |
+| `GET /api/payments/status?order_id=…` | Public, PII-free payment/membership status for `/payment/success` and `/payment/failed` polling |
+| `POST /api/payments/webhook` | Razorpay webhooks — raw-body HMAC signature required, 256 KB cap, idempotent `webhook_events` ledger; handles payment/order/subscription/refund events (see section 2C) |
 
 ---
 
@@ -316,8 +410,19 @@ All routes require `Authorization: Bearer <supabase access token>` and an admin 
 | Deleted member still appears in Auth → Users | Purge runs hourly via `t3-purge-removed-accounts` (and lazily on auth/member API calls). Check **Audit log** for `member.purged`; if the pg_cron job is missing, run `npm run db:migrate` (migration 0004 is idempotent). |
 | Member's old payment shows as "deleted member" / blank after purge | By design (D-044): purged members' bills stay as anonymous ledger rows so totals are kept. |
 | Member wants to cancel/delete membership in dashboard | Not possible by design (D-044): members cannot cancel/delete themselves. Admin removes the member (30-day restore window) or changes/cancels the membership from the **Memberships** tab. |
-| Online plan purchase not available in member dashboard | Online payments are disabled until Razorpay keys are configured. Member plan actions record a request; settle it at the desk with **Payments → Record offline payment**. |
+| Online plan purchase not available in member dashboard | Online payments are disabled until Razorpay keys are configured on the live deployment (section 2C). Member plan actions record a request; settle it at the desk with **Payments → Record offline payment**. |
+| Checkout shows "Online checkout is opening soon" | `PAYMENTS_MODE` is `disabled` (or no Razorpay keys) on that deployment. Add the Razorpay env vars in Vercel and redeploy (section 2C). |
+| Checkout shows only one-time payment, no autopay option | Expected for guests, or for plans with no `razorpay_plan_map` row for the current key mode, or for durations Razorpay cannot bill exactly (e.g. 18 months). Run `npm run razorpay:setup` with keys for that mode, or the Subscriptions product is not activated on the Razorpay account. |
+| Razorpay webhook events not arriving / membership not extending on autopay | Confirm the webhook URL is `https://<domain>/api/payments/webhook`, the event list includes subscription/refund events, `RAZORPAY_WEBHOOK_SECRET` in Vercel exactly matches the dashboard secret, then check Razorpay Dashboard → Webhooks → delivery logs and `webhook_events` rows. A valid request with no matching event type is recorded as unhandled. |
+| Webhook returns 401/invalid signature | Secret mismatch (test vs live secret, or trailing spaces) — copy the dashboard webhook secret into `RAZORPAY_WEBHOOK_SECRET` and redeploy. |
+| Webhook returns 413 | Body over 256 KB — unexpected payload; check the sender. |
+| Payment succeeded on Razorpay but site shows pending/failed | `/payment/success` and `/payment/failed` poll `/api/payments/status`; the payment is activated by `/api/payments/verify` (return to site) or by the `payment.captured` / `subscription.charged` webhook. Check the payment row and `webhook_events`; never activate manually without matching the gateway payment id. |
+| Autopay subscription cancelled/refunded but next charge attempted | A full refund / membership close sets the mandate cancel best-effort; a failed cancel is audited as `autopay.old_mandate_stop_failed` — cancel the subscription in the Razorpay dashboard too. Stray charges on closed memberships are recorded as `membership_closed` without reactivating. |
+| `npm run razorpay:setup` fails 401/403 | Subscriptions product not enabled on that Razorpay account/mode (Dashboard → Subscriptions → Get Started), or wrong-mode keys. One-time payments keep working without autopay. |
+| `npm run razorpay:setup` says "drift" or creates a new plan | The plan price/duration changed after mapping and Razorpay plans are immutable — the new plan id replaces the mapping; old mandates keep the old price until cancelled/migrated in the Razorpay dashboard (section 2C). |
+| Test card `4100 2800 0000 1007` stuck on "Sending OTP"/popup | In Razorpay test checkout click **Maybe later** on the RBI save-card prompt; a popup page (mock bank) opens — click **Success** there. The main modal may stay on "Sending OTP" while the popup is active. |
+| Test autopay card stuck/rejected at OTP | Razorpay's test RBI tokenisation OTP screen rejects `123456` and rate-limits repeated attempts; test autopay manually in the Razorpay test dashboard/checkout or after go-live. |
 
 ---
 
-_Last updated: 2026-12-30 (D-044 auth split, member lifecycle, member billing dashboard, offline payments; D-043 keep me signed in)._
+_Last updated: 2026-12-31 (D-045 Razorpay payments funnel + test/live runbook; D-044 follow-up Member Login visibility fix; D-044 auth split, member lifecycle, member billing dashboard, offline payments; D-043 keep me signed in)._

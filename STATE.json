@@ -8,8 +8,8 @@
   },
   "session": {
     "started": "2026-12-25",
-    "last_updated": "2026-12-30 (D-044 email-first admin/member signup + login, member lifecycle with 30-day restore, member billing dashboard, admin offline payments LIVE in 9a7ecb2)",
-    "current_task": "D-044 LIVE in 9a7ecb2 (pushed 2026-12-30; docs updated): auth split (/account/login, /account/signup, /admin/signup, /api/auth/check-email + setup), account_registry-driven admin invites + member add/remove/restore/purge (30-day window; members cannot self-delete), member billing dashboard (current plan, upcoming payment, facilities, plan requests, past bills w/ mode, offline/online), admin Members tab + offline payment recording (payments.manage). Migration 0004_auth_members_billing.sql applied via npm run db:migrate (Supabase MCP not connected; file saved in supabase/migrations/). Local: tsc 0, vitest 113/113 (10 files), build 0, Playwright d044 QA 87/87, DB clean; live 37/37 checks (26 routes 200, check-email states, new chunks, health ok/db/supabase). Awaiting owner feedback. Remaining work: 3D asset QA gate (0 passes, unchanged), owner blanks in BLANK_FIELDS.md, Supabase dashboard-only steps (reset-password email template, real-email admin, SMTP/rate limit, optional min password length)."
+    "last_updated": "2026-12-31 (D-045 Razorpay payments funnel + goal photo fix + login visibility fix LIVE in 057fe97 / e9b7253)",
+    "current_task": "D-045 LIVE in 057fe97 (pushed 2026-12-31; docs synced): Razorpay payment funnel (one-time orders + autopay subscriptions via per-mode razorpay_plan_map, fail-closed verify, HMAC-verified webhook with processed_at ledger, refunds + mandate stop audit, monotonic subscription lifecycle), server-authoritative checkout pricing, admin mandate cancellation on membership close/remove/purge, rate limits, goal photos eager-preload + week cache headers; login visibility fix e9b7253 (Member Login in desktop header, mobile menu and mobile 4-button bar). Local test mode: tsc 0, vitest 144/144 (11 files), build 0, signed webhook/lifecycle E2E passed, one-time test card success + failure E2E passed (real Razorpay test checkout); migrations 0005 + 0006 applied; test-mode subscription plans mapped; QA test rows cleaned from DB. Live: health ok/db/supabase true, paymentsMode disabled, live-check 14/14 (login visible desktop + mobile, goal cache header, D-045 checkout chunk served). Honest limits: real browser autopay mandate blocked by RBI tokenization OTP, UPI QR-only in test modal (no VPA entry), real Razorpay dashboard webhook delivery not observed; live Razorpay keys/env/webhook/live plan mapping are owner actions (docs/ADMIN_GUIDE.md section 2C). Remaining: 3D asset QA gate (0 passes unchanged), owner blanks, Supabase dashboard-only steps."
   },
   "environment": {
     "os": "Windows (win32)",
@@ -453,6 +453,92 @@
       "db_after_cleanup": "0 QA audit rows; registry only admin@clubt3gym.local (admin active) + member.qa@clubt3gym.local (member active); 0 memberships; 2 payments, 2 profiles, 2 auth users (pre-existing)",
       "live": "37/37 checks (d044/live-check.mjs, live-check.log): 26/26 routes 200 incl. /account/login, /account/signup, /admin/signup, /api/auth/* (POST check-email 200); health ok:true db:true supabase:true paymentsMode disabled; check-email live unknown member -> not_registered, member email on admin signup -> wrong_kind, upper-case admin email -> active; /account/login, /account/signup, /admin/signup chunks contain new UI strings; deployed /admin chunks contain \"Record offline payment\", \"Delete permanently\", \"Restore\"; /account links to login + signup; no service-role/DB URL in public HTML",
       "limits": "no real phone hardware; no live mutation/sign-in against production DB (all mutation QA local server + same DB with test emails cleaned); online payments disabled (member plan request -> admin offline payment); Supabase MCP not connected so migration applied via db:migrate; restore days clamped 0-30; dashboard-only Supabase steps still open"
+    },
+    "d044_login_visibility": {
+      "date": "2026-12-31",
+      "commit": "e9b7253",
+      "status": "LIVE",
+      "change": "SiteHeader: Member Login in desktop header (phone/Call moved to xl:) + Member Login/Member Sign Up in mobile menu sheet; MobileActionBar: 4 columns Call / WhatsApp / Login / Membership.",
+      "verification": "Local Playwright breakpoint QA 360-1920 px + npx tsc --noEmit exit 0; live check 14/14 on 2026-12-31 13:21 UTC (desktop header Member Login visible; mobile bottom bar CALL WHATSAPP LOGIN MEMBERSHIP; mobile menu Member Login + Member Sign Up links; 0 horizontal overflow at 390x844)."
+    },
+    "d045": {
+      "date": "2026-12-31",
+      "decision": "D-045",
+      "commit": "057fe97",
+      "status": "LIVE (code + build deployed; live paymentsMode=disabled until owner adds Vercel Razorpay env + live keys)",
+      "owner_request": "Goal photos slow-loading fix; fully working high-security Razorpay funnel (one-time, recurring/autopay, failures, cards/UPI tested) in test mode, handover-ready for live.",
+      "migrations": [
+        "supabase/migrations/0005_payments_funnel.sql (applied via npm run db:migrate)",
+        "supabase/migrations/0006_webhook_ledger_pending.sql (applied via npm run db:migrate)"
+      ],
+      "files": [
+        "lib/payments.ts",
+        "lib/fulfillment.ts",
+        "lib/rate-limit.ts",
+        "lib/content.ts",
+        "lib/auth.ts",
+        "lib/account-rules.ts",
+        "lib/validation.ts",
+        "app/api/payments/webhook/route.ts",
+        "app/api/payments/verify/route.ts",
+        "app/api/payments/status/route.ts",
+        "app/api/checkout/route.ts",
+        "app/api/admin/[resource]/route.ts",
+        "app/api/auth/[action]/route.ts",
+        "app/api/account/[action]/route.ts",
+        "app/(site)/checkout/page.tsx",
+        "components/forms/CheckoutClient.tsx",
+        "components/forms/PaymentStatusClient.tsx",
+        "components/home/AfterJourney.tsx",
+        "components/account/AccountClient.tsx",
+        "components/account/SignupFlow.tsx",
+        "next.config.ts",
+        "package.json",
+        "scripts/razorpay-setup.mjs",
+        "supabase/migrations/0005_payments_funnel.sql",
+        "supabase/migrations/0006_webhook_ledger_pending.sql",
+        "tests/unit/payments.test.ts",
+        "tests/unit/fulfillment.test.ts",
+        "tests/unit/rate-limit.test.ts",
+        "tests/unit/account-rules.test.ts",
+        ".env.example"
+      ],
+      "checks": {
+        "local_typecheck": "npx tsc --noEmit exit 0",
+        "local_unit_tests": "npx vitest run 144/144 pass (11 files)",
+        "local_build": "npm run build exit 0 (~18:11 IST)",
+        "local_server": "next start 127.0.0.1:3111 with test Razorpay keys; /api/health ok paymentsMode razorpay supabase true database true; stopped afterwards",
+        "goal_photos": "requested early (~12.8 s desktop / ~8.6 s phone), complete before #goals visible, naturalWidth=1400, no console/page errors; /images/gallery/:path* Cache-Control public, max-age=604800, stale-while-revalidate=604800",
+        "webhook_lifecycle_e2e": "d047/webhook-e2e.mjs passed: signatures, 256KB/32KB 413, unhandled ledger + duplicate skip + single audit, subscription.charged pending settle + IST term + auto-renew + attach, duplicate/same payment id idempotency, partial refund audit-only, renewal extends expiry + captured purpose=subscription method upi row, amount mismatch rejected + audited, paused/resumed/halted/delayed-activated monotonic, cancelled keeps time and delayed auth cannot revive, final charge credits month while cancelled, full refund refunds payment+membership + mandate cancel attempted/audited + stray charge membership_closed no reactivation, refund.status transitions",
+        "one_time_card_success": "real Razorpay test checkout: order order_UIfBjsCeQ2m5wE, payment pay_UIfBwywfJAg0Pl; POST /api/payments/verify 200 captured; payment purpose=new method=card; membership active 2026-12-31 -> 2027-01-31 IST auto_renew=false; /payment/success PAYMENT CONFIRMED / YOUR MEMBERSHIP IS ACTIVE / Rs 1,499",
+        "one_time_card_failure": "order order_UIfDL161Cx8VEt purpose=renewal error card 4100 2800 0000 0009, mock-bank Failure: checkout retry shown, site stayed on /checkout, no verify call, payment row created/no gateway payment id, membership unchanged active",
+        "upi": "test-mode standard checkout shows only UPI QR (no VPA input); QR decodes to upi://pay?...pa=random@razorpay...; no UPI payment completed; code method-agnostic, webhook E2E covers method upi charge",
+        "autopay_browser": "blocked headlessly: test card 4718 6091 0820 4366 -> RBI save-card OTP screen (123456 rejected, 429 rate-limited, Skip OTP once 500); EMandate needs real bank account; hosted page hCaptcha. Owner manual test recommended; server-side lifecycle covered by signed webhook E2E"
+      },
+      "test_mode_setup": {
+        "env_local": "PAYMENTS_MODE=razorpay with rzp_test_... keys and rotated 48-hex RAZORPAY_WEBHOOK_SECRET (not in repo)",
+        "plan_map_test": {
+          "ignite-monthly": "plan_UIdpe5JjUG8DXi",
+          "momentum-quarterly": "plan_UIdpf9C7A0rL2Y",
+          "elite-annual": "plan_UIdpgGOHdMR5df"
+        },
+        "setup_script": "npm run razorpay:setup -- --dry-run -> 3 mapped/skipped, drift detection active",
+        "webhook_dashboard": "registered in test mode to a temporary Cloudflare quick tunnel to the local server (stopped after QA; not a production URL); 14 events: payment.captured, payment.failed, order.paid, subscription.authenticated, subscription.activated, subscription.resumed, subscription.paused, subscription.halted, subscription.cancelled, subscription.completed, subscription.charged, refund.created, refund.processed, refund.failed"
+      },
+      "qa_db_cleanup": "removed qa.d047.member@example.com auth user/profile, QA memberships + payments, sim_* webhook_events rows and D-045 test audit rows; verified payments 29, memberships 27, webhook_events 0; razorpay_plan_map keeps 3 test-mode mappings",
+      "live": {
+        "commit": "057fe97",
+        "vercel_status": "success 2026-12-31 13:18:07 UTC",
+        "checked_at": "2026-12-31 13:21-13:22 UTC",
+        "result": "d047/live-check.mjs 14/14 pass: /api/health 200 ok db true supabase true paymentsMode disabled; desktop header Member Login visible; mobile bottom bar CALL WHATSAPP LOGIN MEMBERSHIP, mobile menu Member Login + Member Sign Up, 0 overflow; /checkout disabled message and no raw form; /api/payments/status unknown order 404; /images/gallery/goal-strength.webp 200 image/webp cache public max-age=604800 stale-while-revalidate=604800; /checkout client chunk contains auto-pay"
+      },
+      "limits": [
+        "Real Razorpay dashboard webhook delivery not observed in webhook_events during test payment; signed POST via public tunnel returned 200 and signed E2E passes; verify in Razorpay Dashboard -> Webhooks delivery logs after setting production URL",
+        "Real browser autopay mandate not completed headlessly (RBI tokenisation OTP / Skip OTP 500); owner manual test in test mode recommended",
+        "UPI QR-only in test mode with random@razorpay test VPA, no VPA entry; no UPI payment completed in modal",
+        "Live Razorpay keys, Vercel env vars, production webhook URL/secret and live plan mapping (npm run razorpay:setup with live keys) still needed for live payments (docs/ADMIN_GUIDE.md section 2C)",
+        "Test-mode Razorpay checkout endpoints rate-limit automated attempts; no real phone hardware test"
+      ]
     }
   },
   "open_blockers": [
@@ -465,7 +551,7 @@
     "Blender 5.3.1 not installed (5.3.0 used, D-002).",
     "Non-public DB residue from an earlier integration-test run left in Supabase: 28 audit_logs rows (2026-12-25) and QA member profile 'ITest Member' / phone 9876500005 (not shown publicly); clean manually or via a future integration run.",
     "Supabase pooler intermittently times out from this machine (pages fall back safely; QA console noise); not a code bug but makes DB-backed QA flaky.",
-    "Vercel env keys for payments/meta/SMS still not provided/active: Razorpay, Meta Pixel/CAPI, SMS/OTP, lead-notification channel - those features stay in safe disabled modes on the live site (database + Supabase auth keys are now live).",
+    "Vercel env keys for Meta Pixel/CAPI, SMS/OTP, lead-notification channel still absent (stay safely disabled). Razorpay test-mode keys/webhook are configured ONLY in local .env.local for D-045 QA; Vercel still has no Razorpay env, so live payments remain disabled. Live handover needs owner: Vercel env (PAYMENTS_MODE=razorpay, RAZORPAY_KEY_ID/SECRET live, RAZORPAY_WEBHOOK_SECRET, ALLOW_MOCK_PAYMENTS=false), live Razorpay webhook URL https://club-t3-gym.vercel.app/api/payments/webhook with same secret + 14 events, and npm run razorpay:setup with live keys -> live plan map (docs/ADMIN_GUIDE.md section 2C).",
     "D-032 admin dashboard (live): Vercel env vars now present and live /admin renders the login page; owner still needs a real-email admin (admin@clubt3gym.local cannot receive reset emails) and Supabase redirect allowlist + pasted reset email template to use forgot/reset password in production.",
     "D-032 password reset for owner: admin@clubt3gym.local is rejected by Supabase as an invalid email (email_address_invalid) so reset emails cannot reach it; needs a real-email admin (optionally super admin) or changing the user's email, plus Supabase redirect allowlist + pasted email template (supabase/email-templates/reset-password.html); default Supabase email service is rate-limited ~2/hour unless own SMTP is configured.",
     "D-032 new-admin/API passwords require >= 6 chars (Supabase project minimum); the owner PIN only exists because it was set directly in DB. Lower Supabase min password length to 4 only if 4-digit PINs are wanted.",
@@ -473,9 +559,13 @@
     "D-044: Supabase MCP was not connected in this session; migration 0004_auth_members_billing.sql is saved in supabase/migrations/ and was applied with npm run db:migrate (owner can paste the same idempotent file into the Supabase SQL editor).",
     "D-044: online member payment is still disabled (PAYMENTS_MODE=disabled, no Razorpay keys); a member Buy/Switch records a requested plan and the admin settles it with Payments -> Record offline payment. With payments enabled, request-plan returns the /checkout redirect instead.",
     "D-044: member self-cancel/delete is blocked by design (403 self_cancel_blocked); only admins can remove members (30-day restore window, hourly pg_cron purge + lazy purge on auth/member requests). Payment rows survive purge as anonymous ledger records.",
-    "D-044 dashboard-only Supabase steps still open: reset-password email template, real-email admin, SMTP / email rate limit, optional minimum password length (new signups require 8+ chars with letter + number)."
+    "D-044 dashboard-only Supabase steps still open: reset-password email template, real-email admin, SMTP / email rate limit, optional minimum password length (new signups require 8+ chars with letter + number).",
+    "D-045 honest limits: real browser autopay mandate not completed headlessly (Razorpay RBI tokenisation OTP rejected / Skip OTP 500); owner manual test in Razorpay test mode recommended. Server-side autopay lifecycle is covered by the signed webhook E2E.",
+    "D-045 honest limits: Razorpay test-mode checkout shows UPI as QR-only with test VPA random@razorpay (no UPI ID/VPA field), so a UPI payment was not completed in the modal; verify and webhook code is method-agnostic and webhook E2E covers method upi charges.",
+    "D-045 honest limits: real Razorpay dashboard webhook delivery was not observed in webhook_events during the test payment (quick tunnel logged no requests; own signed POST via the tunnel returned 200). Confirm delivery in Razorpay Dashboard -> Webhooks -> delivery logs after configuring the production URL.",
+    "D-045 live handover pending: live Razorpay keys, Vercel env vars, production webhook URL + secret, live Razorpay subscription plan mapping (npm run razorpay:setup with live keys), then re-test live payments and webhook delivery (docs/ADMIN_GUIDE.md section 2C)."
   ],
-  "next_action": "D-044 is LIVE in 9a7ecb2 (docs synced; owner replied in Hinglish). Awaiting owner feedback on D-044 (auth split, member lifecycle, member dashboard, offline payments). Next priorities if no new owner request: 3D asset QA gate (0 passes; needs re-authored geometry/materials in Blender), owner answers for BLANK_FIELDS.md (final plan confirmation, trainers/consent, Sunday hours, GSTIN/billing, refund/privacy, Google listing, wall-art placement), Supabase dashboard-only setup (real-email admin, reset template, redirect allowlist, SMTP), Razorpay/Meta/SMS keys only when owner approves.",
+  "next_action": "D-045 code + docs synced; live 057fe97 verified 14/14 (login visibility e9b7253 live, payments still disabled on Vercel). Owner next: (1) optionally manual test autopay + UPI in Razorpay test mode; (2) for live payments add Vercel env vars + live Razorpay webhook + run npm run razorpay:setup with live keys (docs/ADMIN_GUIDE.md 2C) and confirm webhook delivery logs; (3) owner blanks in BLANK_FIELDS.md, Supabase dashboard steps. 3D asset QA gate remains 0 passes (unchanged).",
   "database": {
     "provider": "Supabase project (url/keys in .env.local, not recorded here)",
     "public_plans_after_d034": "3 launch plans active + VERIFIED (owner-approved placeholders D-034): ignite-monthly ₹1,499/1mo, momentum-quarterly ₹3,999/3mo, elite-annual ₹11,999/12mo; founding-19 remains active=false TERMS_PENDING; integration-test residue left untouched (see cleanup_2026_12_26)",
@@ -498,7 +588,26 @@
         "remaining_rows": 7
       }
     },
-    "connectivity_note": "Supabase pooler intermittently times out from this machine (DNS + TCP ok, then write CONNECT_TIMEOUT); pages fall back via safeQuery and stay HTTP 200; dev-mode QA can then log the app's own '[db] query failed' console line. Final runs 11:02-11:07 IST 2026-12-26 had no DB warnings."
+    "connectivity_note": "Supabase pooler intermittently times out from this machine (DNS + TCP ok, then write CONNECT_TIMEOUT); pages fall back via safeQuery and stay HTTP 200; dev-mode QA can then log the app's own '[db] query failed' console line. Final runs 11:02-11:07 IST 2026-12-26 had no DB warnings.",
+    "payments_2026_12_31": {
+      "decision": "D-045",
+      "migrations_applied": [
+        "0005_payments_funnel.sql",
+        "0006_webhook_ledger_pending.sql"
+      ],
+      "plan_map_test": {
+        "ignite-monthly": "plan_UIdpe5JjUG8DXi",
+        "momentum-quarterly": "plan_UIdpf9C7A0rL2Y",
+        "elite-annual": "plan_UIdpgGOHdMR5df"
+      },
+      "plan_map_live": "none yet - run npm run razorpay:setup with live keys",
+      "after_cleanup": {
+        "payments": 29,
+        "memberships": 27,
+        "webhook_events": 0
+      },
+      "note": "D-045 QA user/memberships/payments/sim webhook rows/test audit rows removed; pre-existing D-044 data untouched"
+    }
   },
   "deployment": {
     "vercel": {
@@ -506,9 +615,9 @@
       "project": "club-t3-gym",
       "git_repo": "https://github.com/saritchakraborty09012012/Sample-Gym.git",
       "branch": "main",
-      "live_commit": "9a7ecb2",
+      "live_commit": "057fe97",
       "first_commit": "81b6d41",
-      "status": "LIVE 9a7ecb2 (D-044 auth split + member lifecycle + member billing dashboard + admin offline payments, pushed 2026-12-30; live verified 37/37: 26 routes 200 incl. /account/login /account/signup /admin/signup, /api/health 200 ok/db/supabase true payments disabled, check-email unknown->not_registered / member-on-admin->wrong_kind / upper-case admin->active, new chunks contain login/signup/offline-payment strings; local d044 QA 87/87, vitest 113/113) | LIVE c151956 (D-043 admin Keep me signed in + lowercase email, pushed 2026-12-30; live /admin client chunk has \"Keep me signed in\" + lowercase hint; local d043 36/36, vitest 107/107) | live (latest commit 82940ad D-042 runtime PBR material pass, pushed 2026-12-29 ~14:42 IST; live 2026-12-29: /textures/pbr/* 14/14 200 image/webp immutable, /api/health 200 ok/db/supabase true payments disabled, 20/20 routes 200, probe mansion p0.34 28.0 / p0.40 33.3, strength 52.3, cardio 66.1, studio 63.4, join 57.7, no pill, errs [] - live same-code values match local pass 3; D-041 b67539c live 2026-12-28: skyO 1 at p<=0.22, 0.844 @0.24, 0.5 @0.26, 0.156 @0.28, 0 hidden from 0.30 on desktop + mobile, chapter 04 3D from p=0.32, 20/20 routes 200, health 200). Prior: D-040 42f16f5, serving from ~2026-12-27 17:10 IST; live textmotion 1700x1000 DPR 2: idle GL 0 draws/0 clears per s, arrival wheel avg 17.81 ms / p95 17.2 / p99 33.2 / 3 of 131 > 33 ms / 0 reversals / 0 long tasks, goals wheel avg 21.3 ms / p95 17.2 / layoutMs 19.8 / layoutCount 12 / 0 long tasks, scroll up to journey 2,304 draws/s; live mobile 390x844 DPR 3 idle GL 0/0, arrival avg 20.0 / p95 33.3, goals avg 22.6 / p95 33.5, resumed 7,930 draws/s; live vs local resume renders identical; 21/21 routes incl. /api/health 200, health ok/db/supabase true, payments disabled; Vercel commit-status API rate-limited after 16:53 IST so cutover time from direct idle-GL probes: old build 26,631-30,149 draws/3 s through 17:09:44 IST, new build from 17:10:30 IST). Prior: D-039 cac3196 (Vercel success 15:09:30 IST; 16/16 routes 200; 16/16 draco models net=1, 5,516 KB wire; jump-strength bright +0.96 s desktop / +1.17 s mobile 4G), D-038 daad5b8 (live 00:51:50 IST, live check 51/51), D-037 a1df68f (00:26:58 IST), D-036 b02c97b (22:13:40 IST), D-035 c9d8280 (20:50:42 IST), D-034 18a025c (18:17:54 IST), D-033 7d631ae (17:04:26 IST), D-032 e03cacc (13:52 IST).",
+      "status": "LIVE 057fe97 (2026-12-31; D-045 Razorpay payments funnel + fast goal photos + login visibility fix e9b7253; Vercel deploy success 13:18:07 UTC, live-check 14/14 at 13:21-13:22 UTC: health ok/db/supabase true paymentsMode disabled, desktop header Member Login visible, mobile bottom bar CALL WHATSAPP LOGIN MEMBERSHIP + menu Member Login/Sign Up, checkout disabled message, goal image 200 webp cache max-age=604800, D-045 checkout chunk auto-pay; live payments stay disabled until Vercel Razorpay env + live keys) | LIVE 9a7ecb2 (D-044 auth split + member lifecycle + member billing dashboard + admin offline payments, pushed 2026-12-30; live verified 37/37: 26 routes 200 incl. /account/login /account/signup /admin/signup, /api/health 200 ok/db/supabase true payments disabled, check-email unknown->not_registered / member-on-admin->wrong_kind / upper-case admin->active, new chunks contain login/signup/offline-payment strings; local d044 QA 87/87, vitest 113/113) | LIVE c151956 (D-043 admin Keep me signed in + lowercase email, pushed 2026-12-30; live /admin client chunk has \"Keep me signed in\" + lowercase hint; local d043 36/36, vitest 107/107) | live (latest commit 82940ad D-042 runtime PBR material pass, pushed 2026-12-29 ~14:42 IST; live 2026-12-29: /textures/pbr/* 14/14 200 image/webp immutable, /api/health 200 ok/db/supabase true payments disabled, 20/20 routes 200, probe mansion p0.34 28.0 / p0.40 33.3, strength 52.3, cardio 66.1, studio 63.4, join 57.7, no pill, errs [] - live same-code values match local pass 3; D-041 b67539c live 2026-12-28: skyO 1 at p<=0.22, 0.844 @0.24, 0.5 @0.26, 0.156 @0.28, 0 hidden from 0.30 on desktop + mobile, chapter 04 3D from p=0.32, 20/20 routes 200, health 200). Prior: D-040 42f16f5, serving from ~2026-12-27 17:10 IST; live textmotion 1700x1000 DPR 2: idle GL 0 draws/0 clears per s, arrival wheel avg 17.81 ms / p95 17.2 / p99 33.2 / 3 of 131 > 33 ms / 0 reversals / 0 long tasks, goals wheel avg 21.3 ms / p95 17.2 / layoutMs 19.8 / layoutCount 12 / 0 long tasks, scroll up to journey 2,304 draws/s; live mobile 390x844 DPR 3 idle GL 0/0, arrival avg 20.0 / p95 33.3, goals avg 22.6 / p95 33.5, resumed 7,930 draws/s; live vs local resume renders identical; 21/21 routes incl. /api/health 200, health ok/db/supabase true, payments disabled; Vercel commit-status API rate-limited after 16:53 IST so cutover time from direct idle-GL probes: old build 26,631-30,149 draws/3 s through 17:09:44 IST, new build from 17:10:30 IST). Prior: D-039 cac3196 (Vercel success 15:09:30 IST; 16/16 routes 200; 16/16 draco models net=1, 5,516 KB wire; jump-strength bright +0.96 s desktop / +1.17 s mobile 4G), D-038 daad5b8 (live 00:51:50 IST, live check 51/51), D-037 a1df68f (00:26:58 IST), D-036 b02c97b (22:13:40 IST), D-035 c9d8280 (20:50:42 IST), D-034 18a025c (18:17:54 IST), D-033 7d631ae (17:04:26 IST), D-032 e03cacc (13:52 IST).",
       "fix": "vercel.json framework=nextjs + buildCommand=npm run build (D-030); initial deployment served public/ static only -> 404 on app routes",
       "env": "Configured as of 2026-12-26 18:19 IST: live /api/health = ok:true, db:true, supabase:true, paymentsMode:disabled, meta pixel/capi false; live /admin 200 noindex without config notice. Online payments/Meta/SMS still disabled pending keys.",
       "custom_domain": "none attached",
