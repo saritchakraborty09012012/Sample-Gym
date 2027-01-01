@@ -150,7 +150,7 @@ export default function PaymentStatusClient({ mode }: { mode: 'success' | 'faile
   // A captured payment is only a finished success when the membership it paid for is actually active.
   // A payment captured against a closed (cancelled/refunded) or otherwise inactive membership must never
   // show "membership is active" — it is parked for the gym to check with Razorpay and refund.
-  const membershipNotActive = paymentReceived && ms !== '' && !['active', 'expiring'].includes(ms);
+  const membershipNotActive = paymentReceived && !['active', 'expiring'].includes(ms);
   const captured = paymentReceived && !membershipNotActive;
   const refundPending = st === 'refund_pending';
   const failed = st === 'failed' || st === 'cancelled' || st === 'refunded';
@@ -283,12 +283,12 @@ export default function PaymentStatusClient({ mode }: { mode: 'success' | 'faile
           <h2 className="display-italic mt-2 text-3xl text-paper md:text-4xl">
             {ms === 'cancelled' || ms === 'refunded'
               ? 'Your payment was received, but this membership is closed.'
-              : 'Your payment was received, but the membership is not active yet.'}
+              : 'Your payment was received, but the membership is not active.'}
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-muted">
-            No membership was activated for this payment. Call the gym with your order reference{' '}
-            <span className="font-mono text-paper">{orderId}</span> — the team will check it with Razorpay and process a
-            refund to the original payment method where due.
+            No active membership is linked to this payment right now. Call the gym with your order reference{' '}
+            <span className="font-mono text-paper">{orderId}</span> — the team will check it with Razorpay and resolve it:
+            activate the membership if it is valid, or process a refund to the original payment method where due.
           </p>
           {typeof data?.amount_inr === 'number' ? (
             <p className="mt-2 text-xs text-muted">
