@@ -10,6 +10,9 @@ import { NAV_LINKS, SITE } from '@/lib/site';
 
 const MENU_LINKS = [...NAV_LINKS, { href: '/join', label: 'Membership Enquiry' }];
 
+/** D-048: stable hooks so the T3 Guide tour can show users exactly which header tab to tap. */
+const navSlug = (href: string) => (href === '/' ? 'home' : href.replace(/^\//, ''));
+
 export default function SiteHeader() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -56,6 +59,7 @@ export default function SiteHeader() {
             <Link
               key={l.href}
               href={l.href}
+              data-guide-id={`nav-${navSlug(l.href)}`}
               className={clsx(
                 'rounded-full px-3 py-2 text-sm font-semibold transition-colors xl:px-3.5',
                 isActive(l.href) ? 'bg-white/10 text-volt' : 'text-paper/80 hover:bg-white/5 hover:text-paper',
@@ -82,6 +86,7 @@ export default function SiteHeader() {
           </Link>
           <button
             type="button"
+            data-guide-id="nav-toggle"
             className={clsx(
               'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-colors active:scale-95 lg:hidden',
               open ? 'border-volt bg-volt text-ink' : 'border-white/15 bg-white/[0.04] text-paper',
@@ -109,6 +114,7 @@ export default function SiteHeader() {
                   <Link
                     key={l.href}
                     href={l.href}
+                    data-guide-id={`nav-m-${navSlug(l.href)}`}
                     onClick={() => setOpen(false)}
                     aria-current={active ? 'page' : undefined}
                     className={clsx(

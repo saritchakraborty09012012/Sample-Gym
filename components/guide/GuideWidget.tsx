@@ -53,11 +53,24 @@ const IN_PANEL_NUDGES = [
   'Want the full walkthrough? Tap Tour.',
   "I'm still here if you need a hand - just ask.",
 ] as const;
+/** D-048: the help offer beside the mascot never goes blank - the next line replaces the current one in place. */
+const NUDGE_FIRST_DELAY_MS = 2600;
+const NUDGE_ROTATE_MS = 6500;
+
+/** D-048: public header tabs (NAV_LINKS) the guide can visibly tap to teach users how to reach a page. */
+const HEADER_NAV: Record<string, { id: string; label: string }> = {
+  '/': { id: 'home', label: 'Home' },
+  '/programs': { id: 'programs', label: 'Programs' },
+  '/membership': { id: 'membership', label: 'Membership' },
+  '/gallery': { id: 'gallery', label: 'Gallery' },
+  '/trial': { id: 'trial', label: 'Free Trial' },
+  '/contact': { id: 'contact', label: 'Contact' },
+};
 
 type ChatMsg = StoredGuideMessage;
 type ViewMode = 'chat' | 'history';
 type TourState = { index: number; total: number };
-type HighlightBox = { x: number; y: number; w: number; h: number; label: string; annotation?: boolean };
+type HighlightBox = { x: number; y: number; w: number; h: number; label: string; annotation?: boolean; labelBelow?: boolean };
 
 function clamp(v: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, v));
@@ -159,6 +172,34 @@ async function settleRect(el: HTMLElement, maxMs: number): Promise<DOMRect> {
   return el.getBoundingClientRect();
 }
 
+/**
+ * D-048: waits for a smooth scroll to actually finish before a target rect is measured.
+ * settleRect alone could catch a brief pause mid-scroll and return a rect far outside the viewport,
+ * which made the mascot give up on a valid target and park at its corner with nothing highlighted.
+ */
+async function waitForScrollSettle(targetTop: number | null, maxMs: number, stillActive: () => boolean): Promise<void> {
+  if (targetTop === null) return;
+  const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  const goal = clamp(targetTop, 0, maxScroll);
+  const start = performance.now();
+  let lastY = window.scrollY;
+  let quiet = 0;
+  await sleep(60);
+  while (performance.now() - start < maxMs && stillActive()) {
+    const y = window.scrollY;
+    if (Math.abs(y - goal) <= 2) return;
+    if (Math.abs(y - lastY) < 0.5) {
+      quiet += 1;
+      // Several quiet checks in a row means the scroll has stopped (page end, user took over, etc.).
+      if (quiet >= 7) return;
+    } else {
+      quiet = 0;
+    }
+    lastY = y;
+    await sleep(50);
+  }
+}
+
 function boxFromRect(rect: DOMRect, vw: number, vh: number): { x: number; y: number; w: number; h: number } {
   const pad = 6;
   const x = Math.max(4, rect.left - pad);
@@ -225,6 +266,8 @@ export default function GuideWidget() {
   const [nudgeIndex, setNudgeIndex] = useState(0);
   const [nudgeVisible, setNudgeVisible] = useState(false);
   const [tipIndex, setTipIndex] = useState(0);
+  const [tourNav, setTourNav] = useState<{ label: string } | null>(null);
+  const [vp, setVp] = useState({ w: 0, h: 0 });
 
   const pathnameRef = useRef(pathname);
   const roleRef = useRef<GuideRole>('guest');
@@ -358,6 +401,7 @@ export default function GuideWidget() {
     runSeqRef.current += 1;
     runActiveRef.current = false;
     setHighlight(null);
+    setTourNav(null);
     setPointing(false);
   }, []);
 
@@ -421,6 +465,14 @@ export default function GuideWidget() {
     return () => window.clearTimeout(t);
   }, []);
 
+  // Viewport size for positioning the speech bubble next to the mascot while it is pointing.
+  useEffect(() => {
+    const sync = () => setVp({ w: window.innerWidth, h: window.innerHeight });
+    sync();
+    window.addEventListener('resize', sync);
+    return () => window.removeEventListener('resize', sync);
+  }, []);
+
   useEffect(() => {
     const onResize = () => {
       if (!pointingRef.current && !runActiveRef.current) goIdle();
@@ -454,33 +506,32 @@ export default function GuideWidget() {
     if (box) box.scrollTop = box.scrollHeight;
   }, [open, view, messages, busy, greeting]);
 
-  // Rotating proactive nudge beside the mascot while the panel is closed (never while pointing).
+  // Proactive help offer beside the mascot while the panel is closed (never while pointing).
+  // D-048: once shown it stays on screen and rotates its text in place, so there is never a blank gap.
   useEffect(() => {
     if (open || pointing || !placed) {
       setNudgeVisible(false);
       return;
     }
     let cancelled = false;
-    let showTimer = 0;
-    let hideTimer = 0;
-    const schedule = (delay: number) => {
-      showTimer = window.setTimeout(() => {
-        if (cancelled) return;
-        setNudgeIndex(nudgeIdxRef.current % PROACTIVE_NUDGES.length);
-        setNudgeVisible(true);
-        hideTimer = window.setTimeout(() => {
-          if (cancelled) return;
-          setNudgeVisible(false);
-          nudgeIdxRef.current += 1;
-          schedule(11000);
-        }, 6500);
-      }, delay);
+    let firstTimer = 0;
+    let rotateTimer = 0;
+    const rotate = () => {
+      if (cancelled) return;
+      nudgeIdxRef.current += 1;
+      setNudgeIndex(nudgeIdxRef.current % PROACTIVE_NUDGES.length);
+      rotateTimer = window.setTimeout(rotate, NUDGE_ROTATE_MS);
     };
-    schedule(2600);
+    firstTimer = window.setTimeout(() => {
+      if (cancelled) return;
+      setNudgeIndex(nudgeIdxRef.current % PROACTIVE_NUDGES.length);
+      setNudgeVisible(true);
+      rotateTimer = window.setTimeout(rotate, NUDGE_ROTATE_MS);
+    }, NUDGE_FIRST_DELAY_MS);
     return () => {
       cancelled = true;
-      window.clearTimeout(showTimer);
-      window.clearTimeout(hideTimer);
+      window.clearTimeout(firstTimer);
+      window.clearTimeout(rotateTimer);
     };
   }, [open, pointing, placed]);
 
@@ -498,7 +549,7 @@ export default function GuideWidget() {
 
   useEffect(() => {
     if (open && view === 'chat') resizeInput();
-  }, [input, open, view, resizeInput]);
+  }, [input, open, view, pointing, resizeInput]);
 
   /* ── Guided tour (server-scoped steps) ─────────────────────────── */
 
@@ -507,6 +558,7 @@ export default function GuideWidget() {
     runSeqRef.current += 1;
     runActiveRef.current = false;
     setTour(null);
+    setTourNav(null);
     setHighlight(null);
     setPointing(false);
     setView('chat');
@@ -529,6 +581,70 @@ export default function GuideWidget() {
     }, 2600);
   }, [clearEmotionTimer, goIdle, saveCurrent, setEmotion, setMessagesSync]);
 
+  /**
+   * D-048: teaches navigation by example - highlights the real header tab, waits so the user sees it,
+   * flashes a press effect on it and taps it (opening the mobile menu first when the desktop nav is hidden).
+   * Returns true once the destination path is reached; false when no header nav is on screen (caller falls back to routing).
+   */
+  const demoHeaderNav = useCallback(
+    async (
+      nav: { id: string; label: string; path: string },
+      label: string,
+      stillActive: () => boolean,
+    ): Promise<boolean> => {
+      let openedMenu = false;
+      let navigated = false;
+      const usable = (el: HTMLElement | null): el is HTMLElement => {
+        if (!el) return false;
+        const r = el.getBoundingClientRect();
+        const s = window.getComputedStyle(el);
+        return r.width > 4 && r.height > 4 && s.display !== 'none' && s.visibility !== 'hidden';
+      };
+      try {
+        let tab = findTarget(`nav-${nav.id}`);
+        if (!usable(tab)) {
+          const toggle = findTarget('nav-toggle');
+          if (!usable(toggle)) return false;
+          toggle.click();
+          openedMenu = true;
+          tab = await waitForVisibleTarget(`nav-m-${nav.id}`, 1600, stillActive);
+        }
+        if (!stillActive() || !usable(tab)) return false;
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const box = boxFromRect(tab.getBoundingClientRect(), vw, vh);
+        if (box.w < 8 || box.h < 8) return false;
+        const reduce = prefersReducedMotion();
+        setTourNav({ label: nav.label });
+        setHighlight({ ...box, label, annotation: true, labelBelow: true });
+        setPointing(true);
+        setEmotion('point');
+        setPos(mascotSpotForBox(box, vw, vh, idleMetrics().size));
+        await sleep(reduce ? 900 : 1900);
+        if (!stillActive()) return false;
+        tab.setAttribute('data-guide-click', 'true');
+        await sleep(reduce ? 140 : 440);
+        if (!stillActive()) return false;
+        tab.click();
+        navigated = true;
+        window.setTimeout(() => tab.removeAttribute('data-guide-click'), 520);
+        const start = Date.now();
+        while (Date.now() - start < 9000 && stillActive() && pathnameRef.current !== nav.path) await sleep(110);
+        if (!stillActive()) return false;
+        if (pathnameRef.current !== nav.path) return false;
+        await sleep(300);
+        return true;
+      } finally {
+        if (openedMenu && !navigated) {
+          const toggle = findTarget('nav-toggle');
+          if (toggle && toggle.getAttribute('aria-expanded') === 'true') toggle.click();
+        }
+        setTourNav(null);
+      }
+    },
+    [idleMetrics, setEmotion],
+  );
+
   const runTourStep = useCallback(
     async (index: number) => {
       const steps = tourRef.current;
@@ -539,16 +655,36 @@ export default function GuideWidget() {
       runActiveRef.current = true;
       const stillActive = () => runSeqRef.current === seq && tourActiveRef.current;
       setHighlight(null);
-      setPointing(false);
+      setTourNav(null);
+      // Keep the mascot parked (pointing stays true between steps) so the speech bubble does not flicker.
       setEmotion(step.emotion || 'thinking');
+      // If a stop cannot be pointed at, bring the mascot home (the side panel returns with the step text)
+      // instead of leaving the speech bubble parked at the corner with nothing highlighted.
+      const parkHome = () => {
+        setHighlight(null);
+        setPointing(false);
+        goIdle();
+      };
       try {
         if (step.path && step.path !== pathnameRef.current) {
-          router.push(step.path);
-          const start = Date.now();
-          while (Date.now() - start < 9000 && pathnameRef.current !== step.path && stillActive()) await sleep(110);
-          await sleep(420);
+          const nav = HEADER_NAV[step.path];
+          const demoed = nav
+            ? await demoHeaderNav(
+                { ...nav, path: step.path },
+                `Step ${index + 1}/${steps.length} · Tap “${nav.label}”`,
+                stillActive,
+              )
+            : false;
+          if (!stillActive()) return;
+          if (!demoed) {
+            router.push(step.path);
+            const start = Date.now();
+            while (Date.now() - start < 9000 && pathnameRef.current !== step.path && stillActive()) await sleep(110);
+            await sleep(420);
+          }
+          if (!stillActive()) return;
+          setHighlight(null);
         }
-        if (!stillActive()) return;
         if (step.tab && roleRef.current === 'admin') {
           window.dispatchEvent(new CustomEvent('t3-guide:admin-tab', { detail: { tab: step.tab } }));
           await sleep(700);
@@ -556,19 +692,19 @@ export default function GuideWidget() {
         if (!stillActive()) return;
         if (!step.targetId) {
           setEmotion(step.emotion || 'wave');
-          goIdle();
+          parkHome();
           return;
         }
         // Defense in depth: admin targets are only ever highlighted for the server-verified admin role.
         if (roleRef.current !== 'admin' && step.targetId.startsWith('admin-')) {
-          goIdle();
+          parkHome();
           return;
         }
         const el = await waitForVisibleTarget(step.targetId, 9000, stillActive);
         if (!stillActive()) return;
         if (!el) {
           setEmotion('thinking');
-          goIdle();
+          parkHome();
           return;
         }
         const reduce = prefersReducedMotion();
@@ -576,13 +712,15 @@ export default function GuideWidget() {
         const offset = step.scrollBlock === 'center' ? Math.max(80, (window.innerHeight - r0.height) / 2) : 104;
         const top = Math.max(0, window.scrollY + r0.top - offset);
         window.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
-        const rect = await settleRect(el, reduce ? 180 : 1500);
+        await waitForScrollSettle(reduce ? null : top, 4200, stillActive);
+        if (!stillActive()) return;
+        const rect = await settleRect(el, reduce ? 180 : 600);
         if (!stillActive()) return;
         const vw = window.innerWidth;
         const vh = window.innerHeight;
         const box = boxFromRect(rect, vw, vh);
         if (box.w < 8 || box.h < 8) {
-          goIdle();
+          parkHome();
           return;
         }
         const bubble = idleMetrics().size;
@@ -596,7 +734,7 @@ export default function GuideWidget() {
         if (runSeqRef.current === seq) runActiveRef.current = false;
       }
     },
-    [goIdle, idleMetrics, router, setEmotion],
+    [demoHeaderNav, goIdle, idleMetrics, router, setEmotion],
   );
 
   const goToTourStep = useCallback(
@@ -620,6 +758,7 @@ export default function GuideWidget() {
       runSeqRef.current += 1;
       runActiveRef.current = false;
       setTour(null);
+      setTourNav(null);
       setHighlight(null);
       setPointing(false);
       setEmotion('idle');
@@ -636,7 +775,19 @@ export default function GuideWidget() {
       await refreshContext();
       steps = tourRef.current;
     }
-    if (!steps.length) return;
+    if (!steps.length) {
+      // Feedback instead of a silent no-op when the tour list cannot be loaded (e.g. offline or rate-limited).
+      setMessagesSync((prev) => [
+        ...prev,
+        {
+          id: nextIdRef.current++,
+          role: 'assistant',
+          content: "I couldn't load the tour just now. Please tap Tour again in a moment.",
+          error: false,
+        },
+      ]);
+      return;
+    }
     clearEmotionTimer();
     runSeqRef.current += 1;
     runActiveRef.current = false;
@@ -679,9 +830,20 @@ export default function GuideWidget() {
             // routes for anyone who is not in server-verified admin mode.
             const adminPath = isAdminRoute(path);
             if (path.startsWith('/') && path !== pathnameRef.current && (!adminPath || roleRef.current === 'admin')) {
-              router.push(path);
+              const nav = HEADER_NAV[path];
+              const demoed = nav
+                ? await demoHeaderNav({ ...nav, path }, `Tap “${nav.label}” in the top menu`, stillActive)
+                : false;
+              if (!stillActive()) return;
+              if (demoed) {
+                setHighlight(null);
+              } else {
+                router.push(path);
+                await sleep(450);
+              }
+            } else {
+              await sleep(450);
             }
-            await sleep(450);
             continue;
           }
           if (action.type === 'SCROLL_TO' || action.type === 'HIGHLIGHT') {
@@ -697,8 +859,12 @@ export default function GuideWidget() {
             const el = await waitForVisibleTarget(targetId, 8000, stillActive);
             if (!el || !stillActive()) continue;
             const reduce = prefersReducedMotion();
+            const r0 = el.getBoundingClientRect();
+            const centerGoal = Math.max(0, window.scrollY + r0.top + r0.height / 2 - window.innerHeight / 2);
             el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center', inline: 'nearest' });
-            const rect = await settleRect(el, reduce ? 140 : 900);
+            await waitForScrollSettle(reduce ? null : centerGoal, 4200, stillActive);
+            if (!stillActive()) continue;
+            const rect = await settleRect(el, reduce ? 140 : 600);
             if (!stillActive()) continue;
 
             const vw = window.innerWidth;
@@ -733,7 +899,7 @@ export default function GuideWidget() {
         }
       }
     },
-    [goIdle, idleMetrics, router, setEmotion],
+    [demoHeaderNav, goIdle, idleMetrics, router, setEmotion],
   );
 
   const sendMessage = useCallback(
@@ -750,6 +916,8 @@ export default function GuideWidget() {
 
       clearEmotionTimer();
       cancelPendingActions();
+      // D-048: asking from the speech bubble brings the mascot home, which reopens the full chat panel.
+      goIdle();
       const userMsg: ChatMsg = { id: nextIdRef.current++, role: 'user', content: text };
       setMessagesSync((prev) => [...prev, userMsg]);
       saveCurrent(messagesRef.current);
@@ -991,9 +1159,21 @@ export default function GuideWidget() {
   }, [openPanel, refreshContext]);
 
   const togglePanel = useCallback(() => {
+    // While the mascot is away pointing (speech-bubble mode) a tap on it brings it home and opens the full chat.
+    if (pointingRef.current) {
+      if (tourActiveRef.current) stopTour(false);
+      cancelPendingActions();
+      clearEmotionTimer();
+      setEmotion('idle');
+      goIdle();
+      setOpen(true);
+      setView('chat');
+      void refreshContext();
+      return;
+    }
     if (open) closePanel();
     else openPanel();
-  }, [open, closePanel, openPanel]);
+  }, [cancelPendingActions, clearEmotionTimer, closePanel, goIdle, open, openPanel, refreshContext, setEmotion, stopTour]);
 
   /** Mechanic Agent bubble: jumps to the Mechanic tab and points at the panel. Verified admin on /admin only. */
   const openMechanic = useCallback(() => {
@@ -1014,6 +1194,113 @@ export default function GuideWidget() {
   );
   const rootStyle = { '--t3g-panel-bottom': `${panelBottom}px` } as CSSProperties;
 
+  /* D-048: the right-side panel only exists while the mascot is home. While it is away pointing at a target,
+     the mascot itself speaks through a speech bubble attached to it (step text or last answer + a prompt box). */
+  const panelShown = open && !pointing;
+  const speechShown = Boolean(placed) && pointing && (tourActive || open);
+  const lastAssistant = [...messages].reverse().find((m) => m.role === 'assistant') || null;
+  let speechStyle: CSSProperties | null = null;
+  let speechBelow = true;
+  if (speechShown && vp.w > 0) {
+    const size = vp.w < 640 ? 64 : 72;
+    const width = Math.min(340, vp.w - 16);
+    const left = clamp(pos.x + size - width, 8, Math.max(8, vp.w - width - 8));
+    speechBelow = pos.y + size / 2 < vp.h / 2;
+    if (speechBelow) {
+      const top = clamp(pos.y + size + 10, 8, Math.max(8, vp.h - 180));
+      speechStyle = { left, top, width, maxHeight: Math.max(150, Math.min(vp.h * 0.68, vp.h - top - 8)) };
+    } else {
+      const bottom = clamp(vp.h - pos.y + 10, 8, Math.max(8, vp.h - 180));
+      speechStyle = { left, bottom, width, maxHeight: Math.max(150, Math.min(vp.h * 0.68, vp.h - bottom - 8)) };
+    }
+    (speechStyle as Record<string, string | number>)['--t3g-tail-right'] =
+      `${Math.round(clamp(pos.x + size * 0.55 - left - 7, 14, width - 28))}px`;
+    (speechStyle as Record<string, string | number>)['--t3g-speech-max'] =
+      `${Math.round(Number(speechStyle.maxHeight))}px`;
+  }
+
+  const tourCard = tourActive && tour ? (
+    <div className="t3g-tour" data-testid="guide-tour-card">
+      <div className="t3g-tour-top">
+        <span className="t3g-tour-count">
+          Step {tour.index + 1} of {tour.total}
+        </span>
+        <div className="t3g-tour-progress" aria-hidden="true">
+          <span style={{ width: `${Math.round(((tour.index + 1) / Math.max(1, tour.total)) * 100)}%` }} />
+        </div>
+      </div>
+      <h3 className="t3g-tour-title" data-testid="guide-tour-title">
+        {tourStep?.title || 'Guided tour'}
+      </h3>
+      <p className="t3g-tour-text" data-testid="guide-tour-text">
+        {tourNav ? `Tap “${tourNav.label}” in the top menu — I'll open it for you.` : tourStep?.text || ''}
+      </p>
+      <p className="t3g-tour-hint">
+        {tourNav
+          ? 'Watch the top bar - the tab is lit up for you.'
+          : "Watch the page - I'm highlighting it now. Use Next when you're ready."}
+      </p>
+      <div className="t3g-tour-actions">
+        <button type="button" className="t3g-tbtn" data-testid="guide-tour-stop" onClick={() => stopTour()}>
+          Stop
+        </button>
+        <span className="t3g-tour-spacer" />
+        <button
+          type="button"
+          className="t3g-tbtn"
+          data-testid="guide-tour-prev"
+          disabled={tour.index === 0}
+          onClick={() => goToTourStep(tour.index - 1)}
+        >
+          <ChevronLeft size={14} aria-hidden /> Back
+        </button>
+        <button
+          type="button"
+          className="t3g-tbtn t3g-tbtn-primary"
+          data-testid="guide-tour-next"
+          onClick={() => goToTourStep(tour.index + 1)}
+        >
+          {tour.index + 1 >= tour.total ? 'Finish' : 'Next'} <ChevronRight size={14} aria-hidden />
+        </button>
+      </div>
+    </div>
+  ) : null;
+
+  const composer = (
+    <form
+      className="t3g-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void sendMessage(input);
+      }}
+    >
+      <textarea
+        ref={inputRef}
+        className="t3g-input"
+        value={input}
+        onChange={(e) => setInput(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            if (e.nativeEvent.isComposing) return;
+            e.preventDefault();
+            void sendMessage(input);
+          }
+        }}
+        rows={1}
+        placeholder={role === 'admin' ? 'Ask about the admin panel or Mechanic…' : 'Ask about plans, timings, trials…'}
+        maxLength={1000}
+        autoComplete="off"
+        enterKeyHint="send"
+        aria-label="Ask T3 Guide"
+        data-testid="guide-input"
+        disabled={busy}
+      />
+      <button type="submit" className="t3g-send" disabled={busy || !input.trim()} aria-label="Send question">
+        <ArrowUp size={18} aria-hidden />
+      </button>
+    </form>
+  );
+
   return (
     <div className="t3g-root" data-role={role} data-open={open ? 'true' : 'false'} data-tour={tourActive ? 'true' : 'false'} style={rootStyle}>
       {highlight ? (
@@ -1032,9 +1319,11 @@ export default function GuideWidget() {
           <span
             className="t3g-highlight-label"
             style={
-              highlight.annotation && highlight.h < 150 && highlight.y > 52
-                ? { top: 'auto', bottom: 'calc(100% + 8px)', left: 0 }
-                : undefined
+              highlight.labelBelow
+                ? { top: 'calc(100% + 8px)', bottom: 'auto', left: '50%', transform: 'translateX(-50%)' }
+                : highlight.annotation && highlight.h < 150 && highlight.y > 52
+                  ? { top: 'auto', bottom: 'calc(100% + 8px)', left: 0 }
+                  : undefined
             }
           >
             {highlight.label}
@@ -1051,7 +1340,9 @@ export default function GuideWidget() {
           tabIndex={nudgeVisible ? 0 : -1}
           onClick={openPanel}
         >
-          {PROACTIVE_NUDGES[nudgeIndex % PROACTIVE_NUDGES.length]}
+          <span key={nudgeIndex % PROACTIVE_NUDGES.length} className="t3g-nudge-text">
+            {PROACTIVE_NUDGES[nudgeIndex % PROACTIVE_NUDGES.length]}
+          </span>
         </button>
       ) : null}
 
@@ -1066,9 +1357,9 @@ export default function GuideWidget() {
         data-pointing={pointing ? 'true' : 'false'}
         data-emotion={emotion}
         data-busy={busy ? 'true' : 'false'}
-        aria-label={open ? 'Close T3 Guide help' : 'Open T3 Guide help'}
-        aria-expanded={open}
-        aria-controls="t3-guide-panel"
+        aria-label={panelShown ? 'Close T3 Guide help' : 'Open T3 Guide help'}
+        aria-expanded={panelShown}
+        aria-controls={panelShown ? 't3-guide-panel' : 't3-guide-speech'}
         onClick={togglePanel}
         style={{ transform: `translate3d(${pos.x}px, ${pos.y}px, 0)` }}
       >
@@ -1080,6 +1371,41 @@ export default function GuideWidget() {
           {open ? 'Close T3 Guide' : 'Ask T3 Guide'}
         </span>
       </button>
+
+      {speechShown && speechStyle ? (
+        <section
+          id="t3-guide-speech"
+          className="t3g-speech"
+          role="dialog"
+          aria-label="T3 Guide"
+          data-testid="guide-speech"
+          data-side={speechBelow ? 'below' : 'above'}
+          data-tour={tourActive ? 'true' : 'false'}
+          data-for={tourActive ? 'tour' : 'chat'}
+          style={speechStyle}
+        >
+          <div className="t3g-speech-inner">
+            {tourActive && tour ? (
+              tourCard
+            ) : (
+              <div className="t3g-speech-body" data-guide-speech="true">
+                {busy ? (
+                  <span className="t3g-typing" aria-hidden="true">
+                    <span />
+                    <span />
+                    <span />
+                  </span>
+                ) : (
+                  <p className="t3g-speech-msg" data-guide-message="assistant">
+                    {lastAssistant ? lastAssistant.content : greeting}
+                  </p>
+                )}
+              </div>
+            )}
+            {composer}
+          </div>
+        </section>
+      ) : null}
 
       {showMechanic ? (
         <button
@@ -1103,7 +1429,7 @@ export default function GuideWidget() {
         </button>
       ) : null}
 
-      {open ? (
+      {panelShown ? (
         <section
           id="t3-guide-panel"
           className="t3g-panel"
@@ -1202,46 +1528,7 @@ export default function GuideWidget() {
               )}
             </div>
           ) : tourActive && tour ? (
-            <div className="t3g-tour" data-testid="guide-tour-card">
-              <div className="t3g-tour-top">
-                <span className="t3g-tour-count">
-                  Step {tour.index + 1} of {tour.total}
-                </span>
-                <div className="t3g-tour-progress" aria-hidden="true">
-                  <span style={{ width: `${Math.round(((tour.index + 1) / Math.max(1, tour.total)) * 100)}%` }} />
-                </div>
-              </div>
-              <h3 className="t3g-tour-title" data-testid="guide-tour-title">
-                {tourStep?.title || 'Guided tour'}
-              </h3>
-              <p className="t3g-tour-text" data-testid="guide-tour-text">
-                {tourStep?.text || ''}
-              </p>
-              <p className="t3g-tour-hint">Watch the page - I&apos;m highlighting it now. Use Next when you&apos;re ready.</p>
-              <div className="t3g-tour-actions">
-                <button type="button" className="t3g-tbtn" data-testid="guide-tour-stop" onClick={() => stopTour()}>
-                  Stop
-                </button>
-                <span className="t3g-tour-spacer" />
-                <button
-                  type="button"
-                  className="t3g-tbtn"
-                  data-testid="guide-tour-prev"
-                  disabled={tour.index === 0}
-                  onClick={() => goToTourStep(tour.index - 1)}
-                >
-                  <ChevronLeft size={14} aria-hidden /> Back
-                </button>
-                <button
-                  type="button"
-                  className="t3g-tbtn t3g-tbtn-primary"
-                  data-testid="guide-tour-next"
-                  onClick={() => goToTourStep(tour.index + 1)}
-                >
-                  {tour.index + 1 >= tour.total ? 'Finish' : 'Next'} <ChevronRight size={14} aria-hidden />
-                </button>
-              </div>
-            </div>
+            tourCard
           ) : (
             <>
               <div
@@ -1303,38 +1590,7 @@ export default function GuideWidget() {
                 </div>
               ) : null}
 
-              <form
-                className="t3g-form"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void sendMessage(input);
-                }}
-              >
-                <textarea
-                  ref={inputRef}
-                  className="t3g-input"
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
-                      if (e.nativeEvent.isComposing) return;
-                      e.preventDefault();
-                      void sendMessage(input);
-                    }
-                  }}
-                  rows={1}
-                  placeholder={role === 'admin' ? 'Ask about the admin panel or Mechanic…' : 'Ask about plans, timings, trials…'}
-                  maxLength={1000}
-                  autoComplete="off"
-                  enterKeyHint="send"
-                  aria-label="Ask T3 Guide"
-                  data-testid="guide-input"
-                  disabled={busy}
-                />
-                <button type="submit" className="t3g-send" disabled={busy || !input.trim()} aria-label="Send question">
-                  <ArrowUp size={18} aria-hidden />
-                </button>
-              </form>
+              {composer}
               <p className="t3g-foot">
                 {role === 'admin'
                   ? 'Verified admin mode. Answers use admin knowledge — never share passwords, keys or tokens in chat.'
