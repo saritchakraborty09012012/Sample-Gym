@@ -124,9 +124,10 @@ describe('WhatsApp agent security walls in source', () => {
       'get_policy_info',
     ]);
     expect(names.some((n) => /status|payment_history|member_record|admin/i.test(n))).toBe(false);
-    expect((tools.match(/readOnly:\s*true/g) ?? []).length).toBe(names.length);
-    expect((tools.match(/confirmBefore:\s*false/g) ?? []).length).toBe(names.length);
-    expect(tools).not.toMatch(/readOnly:\s*false|confirmBefore:\s*true/);
+    // Count property lines only (the file's doc comment mentions `readOnly: true`, `confirmBefore: false`).
+    expect((tools.match(/\breadOnly:\s*true\s*,/g) ?? []).length).toBe(names.length);
+    expect((tools.match(/\bconfirmBefore:\s*false\s*,/g) ?? []).length).toBe(names.length);
+    expect(tools).not.toMatch(/\breadOnly:\s*false\b|\bconfirmBefore:\s*true\b/);
   });
 
   it('keeps the deterministic payment/refund/secret guards and the exact "log in to see" phrase', () => {
@@ -191,7 +192,8 @@ describe('WhatsApp agent secrets and credential hygiene', () => {
       ['supabase secret', /sb_secret_[A-Za-z0-9_-]{10,}/],
       ['jwt', /eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/],
       ['private key', /-----BEGIN (?:RSA )?PRIVATE KEY-----/],
-      ['inline secret assignment', /^\s*(?:FREEAI_API_KEY|WHATSAPP_ACCESS_TOKEN|WHATSAPP_APP_SECRET|WHATSAPP_VERIFY_TOKEN|WHATSAPP_PHONE_NUMBER_ID|RAZORPAY_KEY_SECRET|SUPABASE_SERVICE_ROLE_KEY)\s*=\s*\S+/m],
+      // `[ \t]*` (not `\s*`) so a blank `KEY=` line followed by the next line is not treated as a value.
+      ['inline secret assignment', /^[ \t]*(?:FREEAI_API_KEY|WHATSAPP_ACCESS_TOKEN|WHATSAPP_APP_SECRET|WHATSAPP_VERIFY_TOKEN|WHATSAPP_PHONE_NUMBER_ID|RAZORPAY_KEY_SECRET|SUPABASE_SERVICE_ROLE_KEY)[ \t]*=[ \t]*\S+/m],
     ];
     for (const file of candidateFiles()) {
       const text = read(file.abs);

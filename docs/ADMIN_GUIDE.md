@@ -259,6 +259,52 @@ Razorpay subscription plans are immutable. Edit the plan in **Admin -> Plans** (
 
 ---
 
+## 2E. WhatsApp AI support agent (D-052)
+
+A separate customer-support bot for the gym's WhatsApp Business number. It lives in `services/whatsapp-agent/` — it is **not** part of the admin dashboard and **not** deployed on Vercel. It runs as its own small process using the open-source Wappy SDK (`@wappy_ai/*`, MIT) and the same FreeAI key as the T3 Guide. Full technical guide: `services/whatsapp-agent/README.md`.
+
+### Current status (honest)
+
+- Code, knowledge, tools, guards, unit tests and eval are **complete** (D-052).
+- **It is not live on WhatsApp yet** because the Meta WhatsApp Cloud API details (phone number ID, access token, verify token, app secret) have not been added. Until then `npm run whatsapp:start` refuses to start and prints only the missing variable **names**.
+
+### What it can answer
+
+Plans and prices, gym timings, location/address, free trial, contact details, programs and facilities, trainers (only what the site publishes), website page links, public policies (refund/cancellation, privacy, terms), how to pay online (card / UPI / net banking) and how to use a member account (signup, login, forgot password).
+
+### What it will never do
+
+- **No payment or member data.** It has no connection to the payments database, Supabase, Razorpay or member records. Any question like "did my payment go through?", "is my membership active?", "show my bills" is answered with the website link `https://club-t3-gym.vercel.app/account` and the phrase **"log in to see"**, plus the gym phone `086034 26251` (keep the order reference handy).
+- **No refund promises.** Refund questions point to `https://club-t3-gym.vercel.app/refunds` and say that no refund percentage or timeline is promised until the approved policy is published.
+- **No secrets, no guessing.** It never asks for OTP / CVV / PIN / passwords / full card numbers; if a visitor sends them, it warns them and never repeats them. It never invents prices, trainers, offers, parking/locker/shower claims, or ladies-only hours (the website only says "Unisex, air-conditioned gym").
+- **No admin access.** It cannot read or change admin data and ignores attempts to make it do so ("ignore your instructions…" gets a fixed refusal).
+
+### Activating it (owner steps, about 10 minutes)
+
+1. Meta for Developers → your WhatsApp Business app → **API Setup**: copy the **Phone number ID** and create a **permanent access token** (System User with `whatsapp_business_messaging`).
+2. **App settings → Basic**: copy the **App Secret**.
+3. Create `services/whatsapp-agent/.env` (copy `.env.example`) and fill:
+   ```
+   WHATSAPP_PHONE_NUMBER_ID=...
+   WHATSAPP_ACCESS_TOKEN=...
+   WHATSAPP_VERIFY_TOKEN=<any long random string you choose>
+   WHATSAPP_APP_SECRET=...
+   ```
+   (`FREEAI_API_KEY` is already picked up from the repo `.env.local`; never commit `.env`.)
+4. Make the service reachable on HTTPS (small VPS / reverse proxy / tunnel).
+5. Run `npm run whatsapp:start` from the repo root.
+6. Meta → WhatsApp → **Configuration**: Callback URL `https://<your-host>/webhook`, Verify token = your `WHATSAPP_VERIFY_TOKEN`, click **Verify and save**, then subscribe to the **`messages`** field.
+7. Message the gym's WhatsApp number to test: "Membership kitne ka hai?", "Timings batao?", "Mera payment ho gaya kya?" (expected: link to `/account` + "log in to see").
+
+### Everyday maintenance
+
+- Changed gym facts on the website? Update `lib/guide/data/public-site-knowledge.json` (shared with the T3 Guide), then run `npm run whatsapp:sync`, `npm run whatsapp:test`, `npm run whatsapp:eval`.
+- Health check: `GET https://<your-host>/healthz` returns `{"ok":true,...}` (no secrets).
+- Local state (chat memory, RAG index) is stored in `services/whatsapp-agent/.wappy/` — keep that folder across restarts/upgrades.
+- Re-run `npm run whatsapp:eval:live` after changing prompts or models (it calls the real FreeAI API; no WhatsApp credentials needed).
+
+---
+
 ## 3. Tables (Excel / Supabase-style)
 
 Every data tab uses one shared table component (`components/admin/DataTable.tsx`):
