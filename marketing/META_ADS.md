@@ -4,6 +4,14 @@
 Meta Pixel / Conversions API are disabled in the codebase until real IDs are configured and tested
 (`NEXT_PUBLIC_META_PIXEL_ID`, `META_CAPI_ACCESS_TOKEN` in `.env.local`; see `HANDOVER.md`).
 
+**Implemented tracking (code, ready for the IDs above):** the website fires the Pixel events
+consent-gated only, and the server sends matching Conversions API events:
+`PageView` (Pixel init), `ViewContent` (per client-side route, `components/site/ViewContentTracker.tsx`),
+`Lead` (`/join` + enquiry forms via `/api/leads`), `Schedule` (trial via `/api/trials`),
+`InitiateCheckout` + `Purchase` (checkout flow + `/api/checkout`, `/api/payments/verify`, `/api/payments/webhook`).
+Dedupe is by `event_id` (same id for Pixel + CAPI). No health/body terms in event names or URLs; the
+"19 Founding Members" offer is TERMS_PENDING and must not be advertised (see policy guardrails).
+
 ---
 
 ## 1. Blank fields to be provided by the owner before launch

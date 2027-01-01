@@ -402,3 +402,25 @@ _Last updated: 2026-12-26 (after D-029)._
 
 - See `DECISIONS.md` D-053 for the full verification record (unit tests, offline + live eval counts, the fixes above, upstream flakiness and the not-verified list). Summary: service vitest 111/111 (8 files), offline eval 69 passed / 0 failed / 14 skipped, live eval 83 passed / 0 failed / 0 skipped, root typecheck 0, root vitest including `tests/unit/whatsapp-agent.test.ts`.
 - **Docs:** `DECISIONS.md` D-052 + D-053, `HANDOVER.md` status + D-052/D-053 section, `STATE.json` `qa.whatsapp_agent_d052`.
+
+## D-054 - Meta Ads readiness: add the missing ViewContent pixel event + tracking code documentation (2027-01-01)
+
+- **Owner request (Hinglish, summarised):** "add meta ads. only this side. ad account wagera hamare pass nhi he. kya requirements he batana last me. baaki this side ke sare implementations kr do." - finish the website-side Meta Ads (Pixel/Conversions API) work; the ad account itself is still missing (owner supplies it).
+- **What was already in place (verified, unchanged):** consent-gated Meta Pixel loader (`components/site/MetaPixel.tsx`, loads `fbevents.js` only when `NEXT_PUBLIC_META_PIXEL_ID` is set AND the visitor granted consent via the `t3-consent` event from `ConsentBanner`); `firePixel` in `lib/tracking-client.ts` enforces pixel-configured + consent before firing; UTM capture (`captureAttribution` + `/api/leads` stores utm_* / fbclid); Lead pixel + CAPI event from the lead forms; Schedule from trial; InitiateCheckout + Purchase from checkout + `/api/payments/verify` + `/api/payments/webhook`; `.env.example` already lists `NEXT_PUBLIC_META_PIXEL_ID`, `META_CAPI_ACCESS_TOKEN`, `META_CAPI_TEST_EVENT_CODE` blank; `lib/meta.ts` `sendMetaCapiEvent` (server-side, dedupes by event_id, `META_CAPI_TEST_EVENT_CODE` test mode); `marketing/META_ADS.md` draft campaign kit; BLANK_FIELDS rows 23-24 for Pixel/CAPI and ad account.
+- **Gap found and fixed:** the plan (`PLAN.md` §273) declares the event set `ViewContent, Lead, Schedule, InitiateCheckout, Purchase` (plus PageView), but `ViewContent` was never fired anywhere. Added `components/site/ViewContentTracker.tsx`: a client component using `usePathname()` that fires `ViewContent` (params `{ content_name: <path> }`) once per client-side route change via `firePixel`, so it inherits the pixel-configured + consent gates. Mounted in `app/layout.tsx` next to `<MetaPixel />`. No CAPI call for ViewContent (pixel-side only). No health/body terms in event names or URLs; the founding offer stays TERMS_PENDING (never advertised).
+- **Docs:** `marketing/META_ADS.md` status paragraph now lists the implemented events; `DECISIONS.md` D-054; `HANDOVER.md` status; `STATE.json` `qa.meta_pixel_capi_d054`; `BLANK_FIELDS.md` unchanged (rows 23-24 already blank for the missing IDs).
+- **Verification:** root `npm run typecheck` 0; root `npx vitest run --maxWorkers=2` (incl. new `tests/unit/meta-ads.test.ts`) pass; `npm run build` 0 expected (Next build with a client component using `usePathname`).
+- **Honest limits:** the ad account, pixel ID and CAPI token are still blank (BLANK_FIELDS rows 23-24); nothing was uploaded, no campaign launched, no spend. Real Meta test events and campaign creation require the owner-supplied IDs (see requirements below).
+
+## D-054 requirements (Meta Ads launch - still blank)
+
+| Field | Value (blank) |
+|---|---|
+| Meta Business Portfolio / Ad account ID | _BLANK_ |
+| Facebook Page (ad identity) | _BLANK_ (Instagram `@clubt3gym.sec4` verified) |
+| Pixel ID | _BLANK_ (env: `NEXT_PUBLIC_META_PIXEL_ID`) |
+| Conversions API access token + dataset/test event code | _BLANK_ (env: `META_CAPI_ACCESS_TOKEN`, `META_CAPI_TEST_EVENT_CODE`) |
+| Payment method on ad account | _BLANK_ |
+| Daily budget (proposal ₹300–500/day × 7 days) | _BLANK_ (₹2,100–3,500 total) |
+| Offer/terms to advertise | _BLANK_ — "19 Founding Members" is TERMS_PENDING, must NOT be advertised |
+| Landing page | `https://<domain>/join?utm_source=meta&utm_medium=paid_social&utm_campaign=sector4_launch` |

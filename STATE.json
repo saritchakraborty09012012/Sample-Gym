@@ -8,7 +8,7 @@
   },
   "session": {
     "started": "2026-12-25",
-    "last_updated": "2027-01-01 (D-052 + D-053 WhatsApp AI support agent activation-ready; code 5b51ed7, docs bda426d pushed + Vercel deploy success; live site verified 200, unchanged from D-051 e7218e1; service vitest 111/111 in 8 files, offline eval 69 pass / 0 fail / 14 skipped, live eval 83/83; root typecheck 0, root vitest 233/233 in 16 files)",
+    "last_updated": "2027-01-01 (D-052 + D-053 WhatsApp AI support agent activation-ready; D-054 Meta Ads readiness: ViewContent pixel event added; root typecheck 0, root vitest 238/238 in 17 files incl. tests/unit/meta-ads.test.ts (5 tests); website deployment pending after commit)",
     "current_task": "D-052 + D-053 COMPLETE: WhatsApp AI support agent for Club T3 GYM, activation-ready (owner: build on Wappy SDK github.com/csr1010/whatsapp-ai-agent-sdk with FreeAI, RAG, eval, security + prompt-injection prevention, full tool calling; never check payments DB; payment/account status -> site link + \"log in to see\"; same walls as Guide; only WhatsApp Cloud API creds + phone number left to add). Built as standalone service services/whatsapp-agent/ (own package.json/lockfile/node_modules; excluded from root tsconfig; not imported by Next.js; why: Wappy webhook server is long-lived and local LibSQL state cannot run on Vercel serverless). Deps: @wappy_ai/core@0.2.0, @wappy_ai/harness@0.2.0, @wappy_ai/whatsapp@0.2.0 (MIT), @libsql/client@0.18.0, dotenv@17.0.0, zod@4.6.7; dev tsx@4.23.18, typescript@5.9.3, vitest@5.1.2, @types/node@26.6.12. src/model.ts FreeAI /chat/completions adapter: chain cheaperinference/beam-contributor -> cheaperinference/flint-v1.1 -> auto/chat:free -> FREEAI_MODEL (override FREEAI_WHATSAPP_MODELS), JSON-schema output + response_format json_object, one retry without response_format on HTTP 400 mentioning response_format|json_object, compose 900 tokens / tool_decision 400 tokens @ temp 0, validates required fields, falls through on empty_content/unparseable_json/invalid_structured_output, 401/403 fatal stops chain, per-model timeouts [7000,5500,5000] ms in 14000 ms budget, maskForModel PII masking, throws freeai_failed:<lastError>. src/router.ts deterministic Hinglish/English router (plans_pricing, timings, location, trial, contact, programs_facilities, trainers, payment_howto, account_howto, website_page, gym_general, greeting/thanks/capabilities handled in guards, general, off_topic); in-scope -> needsRAG+needsTool, skill club-t3-support, confidence 0.9 (follow-up 0.75); off-topic 0.1 no RAG/tools. src/guards.ts single support skill whose respond hook runs runInboundGuard BEFORE routing/model (prompt injection refusal; card/OTP/CVV/PIN/password share or request -> safety reply never echoing + /checkout CTA; refund -> /refunds + \"No refund percentage or timeline is promised\"; payment/account status -> exact phrase \"log in to see\" + {site}/account link + CTA \"Log in to see\" + \"can't view or change payment or account records\" + call 086034 26251 with order reference; greeting/thanks/capabilities; media-only -> \"only read text messages\"). src/security.ts reviewComposedReply re-checks model output (refund/status re-answer, secret/admin leak, injection echo, low quality with URLs ignored, HTML/control sanitising, off-site URL stripping to allowed public paths only, CTA validation, 1000-char cap, strips media/buttons/list/header/flow/quoteId) and replaces with genericFallbackReply when unsafe. False-positive fixes: price questions + \"card details kaha dalna hai\" how-to not status (card-info neutralisation); noun-first secret requests (\"OTP batao\", \"Apna CVV batao\") caught, negated warnings (\"Never share your OTP\") not. src/memory.ts createSafeMemory masks cards ([card ending 1111])/OTP/CVV/PIN/passwords/personal phones/emails (r***@example.com) on append/load/recall, keeps public gym phone; normalizeUserMessage NFKC + control strip + whitespace collapse. src/rag.ts createKnowledge BM25 over knowledge/site-knowledge.md synced from lib/guide/data/public-site-knowledge.json by root scripts/sync-whatsapp-knowledge.mjs (npm run whatsapp:sync; 3 plans, 15 FAQs, 18 pages), sourceId club-t3-site, {maxChunkChars:700, overlapChars:80}, createKnowledgeRag topK 4 scoreFloor 0 + Hinglish expandQuery; local LibSQL files under services/whatsapp-agent/.wappy/ (gitignored; MEMORY_DB_URL/SESSION_PROFILE_DB_URL/KNOWLEDGE_DB_URL overrides; :memory: works). src/tools.ts 11 read-only confirmBefore:false public tools: get_membership_plans, get_gym_timings, get_location, get_free_trial_info, get_contact_info, get_payment_help, get_member_account_help, get_facilities_and_programs, get_trainer_info, get_site_page_link (optional page; exact id/path priority), get_policy_info (optional topic); NO payment-status/member-record/admin tool; no Postgres/Supabase/Razorpay client anywhere. src/agent.ts createClubT3Agent wires SDK createAgent (skill, router, safe memory, createLibsqlSessionProfileStore 30 min TTL, createContextBudget(unrecognized), maxRecentTurns 12, buildInstructions from synced knowledge, invokeTools contextTurns 4, rag.retrieve, reviewReply, bounded tracer 200 events, injectable model/channel/config/clock/tracer). src/start.ts loadEnvFiles -> missingEnvNames (names only; exit 1) -> isWhatsAppConfigured -> createWebhookServer({verifyToken, appSecret, channel, agent, path:/webhook, onError}) + own HTTP server GET /healthz JSON + GET / + forwards to SDK server; graceful SIGINT/SIGTERM; logs model attempts/tool failures. src/dev-channel.ts createRecordingChannel for tests/eval/chat. Root wiring: root package.json scripts whatsapp:sync|install|test|typecheck|eval|eval:live|chat|start; root tsconfig.json exclude services; root .env.example WhatsApp section blank (WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_ACCESS_TOKEN, WHATSAPP_VERIFY_TOKEN, WHATSAPP_APP_SECRET, optional WHATSAPP_SITE_URL, WHATSAPP_WEBHOOK_PATH, WHATSAPP_AGENT_PORT, WHATSAPP_AGENT_HOST, FREEAI_WHATSAPP_MODELS, FREEAI_WHATSAPP_MAX_TOKENS, FREEAI_WHATSAPP_TIMEOUT_MS, MEMORY_DB_URL, SESSION_PROFILE_DB_URL, KNOWLEDGE_DB_URL); root tests/unit/whatsapp-agent.test.ts 14 invariants (knowledge JSON deep-equals source, key facts, no payment DB/Supabase/Razorpay in service src, only read-only/no-confirm tools, deps, secret hygiene, root scripts/tsconfig/env names, docs present). Docs: services/whatsapp-agent/README.md, docs/ADMIN_GUIDE.md section 2E, SOURCES.md Wappy MIT entry (cloned repo LICENSE MIT, Copyright (c) 2026 csr1010), DECISIONS.md D-052 + D-053, HANDOVER.md status + section, LOG.md. Verification: service tsc 0; service vitest 111/111 in 8 files (config 6, security 46, router 18, model 11, tools 11, rag 5, memory 4, agent 10); offline eval 69 passed / 0 failed / 14 skipped (guard 22/22, router 20/20, tool 14/14, rag 13/13; guards through real agent with throwing model tripwire asserting 0 model calls); live eval 83 passed / 0 failed / 0 skipped (guard 22, router 20, tool 14, rag 13, live 14; real FreeAI, :memory: stores, run-unique ids); root typecheck 0; root vitest 233/233 in 16 files (incl. whatsapp-agent.test.ts 14 tests; two root-test regexes corrected in docs commit - property-line counting and [ \\t]* around = so blank KEY= lines are not read as values, no assertion loosened). Honest: one live-eval run 80/83 due to transient FreeAI timeouts (3 live cases got honest fallback replies), debug rerun of those 3 passed 6.2-7.8 s and next full run 83/83 (one case 3 model calls after transient timeout, 22.3 s); one intermediate run aborted by Windows runtime exit -1073740791 while every FreeAI call timed out, direct probe 200 in 1.7 s, next run passed; no real WhatsApp Cloud API message sent/received, webhook verification/Meta signature/phone-number-ID delivery/template messages not exercised (no creds yet)."
   },
   "environment": {
@@ -918,6 +918,60 @@
       ],
       "docs_commit": "bda426d",
       "live_site_after_push": "Vercel deployment for bda426d (docs-only change) success; 2027-01-01T06:45Z live https://club-t3-gym.vercel.app/api/health 200 {\"ok\":true,\"db\":true,\"paymentsMode\":\"razorpay\",\"supabase\":true}; /, /membership, /checkout, /refunds, /admin 200; /services/whatsapp-agent/README.md 404 (the standalone service is not served by the website). Website application code unchanged from D-051 e7218e1."
+    },
+    "meta_pixel_capi_d054": {
+      "date": "2027-01-01",
+      "decision": "D-054 (Meta Ads readiness: add the missing ViewContent pixel event)",
+      "status": "PIXEL/ CAPI WIRING COMPLETE (code side); ad account + pixel ID + CAPI token still blank - nothing launched",
+      "owner_request": "add meta ads. only this side. ad account wagera hamare pass nhi he. kya requirements he batana last me. baaki this side ke sare implementations kr do.",
+      "implemented_events": [
+        "PageView",
+        "ViewContent",
+        "Lead",
+        "Schedule",
+        "InitiateCheckout",
+        "Purchase"
+      ],
+      "event_sources": {
+        "PageView": "MetaPixel init (components/site/MetaPixel.tsx)",
+        "ViewContent": "components/site/ViewContentTracker.tsx (fires on each client-side route change via firePixel)",
+        "Lead": "LeadForm pixel event + /api/leads CAPI event (lead forms, incl. /join source=meta_join)",
+        "Schedule": "TrialForm pixel event + /api/trials CAPI event",
+        "InitiateCheckout": "CheckoutClient pixel event + /api/checkout CAPI event",
+        "Purchase": "CheckoutClient pixel event + /api/payments/verify and /api/payments/webhook CAPI events"
+      },
+      "dedupe": "Same event_id for Pixel + CAPI; no health/body terms in event names or URLs; founding offer (TERMS_PENDING) never advertised.",
+      "consent": "Pixel loads only after tracking consent (t3-consent from ConsentBanner); firePixel and all server CAPI calls are gated on consent/pixel-configured no-op otherwise.",
+      "files": [
+        "components/site/MetaPixel.tsx",
+        "components/site/ViewContentTracker.tsx",
+        "app/layout.tsx",
+        "lib/tracking-client.ts",
+        "lib/meta.ts",
+        "components/forms/LeadForm.tsx",
+        "components/forms/TrialForm.tsx",
+        "components/forms/CheckoutClient.tsx",
+        "app/api/leads/route.ts",
+        "app/api/trials/route.ts",
+        "app/api/checkout/route.ts",
+        "app/api/payments/verify/route.ts",
+        "app/api/payments/webhook/route.ts",
+        "marketing/META_ADS.md",
+        ".env.example"
+      ],
+      "blank_requirements": [
+        "Meta Business Portfolio / Ad account ID",
+        "Facebook Page (ad identity; Instagram @clubt3gym.sec4 is verified)",
+        "Pixel ID (env NEXT_PUBLIC_META_PIXEL_ID)",
+        "Conversions API access token + dataset/test event code (env META_CAPI_ACCESS_TOKEN, META_CAPI_TEST_EVENT_CODE)",
+        "Payment method on ad account",
+        "Daily budget (proposal ₹300–500/day x 7 days = ₹2,100–3,500 total)",
+        "Offer/terms to advertise (founding offer is TERMS_PENDING, must not be advertised)",
+        "Landing page /join?utm_source=meta&utm_medium=paid_social&utm_campaign=sector4_launch"
+      ],
+      "not_verified": [
+        "No real ad account, pixel ID or CAPI token; no Meta test events, no campaign created, no spend."
+      ]
     }
   },
   "open_blockers": [

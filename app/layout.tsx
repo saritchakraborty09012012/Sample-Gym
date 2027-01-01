@@ -8,6 +8,7 @@ import '@fontsource-variable/manrope/wght.css';
 import './globals.css';
 import './guide.css';
 import MetaPixel from '@/components/site/MetaPixel';
+import ViewContentTracker from '@/components/site/ViewContentTracker';
 import ConsentBanner from '@/components/site/ConsentBanner';
 import GuideWidget from '@/components/guide/GuideWidget';
 import { SITE } from '@/lib/site';
@@ -72,6 +73,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
         {children}
         <MetaPixel />
+        <ViewContentTracker />
         <ConsentBanner />
         {/* Global T3 Guide mascot + chat. Lives in the root layout so it persists across client navigations. */}
         <GuideWidget />
