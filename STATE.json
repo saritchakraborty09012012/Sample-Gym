@@ -731,7 +731,7 @@
         "unchanged": "account_registry 2, profiles 2, auth.users 2, mechanic_runs 2 (manual b68529e7 2026-12-31T16:37:02.824Z healthy 12/12 + FIRST SCHEDULED CRON RUN f00fd05d 2027-01-01T02:22:14.465Z scheduled healthy 12/12, left untouched), mechanic_findings 24, mechanic_logs 62, memberships 0, payments 0, leads 31, audit_logs 46, webhook_events 0"
       },
       "limits": "header-tab tap demo verified live on the guest tour (desktop) and locally on mobile 390; member (39) and admin (58) tours in speech-bubble mode verified locally only (d048/qa-admin-member.mjs), live covered guest tour + admin login/context; real-phone QA not done; live FreeAI latency still variable (1 of 3 runs hit the 11 s budget); transient QA-machine network resets (checkout ERR_CONNECTION_RESET in run 3, slow admin login in run 2); QA audit_logs rows retained; live Razorpay payments and the 3D asset QA gate (0 passes) unchanged from D-046/D-047",
-      "commit": "43ffdf3 (3 files, +584/-119, pushed a0666a5..43ffdf3 main -> main) + docs commit",
+      "commit": "43ffdf3 (3 files, +584/-119, pushed a0666a5..43ffdf3 main -> main) + docs f88ff87",
       "screenshots": "d048/live-guest-highlight.png (speech bubble with answer + prompt input while pointing at contact-info on /contact, side panel hidden), live-guest-speech-returned.png, live-guest-after-tour.png, live-guest-history.png, live-mobile-panel.png, live-admin-bubbles.png, live-admin-mechanic-click.png, live-checkout-card.png"
     }
   },
@@ -909,12 +909,13 @@
         "f0b43f5 docs + Vercel env activation deploy for D-046 (Ready 41s, live verified 28/28)",
         "a77349c D-047 T3 Guide guided tours, 7-day chat history, role-aware answers, mechanic bubble and guide polish (live verified 34/34)",
         "503bbab docs D-047 DECISIONS/LOG/HANDOVER",
-        "43ffdf3 D-048 T3 Guide speech bubble while pointing, header tab tap demo, gap-free help offer rotation (live verified; docs in following commit)"
+        "43ffdf3 D-048 T3 Guide speech bubble while pointing, header tab tap demo, gap-free help offer rotation (live verified; docs in following commit)",
+        "f88ff87 docs D-048 DECISIONS/LOG/HANDOVER/STATE"
       ],
       "icon_check": "16/16 public routes 200; glyph M16 11.37A4 present for every @clubt3gym.sec4 (footer 1x, /contact 2x); no old lucide-camera next to handle",
       "canonical_check_d033": "live /sitemap.xml, /robots.txt, home canonical + og:url all https://club-t3-gym.vercel.app, 0 localhost occurrences",
       "launch_plans_check_d034": "live 25/25 PASS at ~18:19-18:20 IST (see qa.launch_plans_d034.live_checks)",
-      "live_deploy": "PENDING_DOCS_COMMIT"
+      "live_deploy": "f88ff87"
     }
   }
 }
