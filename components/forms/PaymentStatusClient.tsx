@@ -145,10 +145,16 @@ export default function PaymentStatusClient({ mode }: { mode: 'success' | 'faile
   }
 
   const st = data?.payment_status;
-  const captured = st === 'captured';
+  const ms = String(data?.membership_status || '').toLowerCase();
+  const paymentReceived = st === 'captured';
+  // A captured payment is only a finished success when the membership it paid for is actually active.
+  // A payment captured against a closed (cancelled/refunded) or otherwise inactive membership must never
+  // show "membership is active" — it is parked for the gym to check with Razorpay and refund.
+  const membershipNotActive = paymentReceived && ms !== '' && !['active', 'expiring'].includes(ms);
+  const captured = paymentReceived && !membershipNotActive;
   const refundPending = st === 'refund_pending';
   const failed = st === 'failed' || st === 'cancelled' || st === 'refunded';
-  const pending = loading || !st || !(captured || failed);
+  const pending = loading || !st || !(captured || failed || membershipNotActive);
   const exhausted = !loading && attempts >= 12 && pending;
   const upiCaptured = captured && !pending && data?.payment_method === 'upi';
 
@@ -169,7 +175,8 @@ export default function PaymentStatusClient({ mode }: { mode: 'success' | 'faile
           {exhausted ? (
             <p className="mt-3 text-sm leading-relaxed text-muted">
               The payment has not been confirmed yet. If money was deducted, call the gym with your order reference{' '}
-              <span className="font-mono text-paper">{orderId}</span> and we will sort it out.
+              <span className="font-mono text-paper">{orderId}</span> — the team will check it with Razorpay and complete
+              your membership or process a refund to the original payment method where due.
             </p>
           ) : null}
         </>
@@ -269,6 +276,29 @@ export default function PaymentStatusClient({ mode }: { mode: 'success' | 'faile
         )
       ) : null}
 
+      {membershipNotActive ? (
+        <>
+          <Clock size={30} className="text-orange" aria-hidden />
+          <p className="kicker mt-3 text-orange">Payment received · membership not active</p>
+          <h2 className="display-italic mt-2 text-3xl text-paper md:text-4xl">
+            {ms === 'cancelled' || ms === 'refunded'
+              ? 'Your payment was received, but this membership is closed.'
+              : 'Your payment was received, but the membership is not active yet.'}
+          </h2>
+          <p className="mt-3 text-sm leading-relaxed text-muted">
+            No membership was activated for this payment. Call the gym with your order reference{' '}
+            <span className="font-mono text-paper">{orderId}</span> — the team will check it with Razorpay and process a
+            refund to the original payment method where due.
+          </p>
+          {typeof data?.amount_inr === 'number' ? (
+            <p className="mt-2 text-xs text-muted">
+              Amount: <span className="font-semibold text-paper">{formatINR(data.amount_inr)}</span>
+            </p>
+          ) : null}
+          <Actions />
+        </>
+      ) : null}
+
       {failed ? (
         <>
           <XCircle size={30} className="text-orange" aria-hidden />
@@ -279,7 +309,7 @@ export default function PaymentStatusClient({ mode }: { mode: 'success' | 'faile
           <p className="mt-3 text-sm leading-relaxed text-muted">
             {st === 'refunded'
               ? 'A refund has been recorded for this order. It may take a few working days to reflect in your account depending on your bank.'
-              : 'No membership was activated for this order. If money was deducted from your account, it is usually reversed automatically by your bank — if not, call the gym with your order reference.'}
+              : 'No membership was activated for this order. If money was deducted from your account, it is usually reversed automatically by your bank — if not, call the gym with your order reference and the team will check it with Razorpay and process a refund to the original payment method where due.'}
           </p>
           <p className="mt-2 text-xs text-muted">
             Order reference: <span className="font-mono text-paper">{orderId}</span>
