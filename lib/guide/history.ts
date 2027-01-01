@@ -145,6 +145,19 @@ export function upsertSession(sessions: GuideHistorySession[], session: GuideHis
   return pruneHistory([session, ...rest], now);
 }
 
+/**
+ * D-051: removes one user prompt and the assistant reply directly after it (if any). Other turns stay untouched.
+ * Returns a copy; when the prompt id is not found (or is not a user prompt) the messages are returned unchanged.
+ */
+export function removePromptTurn<T extends { id: number; role: 'user' | 'assistant' }>(messages: T[], promptId: number): T[] {
+  const list = Array.isArray(messages) ? messages : [];
+  const idx = list.findIndex((m) => m && m.id === promptId && m.role === 'user');
+  if (idx < 0) return list.slice();
+  let end = idx + 1;
+  if (list[end] && list[end].role === 'assistant') end += 1;
+  return [...list.slice(0, idx), ...list.slice(end)];
+}
+
 /** Groups sessions by the local calendar day of their last activity, newest day first. */
 export function groupHistoryByDate(sessions: GuideHistorySession[], now: number = Date.now()): GuideHistoryGroup[] {
   const sorted = [...sessions].sort((a, b) => b.updatedAt - a.updatedAt);

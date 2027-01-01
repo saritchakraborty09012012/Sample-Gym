@@ -535,6 +535,173 @@
   background: rgba(242, 138, 46, 0.1);
 }
 
+/* D-051: per-message actions - copy on every prompt and reply; edit / delete on prompts. */
+.t3g-turn {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+}
+
+.t3g-turn-user {
+  align-items: flex-end;
+}
+
+.t3g-turn-assistant {
+  align-items: flex-start;
+}
+
+.t3g-msg-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 2px;
+}
+
+.t3g-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 26px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-muted);
+  font-family: inherit;
+  font-size: 0.66rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    border-color 0.18s ease,
+    color 0.18s ease,
+    background 0.18s ease;
+}
+
+.t3g-tool:hover,
+.t3g-tool:focus-visible {
+  border-color: rgba(200, 245, 59, 0.5);
+  background: rgba(200, 245, 59, 0.08);
+  color: var(--color-volt);
+  outline: none;
+}
+
+.t3g-tool:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.t3g-tool[data-copied='true'] {
+  color: var(--color-volt);
+  border-color: rgba(200, 245, 59, 0.5);
+  background: rgba(200, 245, 59, 0.1);
+}
+
+.t3g-tool[data-copied='failed'] {
+  color: var(--color-orange);
+  border-color: rgba(242, 138, 46, 0.55);
+  background: rgba(242, 138, 46, 0.1);
+}
+
+.t3g-tool-danger:hover,
+.t3g-tool-danger:focus-visible {
+  border-color: rgba(242, 138, 46, 0.65);
+  background: rgba(242, 138, 46, 0.1);
+  color: var(--color-orange);
+}
+
+.t3g-msg-editing {
+  width: 100%;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.t3g-edit-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(7, 8, 10, 0.28);
+  background: rgba(7, 8, 10, 0.1);
+  color: #07080a;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.42;
+  resize: vertical;
+  outline: none;
+}
+
+.t3g-edit-input:focus {
+  border-color: rgba(7, 8, 10, 0.6);
+  background: rgba(7, 8, 10, 0.14);
+}
+
+.t3g-edit-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.t3g-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(7, 8, 10, 0.35);
+  background: rgba(7, 8, 10, 0.08);
+  color: #07080a;
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.t3g-edit-btn:hover,
+.t3g-edit-btn:focus-visible {
+  background: rgba(7, 8, 10, 0.18);
+  border-color: rgba(7, 8, 10, 0.6);
+  outline: none;
+}
+
+.t3g-edit-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.t3g-edit-save {
+  background: #07080a;
+  border-color: #07080a;
+  color: var(--color-volt);
+}
+
+.t3g-edit-save:hover,
+.t3g-edit-save:focus-visible {
+  background: #17191c;
+  border-color: #17191c;
+}
+
+.t3g-edit-note {
+  margin: 0;
+  font-size: 0.66rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: rgba(7, 8, 10, 0.72);
+}
+
+.t3g-speech-tools {
+  margin-top: 6px;
+  padding: 0;
+}
 .t3g-typing {
   display: inline-flex;
   align-items: center;
@@ -1121,6 +1288,48 @@
   border-color: rgba(242, 138, 46, 0.65);
   background: rgba(242, 138, 46, 0.1);
   color: var(--color-orange);
+  outline: none;
+}
+.t3g-history-confirm {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.t3g-history-yes,
+.t3g-history-no {
+  padding: 0 9px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--color-paper);
+  font-family: inherit;
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.t3g-history-yes {
+  border-color: rgba(242, 138, 46, 0.65);
+  background: rgba(242, 138, 46, 0.16);
+  color: var(--color-orange);
+}
+
+.t3g-history-yes:hover,
+.t3g-history-yes:focus-visible {
+  background: rgba(242, 138, 46, 0.3);
+  outline: none;
+}
+
+.t3g-history-no:hover,
+.t3g-history-no:focus-visible {
+  border-color: rgba(200, 245, 59, 0.55);
+  color: var(--color-volt);
   outline: none;
 }
 

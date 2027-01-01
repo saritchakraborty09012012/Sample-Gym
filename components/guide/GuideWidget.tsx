@@ -4,9 +4,12 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { usePathname, useRouter } from 'next/navigation';
 import {
   ArrowUp,
+  Check,
   ChevronLeft,
   ChevronRight,
+  Copy,
   History as HistoryIcon,
+  Pencil,
   Play,
   SquarePen,
   Trash2,
@@ -21,6 +24,7 @@ import {
   GUIDE_HISTORY_MAX_MESSAGES,
   pruneHistory,
   readHistoryStorage,
+  removePromptTurn,
   sanitizeSession,
   upsertSession,
   writeHistoryStorage,
@@ -91,6 +95,39 @@ function newSessionId(): string {
     /* fall through */
   }
   return `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+}
+
+/**
+ * D-051: copies text to the clipboard. Uses the async Clipboard API when the browser allows it and falls
+ * back to a hidden textarea + execCommand for older browsers or when the permission is denied.
+ */
+async function copyTextToClipboard(text: string): Promise<boolean> {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    /* permission denied or insecure context - try the legacy path below */
+  }
+  try {
+    if (typeof document === 'undefined' || !document.body) return false;
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.top = '-1000px';
+    area.style.left = '-1000px';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    area.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy');
+    document.body.removeChild(area);
+    return ok;
+  } catch {
+    return false;
+  }
 }
 
 /** Reads the current bearer token from browser storage. The server always verifies it; the widget never trusts it for role display. */
@@ -260,6 +297,11 @@ export default function GuideWidget() {
   const [nudgeVisible, setNudgeVisible] = useState(false);
   const [tourNav, setTourNav] = useState<{ label: string } | null>(null);
   const [vp, setVp] = useState({ w: 0, h: 0 });
+  // D-051: per-message actions (copy on every prompt/reply, edit + delete on prompts) and history delete confirm.
+  const [copied, setCopied] = useState<{ id: number; ok: boolean } | null>(null);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editText, setEditText] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const pathnameRef = useRef(pathname);
   const roleRef = useRef<GuideRole>('guest');
@@ -279,14 +321,18 @@ export default function GuideWidget() {
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
-  const sendMessageRef = useRef<((raw: string) => Promise<void>) | null>(null);
+  const sendMessageRef = useRef<((raw: string, opts?: { editId?: number }) => Promise<void>) | null>(null);
   const pickSessionRef = useRef<((s: GuideHistorySession) => void) | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+  const editRef = useRef<HTMLTextAreaElement | null>(null);
+  const confirmDeleteTimerRef = useRef<number | null>(null);
   const sessionIdRef = useRef(sessionId);
   const sessionCreatedRef = useRef<number>(Date.now());
   const sessionRoleRef = useRef<GuideRole>('guest');
   const historyRef = useRef<GuideHistorySession[]>([]);
   const openRef = useRef(false);
   const nudgeIdxRef = useRef(0);
+  const viewRef = useRef<ViewMode>('chat');
 
   useEffect(() => {
     pathnameRef.current = pathname;
@@ -294,6 +340,9 @@ export default function GuideWidget() {
   useEffect(() => {
     openRef.current = open;
   }, [open]);
+  useEffect(() => {
+    viewRef.current = view;
+  }, [view]);
   useEffect(() => {
     roleRef.current = role;
   }, [role]);
@@ -484,9 +533,25 @@ export default function GuideWidget() {
   useEffect(() => {
     return () => {
       if (emotionTimerRef.current !== null) window.clearTimeout(emotionTimerRef.current);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      if (confirmDeleteTimerRef.current !== null) window.clearTimeout(confirmDeleteTimerRef.current);
       runSeqRef.current += 1;
     };
   }, []);
+
+  // D-051: focus the inline prompt editor as soon as it opens (cursor at the end).
+  useEffect(() => {
+    if (editingId === null) return;
+    const el = editRef.current;
+    if (!el) return;
+    el.focus();
+    const end = el.value.length;
+    try {
+      el.setSelectionRange(end, end);
+    } catch {
+      /* ignore */
+    }
+  }, [editingId]);
 
   // Keep the conversation scrolled to the newest message.
   useEffect(() => {
@@ -892,13 +957,22 @@ export default function GuideWidget() {
   );
 
   const sendMessage = useCallback(
-    async (raw: string) => {
+    async (raw: string, opts?: { editId?: number }) => {
       const text = raw.trim().slice(0, 1000);
       if (!text || busyRef.current) return;
       if (tourActiveRef.current) stopTour(false);
 
       setView('chat');
-      const history = messagesRef.current
+      // D-051: editing a prompt keeps the messages before it, swaps in the edited prompt and asks again. Its old
+      // reply and any later turns are dropped (the edit box warns about this before saving). A normal send appends.
+      const editId = typeof opts?.editId === 'number' ? opts.editId : null;
+      let editIndex = -1;
+      if (editId !== null) {
+        editIndex = messagesRef.current.findIndex((m) => m.id === editId && m.role === 'user');
+        if (editIndex < 0) return;
+      }
+      const base = editId !== null ? messagesRef.current.slice(0, editIndex) : messagesRef.current;
+      const history = base
         .filter((m) => !m.error)
         .slice(-6)
         .map((m) => ({ role: m.role, content: m.content.slice(0, 400) }));
@@ -907,8 +981,18 @@ export default function GuideWidget() {
       cancelPendingActions();
       // D-048: asking from the speech bubble brings the mascot home, which reopens the full chat panel.
       goIdle();
-      const userMsg: ChatMsg = { id: nextIdRef.current++, role: 'user', content: text };
-      setMessagesSync((prev) => [...prev, userMsg]);
+      const userMsg: ChatMsg =
+        editId !== null ? { id: editId, role: 'user', content: text } : { id: nextIdRef.current++, role: 'user', content: text };
+      setEditingId(null);
+      setEditText('');
+      if (editId !== null) {
+        setMessagesSync((prev) => {
+          const at = prev.findIndex((m) => m.id === editId);
+          return at < 0 ? [...prev, userMsg] : [...prev.slice(0, at), userMsg];
+        });
+      } else {
+        setMessagesSync((prev) => [...prev, userMsg]);
+      }
       saveCurrent(messagesRef.current);
       setInput('');
       busyRef.current = true;
@@ -992,6 +1076,37 @@ export default function GuideWidget() {
     sendMessageRef.current = sendMessage;
   }, [sendMessage]);
 
+  /* ── D-051: copy, edit and delete on chat messages ─────────────── */
+
+  const copyMessage = useCallback(async (id: number, text: string) => {
+    const ok = await copyTextToClipboard(text);
+    setCopied({ id, ok });
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => {
+      copyTimerRef.current = null;
+      setCopied(null);
+    }, 1700);
+  }, []);
+
+  const startEdit = useCallback((m: ChatMsg) => {
+    if (busyRef.current || m.role !== 'user') return;
+    setEditingId(m.id);
+    setEditText(m.content);
+  }, []);
+
+  const cancelEdit = useCallback(() => {
+    setEditingId(null);
+    setEditText('');
+  }, []);
+
+  const saveEdit = useCallback(
+    (id: number) => {
+      if (editingId !== id || busyRef.current || !editText.trim()) return;
+      void sendMessage(editText, { editId: id });
+    },
+    [editText, editingId, sendMessage],
+  );
+
   /* ── Sessions: new chat, history, loading ──────────────────────── */
 
   const beginSession = useCallback(
@@ -1003,6 +1118,8 @@ export default function GuideWidget() {
       sessionRoleRef.current = roleForSession;
       setMessagesSync([]);
       setInput('');
+      setEditingId(null);
+      setEditText('');
       setView('chat');
     },
     [setMessagesSync],
@@ -1038,6 +1155,8 @@ export default function GuideWidget() {
       nextIdRef.current = loaded.reduce((max, m) => Math.max(max, m.id), 0) + 1;
       setMessagesSync(loaded);
       setInput('');
+      setEditingId(null);
+      setEditText('');
       setView('chat');
       goIdle();
     },
@@ -1050,6 +1169,11 @@ export default function GuideWidget() {
 
   const deleteSession = useCallback(
     (id: string) => {
+      if (confirmDeleteTimerRef.current !== null) {
+        window.clearTimeout(confirmDeleteTimerRef.current);
+        confirmDeleteTimerRef.current = null;
+      }
+      setConfirmDeleteId(null);
       const stored = readHistoryStorage();
       const next = pruneHistory(
         stored.filter((s) => s.id !== id),
@@ -1059,10 +1183,44 @@ export default function GuideWidget() {
       syncHistoryState(next);
       if (id === sessionIdRef.current) {
         cancelPendingActions();
+        // D-051: deleting the open chat from the History list keeps the user on the History list.
+        const stayInHistory = viewRef.current === 'history';
         beginSession(roleRef.current);
+        if (stayInHistory) setView('history');
       }
     },
     [beginSession, cancelPendingActions, syncHistoryState],
+  );
+
+  /** D-051: first tap on the trash button asks for confirmation; it resets by itself after 5 s. */
+  const askDeleteSession = useCallback((id: string) => {
+    setConfirmDeleteId(id);
+    if (confirmDeleteTimerRef.current !== null) window.clearTimeout(confirmDeleteTimerRef.current);
+    confirmDeleteTimerRef.current = window.setTimeout(() => {
+      confirmDeleteTimerRef.current = null;
+      setConfirmDeleteId(null);
+    }, 5000);
+  }, []);
+
+  /** D-051: deletes a prompt and the reply that belongs to it. When no prompt is left, the chat leaves history too. */
+  const removePrompt = useCallback(
+    (id: number) => {
+      if (busyRef.current) return;
+      const current = messagesRef.current;
+      if (!current.some((m) => m.id === id && m.role === 'user')) return;
+      const next = removePromptTurn(current, id);
+      if (editingId === id) {
+        setEditingId(null);
+        setEditText('');
+      }
+      if (!next.some((m) => m.role === 'user')) {
+        deleteSession(sessionIdRef.current);
+        return;
+      }
+      setMessagesSync(next);
+      saveCurrent(next);
+    },
+    [deleteSession, editingId, saveCurrent, setMessagesSync],
   );
 
   const openHistory = useCallback(() => {
@@ -1071,6 +1229,7 @@ export default function GuideWidget() {
     setPointing(false);
     setEmotion('idle');
     goIdle();
+    setConfirmDeleteId(null);
     const stored = readHistoryStorage();
     writeHistoryStorage(stored);
     syncHistoryState(stored);
@@ -1181,6 +1340,9 @@ export default function GuideWidget() {
   const panelShown = open && !pointing;
   const speechShown = Boolean(placed) && pointing && (tourActive || open);
   const lastAssistant = [...messages].reverse().find((m) => m.role === 'assistant') || null;
+  const speechCopyText = lastAssistant ? lastAssistant.content : greeting;
+  const speechCopyId = lastAssistant ? lastAssistant.id : 0;
+  const speechCopied = copied?.id === speechCopyId ? copied : null;
   let speechStyle: CSSProperties | null = null;
   let speechBelow = true;
   if (speechShown && vp.w > 0) {
@@ -1378,9 +1540,26 @@ export default function GuideWidget() {
                     <span />
                   </span>
                 ) : (
-                  <p className="t3g-speech-msg" data-guide-message="assistant">
-                    {lastAssistant ? lastAssistant.content : greeting}
-                  </p>
+                  <>
+                    <p className="t3g-speech-msg" data-guide-message="assistant">
+                      {speechCopyText}
+                    </p>
+                    <div className="t3g-msg-tools t3g-speech-tools">
+                      <button
+                        type="button"
+                        className="t3g-tool"
+                        data-testid="guide-speech-copy"
+                        data-guide-action="copy"
+                        data-copied={speechCopied ? (speechCopied.ok ? 'true' : 'failed') : undefined}
+                        aria-label={speechCopied ? (speechCopied.ok ? 'Copied' : 'Copy failed') : 'Copy reply'}
+                        title="Copy reply"
+                        onClick={() => void copyMessage(speechCopyId, speechCopyText)}
+                      >
+                        {speechCopied?.ok ? <Check size={12} aria-hidden /> : <Copy size={12} aria-hidden />}
+                        {speechCopied ? <span>{speechCopied.ok ? 'Copied' : 'Copy failed'}</span> : null}
+                      </button>
+                    </div>
+                  </>
                 )}
               </div>
             )}
@@ -1494,14 +1673,39 @@ export default function GuideWidget() {
                               {s.messages.filter((m) => m.role === 'user').length === 1 ? '' : 's'}
                             </span>
                           </button>
-                          <button
-                            type="button"
-                            className="t3g-history-del"
-                            aria-label={`Delete chat: ${s.title}`}
-                            onClick={() => deleteSession(s.id)}
-                          >
-                            <Trash2 size={13} aria-hidden />
-                          </button>
+                          {confirmDeleteId === s.id ? (
+                            <span className="t3g-history-confirm" data-testid="guide-history-confirm">
+                              <button
+                                type="button"
+                                className="t3g-history-yes"
+                                data-testid="guide-history-delete-confirm"
+                                aria-label={`Confirm delete chat: ${s.title}`}
+                                onClick={() => deleteSession(s.id)}
+                              >
+                                Delete
+                              </button>
+                              <button
+                                type="button"
+                                className="t3g-history-no"
+                                data-testid="guide-history-delete-cancel"
+                                aria-label={`Keep chat: ${s.title}`}
+                                onClick={() => setConfirmDeleteId(null)}
+                              >
+                                Keep
+                              </button>
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              className="t3g-history-del"
+                              data-testid="guide-history-delete"
+                              aria-label={`Delete chat: ${s.title}`}
+                              title="Delete chat"
+                              onClick={() => askDeleteSession(s.id)}
+                            >
+                              <Trash2 size={13} aria-hidden />
+                            </button>
+                          )}
                         </li>
                       ))}
                     </ul>
@@ -1526,15 +1730,119 @@ export default function GuideWidget() {
                     {greeting}
                   </div>
                 ) : null}
-                {messages.map((m) => (
-                  <div
-                    key={m.id}
-                    className={`t3g-msg ${m.role === 'user' ? 't3g-msg-user' : 't3g-msg-assistant'}${m.error ? ' t3g-msg-error' : ''}`}
-                    data-guide-message={m.role}
-                  >
-                    {m.content}
-                  </div>
-                ))}
+                {messages.map((m, i) => {
+                  const isUser = m.role === 'user';
+                  const editing = isUser && editingId === m.id;
+                  const isCopied = copied?.id === m.id;
+                  const copyState = isCopied ? (copied?.ok ? 'Copied' : 'Copy failed') : null;
+                  const copyLabel = copyState ?? (isUser ? 'Copy prompt' : 'Copy reply');
+                  const laterCount = messages.length - i - 1;
+                  return (
+                    <div
+                      key={m.id}
+                      className={`t3g-turn ${isUser ? 't3g-turn-user' : 't3g-turn-assistant'}`}
+                      data-guide-turn={m.role}
+                    >
+                      {editing ? (
+                        <div className="t3g-msg t3g-msg-user t3g-msg-editing" data-guide-message="user">
+                          <textarea
+                            ref={editRef}
+                            className="t3g-edit-input"
+                            data-testid="guide-edit-input"
+                            value={editText}
+                            onChange={(e) => setEditText(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Escape') {
+                                e.preventDefault();
+                                cancelEdit();
+                              }
+                              if (e.key === 'Enter' && !e.shiftKey) {
+                                if (e.nativeEvent.isComposing) return;
+                                e.preventDefault();
+                                saveEdit(m.id);
+                              }
+                            }}
+                            rows={Math.min(6, Math.max(2, Math.ceil(editText.length / 34)))}
+                            maxLength={1000}
+                            aria-label="Edit prompt"
+                            disabled={busy}
+                          />
+                          <div className="t3g-edit-actions">
+                            <button
+                              type="button"
+                              className="t3g-edit-btn t3g-edit-save"
+                              data-testid="guide-edit-save"
+                              disabled={busy || !editText.trim()}
+                              onClick={() => saveEdit(m.id)}
+                            >
+                              Save &amp; resend
+                            </button>
+                            <button type="button" className="t3g-edit-btn" data-testid="guide-edit-cancel" onClick={cancelEdit}>
+                              Cancel
+                            </button>
+                          </div>
+                          {laterCount > 0 ? (
+                            <p className="t3g-edit-note" data-testid="guide-edit-note">
+                              Saving resends this prompt and removes the {laterCount} message{laterCount === 1 ? '' : 's'} after it.
+                            </p>
+                          ) : null}
+                        </div>
+                      ) : (
+                        <>
+                          <div
+                            className={`t3g-msg ${isUser ? 't3g-msg-user' : 't3g-msg-assistant'}${m.error ? ' t3g-msg-error' : ''}`}
+                            data-guide-message={m.role}
+                          >
+                            {m.content}
+                          </div>
+                          <div className="t3g-msg-tools" data-guide-tools={m.role}>
+                            <button
+                              type="button"
+                              className="t3g-tool"
+                              data-testid="guide-copy"
+                              data-guide-action="copy"
+                              data-copied={isCopied ? (copied?.ok ? 'true' : 'failed') : undefined}
+                              aria-label={copyLabel}
+                              title={copyLabel}
+                              onClick={() => void copyMessage(m.id, m.content)}
+                            >
+                              {isCopied && copied?.ok ? <Check size={12} aria-hidden /> : <Copy size={12} aria-hidden />}
+                              {copyState ? <span>{copyState}</span> : null}
+                            </button>
+                            {isUser ? (
+                              <>
+                                <button
+                                  type="button"
+                                  className="t3g-tool"
+                                  data-testid="guide-edit"
+                                  data-guide-action="edit"
+                                  aria-label="Edit prompt"
+                                  title="Edit prompt"
+                                  disabled={busy}
+                                  onClick={() => startEdit(m)}
+                                >
+                                  <Pencil size={12} aria-hidden />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="t3g-tool t3g-tool-danger"
+                                  data-testid="guide-delete-prompt"
+                                  data-guide-action="delete"
+                                  aria-label="Delete prompt"
+                                  title="Delete prompt"
+                                  disabled={busy}
+                                  onClick={() => removePrompt(m.id)}
+                                >
+                                  <Trash2 size={12} aria-hidden />
+                                </button>
+                              </>
+                            ) : null}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
                 {busy ? (
                   <div className="t3g-msg t3g-msg-assistant" aria-label="T3 Guide is thinking">
                     <span className="t3g-typing" aria-hidden="true">
