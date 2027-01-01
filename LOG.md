@@ -424,3 +424,13 @@ _Last updated: 2026-12-26 (after D-029)._
 | Daily budget (proposal ₹300–500/day × 7 days) | _BLANK_ (₹2,100–3,500 total) |
 | Offer/terms to advertise | _BLANK_ — "19 Founding Members" is TERMS_PENDING, must NOT be advertised |
 | Landing page | `https://<domain>/join?utm_source=meta&utm_medium=paid_social&utm_campaign=sector4_launch` |
+
+## D-055 - Stuck-payment status guard + refund path messaging (2027-01-01)
+
+- **Owner request:** confirm the refund/stuck-payment path exists in the website + Razorpay funnel, add what is missing, and write it in the Canva Doc; on page 1 briefly state that no money is deducted from the account in Test Mode.
+- **Checked existing:** failed/closed checkout -> no membership, failed + reason, `/payment/failed` + retry, bank auto-reversal usually; delayed confirmation -> status polling ~30 s + signed webhook settlement; verify fail-closed; closed-membership capture audited and never reactivated; Admin -> Memberships -> Refund (Razorpay refund to original method, mandate cancel, `refund_pending` -> `refunded` webhooks, Auto-Pay off on full refund, partial refunds recorded); failed Auto-Pay renewal keeps paid time.
+- **Fixed:** `components/forms/PaymentStatusClient.tsx` no longer shows "Your membership is active" for a captured payment unless the membership is actually `active` or `expiring` (cancelled/refunded/pending/expired/null now show "Payment received · membership not active" + gym call with order reference; team checks with Razorpay and resolves it - activate if valid or refund to the original payment method where due). Failed and after-polling copy updated with the same path.
+- **Canva Doc:** page 1 Online Payments now includes "Razorpay Test Mode live (no money is deducted from the account)"; page 2 Failed Payments adds the captured-but-inactive / never-a-false-success + Razorpay check + refund-where-due sentence. Edited directly in the Canva editor; "All changes saved".
+- **Verification:** typecheck 0; unit 238/238 in 17 files; build 0; local Playwright Chrome 6/6 (closed/refunded/null/expired capture never active; active shows success; failed shows refund path).
+- **Honest limits:** admin must still start the refund from Admin -> Memberships -> Refund (or Razorpay dashboard) after review; no automatic refund API call on stuck captures; Razorpay Test Mode until gym KYC; formal refund policy pending client terms.
+- **Commit + live:** `27d995c` + `713e3d4` pushed to `main`; Vercel deployment completed 2027-01-01T14:56:49Z; live `/payment/failed` chunk `1yk9vqmwapnbn.js` contains the new copy and a live Playwright Chrome run of `check-payment-status.mjs` passed 6/6 at 14:57Z.
