@@ -1,0 +1,9 @@
+node_modules/
+.wappy/
+.env
+.env.local
+.env.*.local
+dist/
+coverage/
+*.tsbuildinfo
+eval/.last-report.json

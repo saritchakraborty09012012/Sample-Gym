@@ -15,7 +15,15 @@
     "db:seed": "node scripts/db-seed.mjs",
     "admin:create": "node scripts/create-admin.mjs",
     "qa:snapshots": "node scripts/qa-snapshots.mjs",
-    "razorpay:setup": "node scripts/razorpay-setup.mjs"
+    "razorpay:setup": "node scripts/razorpay-setup.mjs",
+    "whatsapp:sync": "node scripts/sync-whatsapp-knowledge.mjs",
+    "whatsapp:install": "npm --prefix services/whatsapp-agent install",
+    "whatsapp:test": "npm --prefix services/whatsapp-agent test",
+    "whatsapp:typecheck": "npm --prefix services/whatsapp-agent run typecheck",
+    "whatsapp:eval": "npm --prefix services/whatsapp-agent run eval",
+    "whatsapp:eval:live": "npm --prefix services/whatsapp-agent run eval:live",
+    "whatsapp:chat": "npm --prefix services/whatsapp-agent run chat",
+    "whatsapp:start": "npm --prefix services/whatsapp-agent start"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "5.3.2",
