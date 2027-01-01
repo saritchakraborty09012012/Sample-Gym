@@ -245,7 +245,16 @@ export function tokenize(input: string): string[] {
   return [...new Set(out)];
 }
 
-type PreparedChunk = { chunk: KnowledgeChunk; titleLower: string; textLower: string; keywordText: string; keywordTokens: Set<string>; sizeNorm: number };
+type PreparedChunk = {
+  chunk: KnowledgeChunk;
+  titleLower: string;
+  textLower: string;
+  titleTokens: Set<string>;
+  textTokens: Set<string>;
+  keywordText: string;
+  keywordTokens: Set<string>;
+  sizeNorm: number;
+};
 const preparedCache = new WeakMap<KnowledgeChunk, PreparedChunk>();
 
 function prepare(chunk: KnowledgeChunk): PreparedChunk {
@@ -259,6 +268,8 @@ function prepare(chunk: KnowledgeChunk): PreparedChunk {
     chunk,
     titleLower,
     textLower,
+    titleTokens: new Set(tokenize(chunk.title)),
+    textTokens: new Set(tokenize(chunk.text)),
     keywordText,
     keywordTokens,
     sizeNorm: Math.sqrt(1 + (textLower.length + keywordText.length) / 500),
@@ -267,29 +278,70 @@ function prepare(chunk: KnowledgeChunk): PreparedChunk {
   return prepared;
 }
 
-export function rankChunks(chunks: KnowledgeChunk[], query: string, limit: number): KnowledgeChunk[] {
+export type ScoredChunk = { chunk: KnowledgeChunk; score: number; matchedTokens: number };
+
+/**
+ * Ranks chunks for a query. Matching is word-based: short or chatty tokens (like "pr", "na", "aa" in Hinglish
+ * messages) only count when they are a real keyword/title/text word, never as a substring of another word.
+ * That keeps unrelated chunks (for example the Privacy Policy page) from winning on noise.
+ */
+export function rankChunksWithScores(chunks: KnowledgeChunk[], query: string, limit: number): ScoredChunk[] {
   const qNorm = query.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
   const tokens = tokenize(qNorm);
   if (!tokens.length) return [];
-  const scored: { chunk: KnowledgeChunk; score: number }[] = [];
+  const scored: ScoredChunk[] = [];
   for (const chunk of chunks) {
     const p = prepare(chunk);
     let score = 0;
+    let matchedTokens = 0;
     for (const t of tokens) {
-      if (p.keywordTokens.has(t)) score += 4;
-      else if (p.keywordText.includes(t)) score += 2.5;
-      if (p.titleLower.includes(t)) score += 2;
-      if (p.textLower.includes(t)) score += 1;
+      let hit = false;
+      if (p.keywordTokens.has(t)) {
+        score += 4;
+        hit = true;
+      } else if (t.length >= 4 && p.keywordText.includes(t)) {
+        score += 2.5;
+        hit = true;
+      }
+      if (p.titleTokens.has(t)) {
+        score += 2;
+        hit = true;
+      } else if (t.length >= 4 && p.titleLower.includes(t)) {
+        score += 1.5;
+        hit = true;
+      }
+      if (p.textTokens.has(t)) {
+        score += 1;
+        hit = true;
+      } else if (t.length >= 5 && p.textLower.includes(t)) {
+        score += 0.75;
+        hit = true;
+      }
       if (t.length >= 5 && p.textLower.includes(t.slice(0, -1))) score += 0.25;
+      if (hit) matchedTokens += 1;
     }
     for (const kw of chunk.keywords) {
       const k = kw.toLowerCase();
       if (k.length >= 4 && qNorm.includes(k)) score += 1.25;
     }
-    if (score > 0) scored.push({ chunk, score: score / p.sizeNorm });
+    if (score > 0) scored.push({ chunk, score: score / p.sizeNorm, matchedTokens });
   }
   scored.sort((a, b) => b.score - a.score || a.chunk.id.localeCompare(b.chunk.id));
-  return scored.slice(0, limit).map((s) => s.chunk);
+  return scored.slice(0, limit);
+}
+
+export function rankChunks(chunks: KnowledgeChunk[], query: string, limit: number): KnowledgeChunk[] {
+  return rankChunksWithScores(chunks, query, limit).map((s) => s.chunk);
+}
+
+/** Minimum relevance for citing a chunk when the AI model is unavailable: a lone incidental word match is not enough. */
+const CONFIDENT_SCORE = 5;
+const CONFIDENT_COVERAGE = 0.3;
+
+export function isConfidentMatch(top: ScoredChunk | undefined, query: string): boolean {
+  if (!top) return false;
+  const tokenCount = Math.max(1, tokenize(query).length);
+  return top.score >= CONFIDENT_SCORE && (top.matchedTokens >= 2 || top.matchedTokens / tokenCount >= CONFIDENT_COVERAGE);
 }
 
 const CORE_PUBLIC_IDS = ['page-home', 'page-membership', 'page-contact', 'policy-refunds'];
@@ -311,14 +363,23 @@ function withFallback(ranked: KnowledgeChunk[], all: KnowledgeChunk[], coreIds: 
  * Role-scoped RAG retrieval. Guests and members only ever receive public chunks.
  * Admin chunks are retrieved and returned only when the server-verified role is admin.
  */
-export async function retrieveChunksForRole(role: GuideRole, query: string): Promise<{ publicChunks: KnowledgeChunk[]; adminChunks: KnowledgeChunk[] }> {
-  const publicRanked = rankChunks(PUBLIC_CHUNKS, query, 5);
-  const publicChunks = withFallback(publicRanked, PUBLIC_CHUNKS, CORE_PUBLIC_IDS, role === 'admin' ? 2 : 3);
-  if (role !== 'admin') return { publicChunks, adminChunks: [] };
+export type RetrievedChunks = {
+  publicChunks: KnowledgeChunk[];
+  adminChunks: KnowledgeChunk[];
+  /** True only when the question clearly matches the top public/admin chunk (used by the no-model fallback). */
+  publicConfident: boolean;
+  adminConfident: boolean;
+};
+
+export async function retrieveChunksForRole(role: GuideRole, query: string): Promise<RetrievedChunks> {
+  const publicScored = rankChunksWithScores(PUBLIC_CHUNKS, query, 5);
+  const publicChunks = withFallback(publicScored.map((s) => s.chunk), PUBLIC_CHUNKS, CORE_PUBLIC_IDS, role === 'admin' ? 2 : 3);
+  const publicConfident = isConfidentMatch(publicScored[0], query);
+  if (role !== 'admin') return { publicChunks, adminChunks: [], publicConfident, adminConfident: false };
   const adminAll = await getAdminChunks();
-  const adminRanked = rankChunks(adminAll, query, 5);
-  const adminChunks = withFallback(adminRanked, adminAll, CORE_ADMIN_IDS, 2);
-  return { publicChunks, adminChunks };
+  const adminScored = rankChunksWithScores(adminAll, query, 5);
+  const adminChunks = withFallback(adminScored.map((s) => s.chunk), adminAll, CORE_ADMIN_IDS, 2);
+  return { publicChunks, adminChunks, publicConfident, adminConfident: isConfidentMatch(adminScored[0], query) };
 }
 
 export function buildSystemPrompt(role: GuideRole, config: RoleGuideConfig, retrieved: { publicChunks: KnowledgeChunk[]; adminChunks: KnowledgeChunk[] }, currentPath: string): string {

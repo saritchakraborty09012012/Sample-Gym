@@ -268,7 +268,7 @@
       "details": "The 3D floor is an approximate reconstruction built from an owner-supplied walkthrough. It is designed to give a feel for the layout before visiting in person.",
       "keywords": ["3d", "journey", "tour", "scroll", "animation", "virtual tour", "reconstruction", "home"],
       "path": "/",
-      "target": "home-journey"
+      "target": "home-journey-stage"
     },
     {
       "id": "feature-online-payment",

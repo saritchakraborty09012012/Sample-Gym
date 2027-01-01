@@ -556,6 +556,67 @@ describe('guide deterministic answers (D-047)', () => {
   });
 });
 
+describe('guide answer relevance (D-050)', () => {
+  it('does not rank the Privacy Policy page for Hinglish small talk about the screen', async () => {
+    const config = await getRoleConfig('guest');
+    const ownerMsg = 'hn thik he. pr screen dekho na. kuchh aa kaha rha he ? black he bas';
+    expect(tokenize(ownerMsg)).toContain('pr');
+    const ranked = rankChunks(config.publicChunks, ownerMsg, 5);
+    expect(ranked.some((c) => c.id === 'page-privacy')).toBe(false);
+    const retrieved = await retrieveChunksForRole('guest', ownerMsg);
+    expect(retrieved.publicConfident).toBe(false);
+  });
+
+  it('answers the 3D journey question instantly with the grounded answer and highlights the journey', async () => {
+    const out = await answerGuideQuestion({ role: 'guest', message: 'ho kaha rha he tera 3d journey', path: '/programs' });
+    expect(out.log.model).toBe('guide-local');
+    expect(llmMock.callsCount).toBe(0);
+    expect(out.response.reply).toMatch(/in-house 3D journey/i);
+    expect(out.response.actions).toEqual([
+      { type: 'NAVIGATE', path: '/' },
+      { type: 'HIGHLIGHT', targetId: 'home-journey-stage', durationMs: 4200 },
+    ]);
+  });
+
+  it('gives practical steps for a black/blank screen message without navigating away', async () => {
+    const out = await answerGuideQuestion({ role: 'guest', message: 'hn thik he. pr screen dekho na. kuchh aa kaha rha he ? black he bas', path: '/' });
+    expect(out.log.model).toBe('guide-local');
+    expect(out.log.fallback).toBe(false);
+    expect(out.response.actions).toEqual([]);
+    expect(out.response.reply).toMatch(/refresh the page/i);
+    expect(out.response.reply).toMatch(/086034 26251/);
+    expect(llmMock.callsCount).toBe(0);
+  });
+
+  it('never answers off-topic Hinglish with an unrelated chunk or /privacy navigation when the model fails', async () => {
+    llmMock.config.fail = true;
+    // "thik hai, bas" style small talk that does not match any deterministic intent.
+    const out = await answerGuideQuestion({ role: 'guest', message: 'hn thik he bas aage batao', path: '/' });
+    expect(out.log.fallback).toBe(true);
+    expect(out.response.actions).toEqual([]);
+    expect(out.response.reply).not.toMatch(/privacy/i);
+    expect(out.response.reply).toMatch(/not sure I caught a gym-related question/i);
+  });
+
+  it('treats "where is the privacy policy" as a policy question, not an address question', async () => {
+    const out = await answerGuideQuestion({ role: 'guest', message: 'where is the privacy policy', path: '/' });
+    expect(out.log.model).toBe('guide-local');
+    expect(out.response.reply).toMatch(/Privacy Policy/i);
+    expect(out.response.actions).toEqual([
+      { type: 'NAVIGATE', path: '/privacy' },
+      { type: 'HIGHLIGHT', targetId: 'privacy-content', durationMs: 4200 },
+    ]);
+  });
+
+  it('does not invent an answer from a weak match when the model fails', async () => {
+    llmMock.config.fail = true;
+    const out = await answerGuideQuestion({ role: 'guest', message: 'Do you have a swimming pool or sauna?', path: '/' });
+    expect(out.log.fallback).toBe(true);
+    expect(out.response.actions).toEqual([]);
+    expect(out.response.reply).not.toMatch(/swimming pool|sauna/i);
+  });
+});
+
 describe('guide context: role-scoped tour and labels (D-047)', () => {
   it('gives guests only public tour steps and public target labels', async () => {
     const ctx = await getGuideContext('guest');

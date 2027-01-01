@@ -47,12 +47,6 @@ const PROACTIVE_NUDGES = [
   'I can point you to plans, trials and payments.',
   'Just ask, and I will show you exactly where to tap.',
 ] as const;
-const IN_PANEL_NUDGES = [
-  'Need help with anything else? Just ask.',
-  "Stuck somewhere? Ask me - I'll point you right to it.",
-  'Want the full walkthrough? Tap Tour.',
-  "I'm still here if you need a hand - just ask.",
-] as const;
 /** D-048: the help offer beside the mascot never goes blank - the next line replaces the current one in place. */
 const NUDGE_FIRST_DELAY_MS = 2600;
 const NUDGE_ROTATE_MS = 6500;
@@ -250,7 +244,6 @@ export default function GuideWidget() {
   const [role, setRole] = useState<GuideRole>('guest');
   const [greeting, setGreeting] = useState(DEFAULT_GREETING);
   const [modeLabel, setModeLabel] = useState('Public guide');
-  const [suggestions, setSuggestions] = useState<string[]>([]);
   const [emotion, setEmotionState] = useState<GuideEmotion>('idle');
   const [pointing, setPointing] = useState(false);
   const [placed, setPlaced] = useState(false);
@@ -265,7 +258,6 @@ export default function GuideWidget() {
   const [sessionId, setSessionId] = useState<string>(() => newSessionId());
   const [nudgeIndex, setNudgeIndex] = useState(0);
   const [nudgeVisible, setNudgeVisible] = useState(false);
-  const [tipIndex, setTipIndex] = useState(0);
   const [tourNav, setTourNav] = useState<{ label: string } | null>(null);
   const [vp, setVp] = useState({ w: 0, h: 0 });
 
@@ -417,9 +409,6 @@ export default function GuideWidget() {
       if (out.role === 'admin' || out.role === 'member' || out.role === 'guest') setRoleSafe(out.role);
       if (typeof out.greeting === 'string' && out.greeting) setGreeting(out.greeting);
       if (typeof out.modeLabel === 'string' && out.modeLabel) setModeLabel(out.modeLabel);
-      if (Array.isArray(out.suggestions) && out.suggestions.length) {
-        setSuggestions(out.suggestions.filter((s) => typeof s === 'string').slice(0, 6));
-      }
       if (Array.isArray(out.tour)) tourRef.current = out.tour.filter(isTourStep).slice(0, 60);
       if (out.targetLabels && typeof out.targetLabels === 'object' && !Array.isArray(out.targetLabels)) {
         const labels: Record<string, string> = {};
@@ -941,7 +930,6 @@ export default function GuideWidget() {
           return;
         }
         setMessagesSync((prev) => [...prev, { id: nextIdRef.current++, role: 'assistant', content: out.reply as string }]);
-        setTipIndex((i) => i + 1);
 
         const nextRole: GuideRole = out.role === 'admin' || out.role === 'member' || out.role === 'guest' ? out.role : roleRef.current;
         if (nextRole !== roleRef.current) {
@@ -953,11 +941,6 @@ export default function GuideWidget() {
         } else {
           saveCurrent(messagesRef.current, nextRole);
         }
-        if (Array.isArray(out.suggestions) && out.suggestions.length) {
-          const clean = out.suggestions.filter((s) => typeof s === 'string').slice(0, 6);
-          if (clean.length) setSuggestions(clean);
-        }
-
         const nextEmotion: GuideEmotion = EMOTIONS.includes(out.emotion as GuideEmotion) ? (out.emotion as GuideEmotion) : 'idle';
         setEmotion(nextEmotion);
         if (nextEmotion === 'wave' || nextEmotion === 'celebrate') {
@@ -1020,7 +1003,6 @@ export default function GuideWidget() {
       sessionRoleRef.current = roleForSession;
       setMessagesSync([]);
       setInput('');
-      setTipIndex(0);
       setView('chat');
     },
     [setMessagesSync],
@@ -1564,31 +1546,6 @@ export default function GuideWidget() {
                 ) : null}
                 <div ref={endRef} />
               </div>
-
-              {!busy ? (
-                <div className="t3g-chips-wrap">
-                  {messages.length > 0 ? (
-                    <p className="t3g-nudge-line" data-testid="guide-nudge-line">
-                      {IN_PANEL_NUDGES[tipIndex % IN_PANEL_NUDGES.length]}
-                    </p>
-                  ) : null}
-                  <div className="t3g-chips" aria-label="Suggested questions">
-                    <button
-                      type="button"
-                      className="t3g-chip t3g-chip-tour"
-                      data-testid="guide-chip-tour"
-                      onClick={() => void startTour()}
-                    >
-                      <Play size={11} aria-hidden /> Take the guided tour
-                    </button>
-                    {suggestions.slice(0, 4).map((s) => (
-                      <button key={s} type="button" className="t3g-chip" disabled={busy} onClick={() => void sendMessage(s)}>
-                        {s}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ) : null}
 
               {composer}
               <p className="t3g-foot">

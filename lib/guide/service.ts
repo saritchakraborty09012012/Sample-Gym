@@ -143,16 +143,18 @@ function sanitizeHistory(raw: unknown): GuideHistoryItem[] {
 
 function buildFallbackReply(
   role: GuideRole,
-  publicChunks: KnowledgeChunk[],
-  adminChunks: KnowledgeChunk[],
+  retrieved: { publicChunks: KnowledgeChunk[]; adminChunks: KnowledgeChunk[]; publicConfident: boolean; adminConfident: boolean },
 ): { reply: GuideReply; source: KnowledgeChunk | null } {
-  const pool = role === 'admin' && adminChunks.length ? adminChunks : publicChunks;
-  const top = pool[0];
+  // D-050: when the model is unavailable, only cite a chunk that clearly matches the question.
+  // Low-signal or off-topic messages (often Hinglish small talk) must never be answered with an unrelated section.
+  const adminTop = role === 'admin' && retrieved.adminConfident && retrieved.adminChunks.length ? retrieved.adminChunks[0] : null;
+  const publicTop = retrieved.publicConfident && retrieved.publicChunks.length ? retrieved.publicChunks[0] : null;
+  const top = adminTop || publicTop;
   if (!top) {
     return {
       source: null,
       reply: {
-        reply: "I don't have that detail on the website. Please call or WhatsApp Club T3 GYM on 086034 26251 and the team will help you.",
+        reply: "I'm not sure I caught a gym-related question there. Ask me about plans, timings, trials, payments or any page on the website - or tap Tour and I'll walk you through. You can also call or WhatsApp 086034 26251.",
         emotion: 'idle',
         actions: [],
       },
@@ -347,7 +349,7 @@ export async function answerGuideQuestion(input: {
     model = llmResult.model;
     fallback = false;
   } else {
-    const built = buildFallbackReply(role, retrieved.publicChunks, retrieved.adminChunks);
+    const built = buildFallbackReply(role, retrieved);
     reply = { ...built.reply, actions: fallbackActions(role, built.source, config, cleanPath) };
     model = 'fallback';
     fallback = true;

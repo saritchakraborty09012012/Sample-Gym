@@ -326,6 +326,8 @@ const PUBLIC_RULES: Rule[] = [
   },
   {
     re: /\b(address|location|located|directions?|map|landmark|shree mansion|kisna|plus code|bokaro|where (is|are|'s|to find|to reach|exactly)|how (do|can) i (get|reach|find) (you|the gym|it))\b/i,
+    // D-050: "where is the privacy policy?" is a policy question, not an address question.
+    when: (c) => !/\b(privacy|terms|refund|cancellation|policy)\b/i.test(c.question),
     build: (c) => make(
       '2nd Floor, Shree Mansion, Plot no. A/17, City Centre, Sector 4, Bokaro Steel City (above Kisna Jewellers; plus code M49R+8W).',
       showMany(c, /\b(map|directions?|reach)\b/i.test(c.question) ? ['contact-info', 'contact-map'] : ['contact-info'], 3600),
@@ -418,6 +420,23 @@ const PUBLIC_RULES: Rule[] = [
   {
     re: /\b(parking|locker|shower|changing room|amenities)\b/i,
     build: (c) => make("The website does not list confirmed parking, locker or shower details, so I won't guess. Call the gym on 086034 26251 and the team will confirm.", show(c, 'contact-info')),
+  },
+  {
+    // D-050: "the screen is black / nothing is showing" - practical steps instead of guessing or navigating away.
+    re: /\b(screen|display|page)\b.{0,60}\b(black|blank|empty|frozen|freezed|not loading)\b|\b(black|blank|empty)\b.{0,30}\b(screen|display|page)\b|\b(kuchh?|kuch)\b.{0,25}\b(dikh|dikha|dikhai|aa)\b.{0,20}\b(nahi|nahin|nhi|na)\b|\b(dikh|dikha|dikhai)\b.{0,15}\b(nahi|nahin|nhi)\b.{0,15}\b(rha|raha|rahi|rhi|rhe)\b|\b(kuchh?|kuch)\b.{0,15}\b(nahi|nahin|nhi)\b.{0,15}\b(dikh|dikha|dikhai|aa)\b|\bnothing (is |appears? )?(showing|visible)\b|\bnot (showing|visible)\b/i,
+    build: () => make(
+      "If the screen looks black or empty: refresh the page once - the 3D journey loads in the background and can take a moment. If 3D is not available on this device, a lighter static version of the Home story shows instead. Still stuck? Call or WhatsApp 086034 26251.",
+      [],
+      'thinking',
+    ),
+  },
+  {
+    // D-050: the common "where is the 3D journey" question - instant grounded answer instead of waiting on the model.
+    re: /\b(3d|3-d|3 d|three[- ]d)\b|\bjourney\b/i,
+    build: (c) => make(
+      'The Home page opens with an original in-house 3D journey: a night flight over Bokaro to Shree Mansion, up the stairs and through the gym doors into the turf, strength and cardio zones. It is an approximate reconstruction built from an owner-supplied walkthrough - scroll slowly on the highlighted stage to move through it.',
+      show(c, 'home-journey-stage'),
+    ),
   },
   {
     re: /\b(privacy|terms of use|terms and conditions)\b/i,
