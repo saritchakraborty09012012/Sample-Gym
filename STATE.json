@@ -1037,12 +1037,13 @@
         "f88ff87 docs D-048 DECISIONS/LOG/HANDOVER/STATE",
         "7002793 D-049+D-050 remove suggested prompts block; fix guide fallback relevance, instant 3D journey + screen-help replies, 3D answer points at home-journey-stage (live verified 12/12; docs in following commit)",
         "e707f4a docs D-049 + D-050 DECISIONS/LOG/HANDOVER/STATE",
-        "e7218e1 D-051 copy button on every guide prompt and reply, edit/delete on prompts, history chat delete confirm (live verified 27/27; docs in following commit)"
+        "e7218e1 D-051 copy button on every guide prompt and reply, edit/delete on prompts, history chat delete confirm (live verified 27/27; docs in following commit)",
+        "a10ef4a docs D-051 DECISIONS/LOG/HANDOVER/STATE"
       ],
       "icon_check": "16/16 public routes 200; glyph M16 11.37A4 present for every @clubt3gym.sec4 (footer 1x, /contact 2x); no old lucide-camera next to handle",
       "canonical_check_d033": "live /sitemap.xml, /robots.txt, home canonical + og:url all https://club-t3-gym.vercel.app, 0 localhost occurrences",
       "launch_plans_check_d034": "live 25/25 PASS at ~18:19-18:20 IST (see qa.launch_plans_d034.live_checks)",
-      "live_deploy": "e707f4a"
+      "live_deploy": "a10ef4a"
     }
   }
 }
