@@ -8,8 +8,15 @@ export type LlmAttempt = { model: string; ok: boolean; error?: string; ms: numbe
 
 export type LlmCallResult = { content: string; model: string };
 
+/**
+ * D-069: provider split.
+ * - 'freeai' (FreeAI API): all text / agent jobs (guide free-form answers, page-text fallback, Mechanic). Never images.
+ * - 'groq' (Groq API): vision jobs only - Guide screenshot questions. Text jobs never go here.
+ */
+export type LlmProvider = 'freeai' | 'groq';
+
 // Fast non-heavy reasoning models first (measured ~2.4-3.8 s on FreeAI); auto/* used only as backup.
-// D-068: several free models accept image_url (vision) too, so the chain keeps extra fast fallbacks for screenshots.
+// Text-only since D-069: screenshots are routed exclusively to Groq vision below.
 const DEFAULT_GUIDE_CHAIN = [
   'cheaperinference/beam-contributor',
   'cheaperinference/flint-v1.1',
@@ -19,11 +26,20 @@ const DEFAULT_GUIDE_CHAIN = [
   'auto/chat:free',
 ];
 
+// D-069: Groq vision model. `openai/gpt-oss-120b` on Groq is text-only (rejects image_url content with
+// HTTP 400 "messages[1].content must be a string"), so the vision model is qwen/qwen3.8-27b, the only
+// image-capable model returned by Groq /models for this project. Override with GROQ_VISION_MODEL(S) if needed.
+export const DEFAULT_GROQ_VISION_MODEL = 'qwen/qwen3.8-27b';
+
 export function freeAiConfigured(): boolean {
   return Boolean(process.env.FREEAI_API_KEY);
 }
 
-/** Ordered model list for automatic fallback. Env overrides are optional; defaults use fast free models. */
+export function groqConfigured(): boolean {
+  return Boolean(process.env.GROQ_API_KEY);
+}
+
+/** Ordered FreeAI model list for text jobs. Env overrides are optional; defaults use fast free models. */
 export function getModelChain(kind: 'guide' | 'mechanic' = 'guide'): string[] {
   const chain: string[] = [];
   const add = (m: string | undefined | null) => {
@@ -41,15 +57,51 @@ export function getModelChain(kind: 'guide' | 'mechanic' = 'guide'): string[] {
   return chain.length ? chain : [...DEFAULT_GUIDE_CHAIN];
 }
 
+/** Ordered Groq vision model list (screenshots only). Defaults to qwen/qwen3.8-27b. */
+export function getVisionModelChain(): string[] {
+  const chain: string[] = [];
+  const add = (m: string | undefined | null) => {
+    const v = (m || '').trim();
+    if (v && !chain.includes(v)) chain.push(v);
+  };
+  const multi = process.env.GROQ_VISION_MODELS;
+  if (multi) {
+    for (const m of multi.split(',')) add(m);
+  } else {
+    add(DEFAULT_GROQ_VISION_MODEL);
+  }
+  add(process.env.GROQ_VISION_MODEL);
+  return chain.length ? chain : [DEFAULT_GROQ_VISION_MODEL];
+}
+
+/** True when any message carries an image part (i.e. a vision job). */
+export function messagesHaveImage(messages: LlmMessage[]): boolean {
+  return messages.some(
+    (m) => Array.isArray(m.content) && m.content.some((p) => p && p.type === 'image_url'),
+  );
+}
+
 type ModelCallOutcome =
   | { ok: true; content: string; model: string }
   | { ok: false; error: string; model: string; abort?: boolean };
 
-async function callModelOnce(model: string, messages: LlmMessage[], opts: { maxTokens: number; timeoutMs: number; temperature: number; responseFormat: boolean }): Promise<ModelCallOutcome> {
-  const key = process.env.FREEAI_API_KEY;
-  if (!key) return { ok: false, error: 'not_configured', model };
+function providerEndpoint(provider: LlmProvider): { key: string | undefined; url: string } {
+  if (provider === 'groq') {
+    const base = (process.env.GROQ_API_BASE_URL || 'https://api.groq.com/openai/v1').replace(/\/+$/, '');
+    return { key: process.env.GROQ_API_KEY, url: `${base}/chat/completions` };
+  }
   const base = (process.env.FREEAI_API_BASE_URL || 'https://www.freeai.com/api/v1').replace(/\/+$/, '');
-  const url = `${base}/chat/completions`;
+  return { key: process.env.FREEAI_API_KEY, url: `${base}/chat/completions` };
+}
+
+async function callModelOnce(
+  provider: LlmProvider,
+  model: string,
+  messages: LlmMessage[],
+  opts: { maxTokens: number; timeoutMs: number; temperature: number; responseFormat: boolean },
+): Promise<ModelCallOutcome> {
+  const { key, url } = providerEndpoint(provider);
+  if (!key) return { ok: false, error: 'not_configured', model };
   const body: Record<string, unknown> = {
     model,
     messages,
@@ -73,7 +125,7 @@ async function callModelOnce(model: string, messages: LlmMessage[], opts: { maxT
       // Some OpenAI-compatible providers reject response_format; retry the same model without it.
       if (res.status === 400 && opts.responseFormat && /response_format|json_object/i.test(text)) {
         clearTimeout(timer);
-        return callModelOnce(model, messages, { ...opts, responseFormat: false });
+        return callModelOnce(provider, model, messages, { ...opts, responseFormat: false });
       }
       const code = (() => {
         try {
@@ -103,7 +155,9 @@ async function callModelOnce(model: string, messages: LlmMessage[], opts: { maxT
 }
 
 /**
- * Calls the free AI API with a fast model and automatic fallback across models.
+ * Calls the selected provider with automatic fallback across its model chain.
+ * D-069 hard routing: screenshots (image parts) can ONLY use provider 'groq'; text-only jobs can ONLY use
+ * provider 'freeai'. A mismatched request is rejected locally and never touches the network.
  * `validate` turns raw model text into a typed value or null (invalid/leaky output).
  * Tries each model in order until one returns a valid value. Never throws.
  */
@@ -111,19 +165,31 @@ export async function generateWithFallback<T>(input: {
   messages: LlmMessage[];
   validate: (raw: string) => T | null;
   kind?: 'guide' | 'mechanic';
+  provider?: LlmProvider;
   maxTokens?: number;
   temperature?: number;
   totalBudgetMs?: number;
   perModelTimeoutMs?: number[];
 }): Promise<{ value: T; model: string; attempts: LlmAttempt[] } | { value: null; model: null; attempts: LlmAttempt[] }> {
-  const chain = getModelChain(input.kind || 'guide');
+  const provider: LlmProvider = input.provider ?? 'freeai';
+  const hasImage = messagesHaveImage(input.messages);
+  if (hasImage && provider !== 'groq') {
+    return { value: null, model: null, attempts: [{ model: 'none', ok: false, error: 'vision_requires_groq', ms: 0 }] };
+  }
+  if (!hasImage && provider === 'groq') {
+    return { value: null, model: null, attempts: [{ model: 'none', ok: false, error: 'groq_vision_only', ms: 0 }] };
+  }
+  const chain = provider === 'groq' ? getVisionModelChain() : getModelChain(input.kind || 'guide');
   const started = Date.now();
-  const totalBudget = input.totalBudgetMs ?? 11000;
-  // Guide: beam-contributor needs ~4.5-5.2 s for a full JSON reply (measured), so the first timeout must clear
-  // that or every free-form question times out and falls back. Later models only get whatever budget is left.
-  const defaultTimeouts = input.perModelTimeoutMs ?? (input.kind === 'mechanic' ? [5000, 6000, 7000] : [7000, 4500, 3000]);
+  // Vision (Groq): one fast model normally answers in 1-3 s; keep room for a retry/fallback model in the budget.
+  // FreeAI text: beam-contributor needs ~4.5-5.2 s for a full JSON reply, so the first timeout must clear that.
+  const totalBudget = input.totalBudgetMs ?? (provider === 'groq' ? 20000 : 11000);
+  const defaultTimeouts =
+    input.perModelTimeoutMs ??
+    (provider === 'groq' ? [15000, 8000] : input.kind === 'mechanic' ? [5000, 6000, 7000] : [7000, 4500, 3000]);
   const attempts: LlmAttempt[] = [];
-  if (!freeAiConfigured()) return { value: null, model: null, attempts: [{ model: 'none', ok: false, error: 'not_configured', ms: 0 }] };
+  const configured = provider === 'groq' ? groqConfigured() : freeAiConfigured();
+  if (!configured) return { value: null, model: null, attempts: [{ model: 'none', ok: false, error: 'not_configured', ms: 0 }] };
 
   for (let i = 0; i < chain.length; i += 1) {
     const model = chain[i];
@@ -132,7 +198,7 @@ export async function generateWithFallback<T>(input: {
     if (remaining < 1500) break;
     const perModel = defaultTimeouts[Math.min(i, defaultTimeouts.length - 1)] || 9000;
     const t0 = Date.now();
-    const outcome = await callModelOnce(model, input.messages, {
+    const outcome = await callModelOnce(provider, model, input.messages, {
       maxTokens: input.maxTokens ?? 700,
       timeoutMs: Math.min(perModel, remaining),
       temperature: input.temperature ?? 0.2,

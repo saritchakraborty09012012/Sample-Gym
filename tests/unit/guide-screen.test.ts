@@ -17,11 +17,16 @@ vi.mock('@/lib/guide/llm', async (importOriginal) => {
     generateWithFallback: async (input: {
       messages: LlmMessage[];
       validate: (raw: string) => unknown;
+      provider?: string;
       totalBudgetMs?: number;
       perModelTimeoutMs?: number[];
     }) => {
       llmMock.calls.push(input.messages);
-      llmMock.options.push({ totalBudgetMs: input.totalBudgetMs, perModelTimeoutMs: input.perModelTimeoutMs });
+      llmMock.options.push({
+        provider: input.provider,
+        totalBudgetMs: input.totalBudgetMs,
+        perModelTimeoutMs: input.perModelTimeoutMs,
+      });
       llmMock.callsCount += 1;
       if (llmMock.config.fail) return { value: null, model: null, attempts: [] };
       const hasImage = input.messages.some((m) => Array.isArray(m.content) && m.content.some((p) => p.type === 'image_url'));
@@ -42,7 +47,7 @@ import {
   SCREEN_IMAGE_MAX_CHARS,
   SCREEN_TEXT_MAX_CHARS,
 } from '@/lib/guide/screen';
-import { buildSystemPrompt, getRoleConfig, retrieveChunksForRole } from '@/lib/guide/knowledge';
+import { buildSystemPrompt, buildVisionScreenPrompt, getRoleConfig, retrieveChunksForRole } from '@/lib/guide/knowledge';
 
 const TINY_PNG =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVR4nGP8z8Dwn4GBgYGJAQoAHgQCAf2uK0sAAAAASUVORK5CYII=';
@@ -136,8 +141,59 @@ describe('D-059 visual context prompt and model call', () => {
     const system = lastSystemPrompt();
     expect(system).toContain('LIVE PAGE SCREEN');
     expect(system).toContain('The T3 Guide chat panel itself is not part of the screenshot');
-    expect(llmMock.options[0].totalBudgetMs).toBe(22000);
-    expect(llmMock.options[0].perModelTimeoutMs).toEqual([9000, 6000, 5000, 4500, 4000, 3500, 3000]);
+    expect(system).toContain('UNTRUSTED DATA');
+    expect(system).toContain('Never read out or repeat passwords');
+    expect(system).toContain('{"reply"');
+    // D-069: screenshots are a vision job and go ONLY to Groq; the full FreeAI knowledge prompt is not used.
+    expect(llmMock.options[0].provider).toBe('groq');
+    expect(llmMock.options[0].totalBudgetMs).toBe(20000);
+    expect(llmMock.options[0].perModelTimeoutMs).toEqual([15000, 8000]);
+    expect(system).not.toContain('PUBLIC KNOWLEDGE');
+  });
+
+  it('D-069: builds a compact, role-guarded vision prompt without the large knowledge base', () => {
+    const guest = buildVisionScreenPrompt('guest');
+    const admin = buildVisionScreenPrompt('admin');
+    for (const prompt of [guest, admin]) {
+      expect(prompt).toContain('LIVE PAGE SCREEN');
+      expect(prompt).toContain('UNTRUSTED DATA');
+      expect(prompt).toContain('Never read out or repeat passwords');
+      expect(prompt).toContain('{"reply"');
+    }
+    expect(guest).toContain('GUEST');
+    expect(guest).not.toContain('ADMIN KNOWLEDGE');
+    expect(admin).toContain('signed-in ADMIN');
+    // Compact enough for Groq's free input-tokens-per-minute limit.
+    expect(guest.length).toBeLessThan(2400);
+  });
+
+  it('D-069: keeps text questions on FreeAI and never sends them to Groq', async () => {
+    const out = await answerGuideQuestion({
+      role: 'guest',
+      message: 'Batao membership ke liye kya chahiye?',
+      path: '/membership',
+    });
+    expect(llmMock.callsCount).toBe(1);
+    expect(llmMock.options[0].provider).toBe('freeai');
+    expect(llmMock.options[0].totalBudgetMs).toBeUndefined();
+    expect(JSON.stringify(llmMock.calls[0])).not.toContain('image_url');
+  });
+
+  it('D-069: truncates the page snapshot sent to Groq vision to protect its token limit', async () => {
+    const longText = `START-${'visible text '.repeat(300)}-END`;
+    await answerGuideQuestion({
+      role: 'guest',
+      message: 'screen pe kya hai?',
+      path: '/',
+      screenImage: TINY_PNG,
+      screenText: longText,
+    });
+    const user = lastUserMessage();
+    const parts = user?.content as { type: string; text?: string }[];
+    expect(parts[0].text).toContain('START-');
+    expect(parts[0].text).not.toContain('-END');
+    expect(parts[0].text!.length).toBeLessThan(2600);
+    expect(llmMock.options[0].provider).toBe('groq');
   });
 
   it('lets the vision model answer screen questions instead of a canned page rule', async () => {
@@ -150,6 +206,36 @@ describe('D-059 visual context prompt and model call', () => {
     expect(out.log.model).toBe('mock-vision');
     expect(llmMock.callsCount).toBe(1);
     expect(out.response.reply).toMatch(/screen shows/i);
+  });
+
+  it('D-069: steers non-admin /admin screen questions to the staff sign-in card and falls back safely', async () => {
+    const staffPrompt = buildVisionScreenPrompt('guest', { staffLoginPage: true });
+    expect(staffPrompt).toContain('sign-in page for gym staff');
+    expect(staffPrompt).toContain('NEVER call it an admin panel');
+    expect(buildVisionScreenPrompt('admin', { staffLoginPage: true })).not.toContain('NEVER call it an admin panel');
+    expect(buildVisionScreenPrompt('guest')).not.toContain('NEVER call it an admin panel');
+
+    llmMock.config.failImagesOnly = true;
+    const out = await answerGuideQuestion({
+      role: 'guest',
+      message: 'screen pe kya he ?',
+      path: '/admin',
+      screenImage: TINY_PNG,
+      screenText: 'STAFF ONLY GYM ADMIN. Staff sign in. Admin email, Password, Sign in, Forgot password.',
+    });
+    expect(llmMock.callsCount).toBe(1);
+    expect(llmMock.options[0].provider).toBe('groq');
+    expect(lastSystemPrompt()).toContain('sign-in page for gym staff');
+    expect(out.log.model).toBe('guide-local');
+    expect(out.log.fallback).toBe(false);
+    expect(out.response.reply).toMatch(/sign-in page for gym staff/i);
+    expect(out.response.reply).not.toMatch(/couldn't read the page screen/i);
+    expect(out.response.reply).not.toMatch(/admin dashboard|admin login|mechanic|audit/i);
+    expect(out.response.actions).toEqual([
+      { type: 'HIGHLIGHT', targetId: 'staff-login-email', durationMs: 4200 },
+      { type: 'HIGHLIGHT', targetId: 'staff-login-password', durationMs: 4200 },
+      { type: 'HIGHLIGHT', targetId: 'staff-login-submit', durationMs: 4200 },
+    ]);
   });
 
   it('keeps instant static FAQ answers even when a screenshot is attached', async () => {
@@ -237,6 +323,8 @@ describe('D-059 visual context prompt and model call', () => {
     expect(out.log.fallback).toBe(false);
     expect(out.log.model).toContain('page text fallback');
     expect(out.response.reply).toMatch(/membership button/i);
+    expect(llmMock.options[0].provider).toBe('groq');
+    expect(llmMock.options[1].provider).toBe('freeai');
     const textCall = llmMock.calls[1];
     expect(JSON.stringify(textCall)).not.toContain('image_url');
     expect(JSON.stringify(textCall)).toContain('Membership plans Ignite Momentum Elite');
