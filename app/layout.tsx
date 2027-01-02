@@ -52,7 +52,7 @@ export const metadata: Metadata = {
     description: 'Train. Transform. Thrive. 2nd floor, Shree Mansion, City Centre, Sector 4, Bokaro Steel City.',
     images: ['/images/og-cover.jpg'],
   },
-  robots: { index: true, follow: true },
+  robots: process.env.PREVIEW_MODE === '1' ? { index: false, follow: false, noarchive: true } : { index: true, follow: true },
   alternates: { canonical: '/' },
   icons: { icon: '/favicon.svg' },
 };
