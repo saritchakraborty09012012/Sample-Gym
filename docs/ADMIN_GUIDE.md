@@ -66,6 +66,25 @@ Each staff admin sees only the tabs they have permission for. Choosing an **edit
 
 Default set ticked when adding a staff admin (editable): `dashboard.view`, `leads.view`, `leads.edit`, `trials.view`, `trials.edit`, `enquiries.view`, `enquiries.edit`, `memberships.view`, `payments.view`, `payments.manage`, `updates.view`.
 
+### Project dashboards, form destinations and field rules (D-057 / D-058)
+
+- **Project dashboards strip:** right below the Admin Dashboard header there are three buttons that open the current project's own service dashboards in a new tab:
+  - **Supabase** -> `https://supabase.com/dashboard/project/ijrbzqzovqizqfruxwko` (project ref taken from `NEXT_PUBLIC_SUPABASE_URL`),
+  - **Razorpay** -> `https://dashboard.razorpay.com/app/overview` (switch Test/Live mode inside the dashboard),
+  - **Meta Ads** -> `https://www.facebook.com/adsmanager` (the ad account / Pixel are still blank, see BLANK_FIELDS rows 23-24).
+  - **At handover:** replace the three fallback URLs in `lib/admin-links.ts` OR set `NEXT_PUBLIC_ADMIN_SUPABASE_URL`, `NEXT_PUBLIC_ADMIN_RAZORPAY_URL`, `NEXT_PUBLIC_ADMIN_META_ADS_URL` in Vercel Production and redeploy. Only public dashboard URLs belong here - never keys or tokens.
+- **Where the public forms land (all server-side into Supabase Postgres, visible in Admin Dashboard):**
+
+| Visitor form | API route | DB table(s) | Admin Dashboard |
+|---|---|---|---|
+| `/join` lead form | `POST /api/leads` | `public.leads` (+ `lead.created` audit, Meta `Lead` event) | Leads tab, Overview "New leads", CSV `leads` |
+| `/trial` free-trial form | `POST /api/trials` | `public.leads` + `public.trials` in one transaction (+ `trial.requested` audit, Meta `Schedule` event) | Trials + Leads tabs, Overview "Requested trials", CSV `trials`/`leads` |
+| `/contact` message form | `POST /api/enquiries` | `public.enquiries` | Enquiries tab, Overview "New enquiries", CSV `enquiries` |
+| `/checkout` + payment verify/webhook | `POST /api/checkout`, `/api/payments/*` | `public.memberships` + `public.payments` | Memberships + Payments tabs, Overview counts, CSV exports |
+
+  There is no outbound email/WhatsApp alert for a new lead until a notification channel is configured (BLANK_FIELDS row 26); the team sees submissions when they open Admin Dashboard.
+- **Site-wide field rules (D-058):** every email input accepts lowercase only (uppercase typed or pasted becomes lowercase, and server validation lowercases emails); every phone input accepts at most 10 digits - extra digits are ignored without removing the first 10, and a small red "You are typing more than 10 digits." notice appears under the field until the count returns to 10 or fewer (pasting more than 10 digits keeps the first 10 with the same notice).
+
 ### Guards on admin management
 
 - Only a super admin can create another super admin or change a super admin's flag/permissions.
