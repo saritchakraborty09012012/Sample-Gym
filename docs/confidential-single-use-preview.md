@@ -49,6 +49,10 @@ node scripts/create-preview-link.mjs --expires-in-hours=24
 
 Send the generated URL privately to the client. Link-preview crawlers and opening the invitation page do not consume it. It is consumed only when the recipient presses **VIEW WEBSITE**.
 
+### Vercel deployment access protection
+
+This Vercel project has SSO protection enabled for deployment URLs. After creating the invitation, create a Vercel share link for the exact invitation URL (not just the deployment root) using Vercel's **Share deployment** action or the connected Vercel integration. The share link is a second bearer URL and expires after about 23 hours when newly created. Keep the invitation expiry at 20 hours or less so the invitation does not outlive the Vercel share link. Append/preserve the `_vercel_share` query parameter on the `/preview/<token>` URL. Do not send the plain deployment URL; it requires Vercel sign-in.
+
 ## 4. Access behaviour and limitations
 
 - One successful redemption creates one browser session lasting four hours.
