@@ -82,6 +82,21 @@ const PAGE_HELP: Record<string, { text: string; targets: string[] }> = {
   '/privacy': { text: "This is the Privacy Policy page explaining how enquiry, trial and payment details are handled.", targets: ['privacy-content'] },
 };
 
+/** Safe description of the public staff sign-in card for non-admins on /admin (never leaks admin internals). */
+export const STAFF_LOGIN_REPLY =
+  "You're on the sign-in page for gym staff. If you're staff, enter your staff email and password in the highlighted fields and tap Sign in - Forgot password sits just above. If you're a member, use Member Login to open your account instead.";
+
+/**
+ * Grounded reply for the visible staff sign-in card. Used by the local page rule and as the safe fallback when a
+ * non-admin on /admin asks about their screen but the vision reply fails or mentions admin-only wording.
+ */
+export function staffLoginScreenReply(): GuideReply {
+  const actions: GuideAction[] = ['staff-login-email', 'staff-login-password', 'staff-login-submit'].map(
+    (targetId) => ({ type: 'HIGHLIGHT' as const, targetId, durationMs: 4200 }),
+  );
+  return make(STAFF_LOGIN_REPLY, actions);
+}
+
 /**
  * Non-admin on the /admin route: the page is a public sign-in card for gym staff. Guide the visible form only,
  * without revealing or describing any admin internals, and never grant admin scope.
@@ -90,11 +105,7 @@ const STAFF_LOGIN_PAGE_RULES: Rule[] = [
   {
     re: /\b(tour|walkthrough|take me around|guide me|help|stuck|what is (on )?(this|the) (page|screen)|where am i|what can i do here|what should i do|how (do|can) i (sign|log) ?in|how does this (page )?work|show me)\b/i,
     when: (c) => c.staffLoginPage && c.role !== 'admin',
-    build: (c) =>
-      make(
-        "You're on the sign-in page for gym staff. If you're staff, enter your staff email and password in the highlighted fields and tap Sign in - Forgot password sits just above. If you're a member, use Member Login to open your account instead.",
-        showSignInFields(c, ['staff-login-email', 'staff-login-password', 'staff-login-submit'], 4200),
-      ),
+    build: () => staffLoginScreenReply(),
   },
   {
     re: /\b(forgot|reset|trouble with|can'?t (access|sign|log))\b.{0,25}\b(password|sign ?in|log ?in|account)\b|\bpassword (help|lost|reset|not working)\b/i,
