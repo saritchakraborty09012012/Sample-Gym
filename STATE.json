@@ -8,8 +8,8 @@
   },
   "session": {
     "started": "2026-12-25",
-    "last_updated": "2027-01-02 (D-061 profile photos + trainer accounts + \"Add to admin\" checkbox; D-062 dashboard table UX: Columns menu, sort select, \"Rows per page\", AdminModal focus fix; D-063 Public switch + schedule for plans/offers/updates + ListField feature/inclusion editors; D-064 online payment auto-adds buyer to member list + sign-up hand-off pre-fill; code af27cd3 + new local commits; typecheck 0, unit 325/325 in 28 files, build 0)",
-    "current_task": "D-061..D-064 COMPLETE on disk (2027-01-02): optional profile photos (admin /api/admin/upload, self /api/account/photo, invite-time photo copy), trainer-only accounts + /trainer + /trainer/signup, \"Add to admin\" checkbox (lib/trainer-account.ts guards), dashboard table UX (Columns menu fixed-position, sort select, \"Rows per page\", AdminModal focus fix), Public switch + scheduled release for plans (publish_at) / offers (publish_at, inclusions string array) / updates (starts_at release + ends_at auto-expiry) via lib/publish.ts + PublishControl, plan features + offer inclusions add/remove via ListField, online guest payment auto-adds the buyer to the member list (lib/fulfillment.ts ensureMemberInviteForPurchaseTx) and the success page links to /account/signup with email/name/phone pre-filled (lib/checkout-signup.ts). Member sign-up still requires Name, Email, DOB and mobile. Verification: typecheck 0; unit 325/325 in 28 files; build 0 (NODE_OPTIONS heap needed in this env). Remaining: browser Playwright checks for the new UI, commit/push, docs (DECISIONS D-061..D-064, LOG, HANDOVER), live deploy verification."
+    "last_updated": "2027-01-02 (D-065 brighter line colour #3a4351 live on 0094b7a; D-061..D-064 committed 67b4eb8 + docs d8c51ba and pushed; Google Form payment/role/site-link fields finalised; typecheck 0, unit 325/325 in 28 files, build 0)",
+    "current_task": "D-065 COMPLETE + LIVE (2027-01-02): --color-line/.card/.card-hover (app/globals.css) and --t3-line (app/home.css) changed #242a32 -> #3a4351 so admin button/tab/table borders and cards are visible on dark panels; commit 0094b7a pushed to main; live CSS chunks contain 3a4351 and no 242a32; live /api/health 200. Off-repo: Google Form (Sale & Support Agreement) finalised with 7 required Short-answer fields: Amount Paid in Cash (?), Amount Transferred to account (?), Total Amount Paid (?), Club T3 GYM - Name & Signature, Role at the Gym, Link of the Site, NDE-NoirDemons - Signature (after payment); verified from published form JSON."
   },
   "environment": {
     "os": "Windows (win32)",
@@ -1073,6 +1073,40 @@
       "implementation": "app/guide.css @media (min-width: 1024px): .t3g-nudge right = guideRight + guideSize + 12px, bottom = guideBottom + guideSize*0.5, translateY(50%) vertical centring, max-width min(250px, calc(100vw - 128px)), border-radius 16px 4px 16px 16px, ::after rotated tail pointing right at mascot; GuideWidget.tsx exposes --t3g-guide-bottom/size/right on .t3g-root from vp (same geometry as idleMetrics, updates on resize/route change). Phones/tablets keep offer above mascot. MECH_PHONE_NUDGE_CLEARANCE = 62 in idleMetrics moves the admin Mechanic bubble above the phone help offer (mechY = max(8, y - mechSize - 10 - 62) for w < 640); admin tour panel clearance includes same offset. Desktop Mechanic geometry unchanged.",
       "verification": "npm run typecheck 0; npm run test:unit 267/267 in 22 files; npm run build 0; new Playwright check-guide-layout.mjs local production + live 16/16: desktop 1440x900 guest offer right 1336 vs mascot left 1348 (12 px gap, same vertical centre), mobile 390x844 guest offer bottom 688 vs mascot top 698, desktop admin Mechanic top 742 / bottom 798 above mascot top 808 and no overlap with offer, mobile admin Mechanic bottom 694 above offer top 702 above mascot top 766; screenshots reviewed; admin-only Mechanic layout checked with mocked /api/guide/context admin response.",
       "commit": "af27cd3"
+    },
+    "borders_d065": {
+      "date": "2027-01-02",
+      "commit": "0094b7a",
+      "pushed": "d8c51ba..0094b7a main -> main",
+      "files": [
+        "app/globals.css",
+        "app/home.css"
+      ],
+      "change": "--color-line #242a32 -> #3a4351; .card and .card-hover:hover border #3a4351; --t3-line #3a4351",
+      "typecheck": 0,
+      "unit": "325/325 in 28 files",
+      "build": 0,
+      "live": {
+        "home": 200,
+        "css_chunks_with_3a4351": 2,
+        "css_chunks_with_242a32": 0,
+        "health": 200,
+        "health_body": "ok:true db:true supabase:true paymentsMode:razorpay"
+      },
+      "honest_limit": "admin dashboard visual check needs an owner login; live verification was CSS-chunk + health based"
+    },
+    "google_form_2027_01_02": {
+      "form": "NDE-NoirDemons - Club T3 GYM Website Sale & Support Agreement (Google Forms, off-repo)",
+      "questions_all_short_answer_required": [
+        "Amount Paid in Cash (?)",
+        "Amount Transferred to account (?)",
+        "Total Amount Paid (?)",
+        "Club T3 GYM - Name & Signature",
+        "Role at the Gym",
+        "Link of the Site",
+        "NDE-NoirDemons - Signature (after payment)"
+      ],
+      "verified": "published form JSON (FB_PUBLIC_LOAD_DATA_) + editor All changes saved"
     }
   },
   "open_blockers": [
@@ -1105,7 +1139,7 @@
     "Owner env hygiene: .env.local ADMIN_PASSWORD is stale (the live admin currently signs in with the old 4-digit PIN, not the value in .env.local); change the admin password in the app and refresh ADMIN_PASSWORD in .env.local / any local scripts so they match (never commit it).",
     "WhatsApp AI support agent (D-052) is built and activation-ready but NOT live on WhatsApp: owner must add WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_ACCESS_TOKEN, WHATSAPP_VERIFY_TOKEN, WHATSAPP_APP_SECRET to services/whatsapp-agent/.env (copy .env.example; FREEAI_API_KEY is reused from root .env.local), expose the service on HTTPS (not Vercel serverless), point Meta webhook to https://<host>/webhook + subscribe messages, then run npm run whatsapp:start. No real WhatsApp message sent/received yet."
   ],
-  "next_action": "D-060 help-offer layout + D-059 Guide screen share + D-058 hydration fix are LIVE (af27cd3 / 8b6cc3c / 9260c1a; Vercel success; live layout 16/16). Remaining owner items: (1) at handover swap the three admin dashboard links to the gym's own Supabase/Razorpay/Meta Ads URLs (lib/admin-links.ts or NEXT_PUBLIC_ADMIN_*_URL in Vercel Production); (2) Razorpay LIVE keys after gym KYC (PAN, bank account number, IFSC, account holder name) + live webhook URL/secret + npm run razorpay:setup + small real payment/refund test; (3) supply Meta Ads account/Pixel/CAPI IDs (BLANK_FIELDS rows 23-24) and a lead notification channel (row 26); (4) WhatsApp Cloud API credentials + HTTPS host for services/whatsapp-agent; (5) Supabase dashboard steps (reset-password email template, real-email admin, SMTP/rate limit, optional min password length); (6) fill owner blanks in BLANK_FIELDS.md (final plan confirmation, formal refund/cancellation policy terms); (7) refresh stale .env.local ADMIN_PASSWORD after changing the real admin password (full integration harness admin sign-in currently fails with Invalid login credentials); (8) 3D asset QA gate unchanged (0 passes, no new 3D work).",
+  "next_action": "Owner to log in on the live admin dashboard to visually confirm button borders (D-065) and exercise the D-061..D-064 UI (profile photos, trainer signup + Add to admin, table sort/Columns, Public switch + schedule, checkout -> sign-up hand-off) in their own Chrome; any issue reported by the owner to be fixed next.",
   "database": {
     "provider": "Supabase project (url/keys in .env.local, not recorded here)",
     "public_plans_after_d034": "3 launch plans active + VERIFIED (owner-approved placeholders D-034): ignite-monthly ₹1,499/1mo, momentum-quarterly ₹3,999/3mo, elite-annual ₹11,999/12mo; founding-19 remains active=false TERMS_PENDING; integration-test residue left untouched (see cleanup_2026_12_26)",

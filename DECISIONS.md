@@ -704,3 +704,20 @@ The launch requirements (still blank) are listed in `marketing/META_ADS.md` sect
 - **Offline members unchanged:** only offline/desk memberships still get their email added by an admin in the Members tab.
 - **Verification:** typecheck 0; unit 325/325 in 28 files (new `tests/unit/auto-member.test.ts` 5 tests with a fake tx, `tests/unit/checkout-signup.test.ts` 7 tests).
 - **Commit + live:** `67b4eb8` pushed to `main`; Vercel deployment `success`; live `/api/health` 200 (`ok/db/supabase true, supabase:true`); live `/trainer` and `/trainer/signup` 200.
+
+
+## D-065 - Brighter line colour so button and card borders are visible on dark panels (2027-01-02)
+
+- **Owner report (Hinglish):** "are buttons ke borders na, dikh hi nhi rhe" - borders of admin buttons / cards were nearly invisible on the dark panels.
+- **Root cause:** `--color-line: #242a32` (and the same hard-coded value on `.card` / `.card-hover`, plus `--t3-line: #242a32` in `app/home.css`) is only ~1.2:1 luminance against the `#0c0e11`-`#12151a` panel background.
+- **What changed (4 lines, 2 files):** `app/globals.css` `--color-line` -> `#3a4351`, `.card` border and the touch `.card-hover` border -> `#3a4351`; `app/home.css` `--t3-line` -> `#3a4351`. Every `border-line` button/tab/table border and the home-page line token now reads clearly on dark panels.
+- **Verification:** `npx tsc --noEmit` 0; `npx vitest run --maxWorkers=2` **325/325 in 28 files**; `npm run build` 0.
+- **Commit + live:** `0094b7a` pushed `d8c51ba..0094b7a main -> main`; Vercel auto-deploy; live home HTML 200 and both live CSS chunks contain `3a4351` with no `242a32` left; live `/api/health` 200 (`ok:true, db:true, supabase:true, paymentsMode:"razorpay"`).
+- **Honest limit:** the admin dashboard visual check needs an admin login (the owner signs in themselves in their Chrome); live verification was CSS-chunk + health based, not a screenshot review.
+
+## Off-repo - Google Form "NDE-NoirDemons - Club T3 GYM Website Sale & Support Agreement" (2027-01-02)
+
+- Owner asked to split "Amount Paid (?)" into three boxes (Cash / Transferred to account / Total), then to add "Role" under the Club T3 GYM signature and a site-link field.
+- The earlier edit attempt had overwritten the first question and left two untitled multiple-choice questions; fixed in the form editor (user's Chrome): first question set back to cash, both untitled questions turned into Short answer texts.
+- **Final published form (verified from the published form JSON, 7 questions, all Short answer, all required):** Amount Paid in Cash (?), Amount Transferred to account (?), Total Amount Paid (?), Club T3 GYM - Name & Signature, Role at the Gym, Link of the Site, NDE-NoirDemons - Signature (after payment). Editor shows "All changes saved".
+- No repo files changed for the form.

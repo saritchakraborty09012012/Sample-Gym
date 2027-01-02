@@ -483,3 +483,9 @@ _Last updated: 2026-12-26 (after D-029)._
 - **Supabase:** confirm-email toggle already off (`GET /auth/v1/settings` -> `mailer_autoconfirm:false`); account creation uses service-role Admin API with `email_confirm: true`, so no confirmation email is required.
 - **Verification so far:** typecheck 0; unit 325/325 in 28 files (new: publish.test.ts 20, profile-photo.test.ts 4, image-bytes.test.ts 6, trainer-account.test.ts 8, auto-member.test.ts 5, checkout-signup.test.ts 7); build 0 (needed `NODE_OPTIONS=--max-old-space-size=8192` for tsc and `next build` in this low-memory environment). Browser Playwright checks for the new UI still pending.
 - **Commit + live:** `67b4eb8` pushed to `main`; Vercel deployment `success`; live `/api/health` 200; live `/trainer` and `/trainer/signup` 200.
+
+
+## 2027-01-02 - D-065 brighter border colour (live) + Google Form payment fields
+
+- **D-065:** owner reported button borders not visible; `app/globals.css` (`--color-line`, `.card`, `.card-hover`) and `app/home.css` (`--t3-line`) changed from `#242a32` to `#3a4351`. tsc 0; vitest 325/325 in 28 files; build 0. Commit `0094b7a` pushed to `main`; live CSS chunks verified (`3a4351` present, `242a32` absent); live `/api/health` 200.
+- **Google Form (off-repo):** completed the owner's edits in the open Forms tab - fixed the overwritten first question, converted the two untitled multiple-choice questions to Short answer, added "Role at the Gym" and "Link of the Site" under the Club T3 GYM signature, all 7 questions required; published form JSON verified and "All changes saved".
