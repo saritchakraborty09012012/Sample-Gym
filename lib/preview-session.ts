@@ -29,7 +29,7 @@ export function isValidPreviewSession(
   if (parts.length !== 4 || parts[0] !== 'v1') return false;
 
   const [version, expiryText, nonce, suppliedSignature] = parts;
-  if (!/^\\d{10,}$/.test(expiryText) || !/^[a-f0-9]{64}$/.test(nonce)) return false;
+  if (!/^\d{10,}$/.test(expiryText) || !/^[a-f0-9]{64}$/.test(nonce)) return false;
   if (!/^[a-f0-9]{64}$/.test(suppliedSignature)) return false;
 
   const expiry = Number(expiryText);
