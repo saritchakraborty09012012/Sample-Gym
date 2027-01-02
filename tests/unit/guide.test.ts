@@ -700,13 +700,21 @@ describe('guide model fallback chain', () => {
     const saved = KEYS.map((k) => [k, process.env[k]] as const);
     try {
       for (const k of KEYS) delete process.env[k];
-      expect(getModelChain('guide')).toEqual(['cheaperinference/beam-contributor', 'cheaperinference/flint-v1.1', 'auto/chat:free']);
+      const DEFAULT_CHAIN = [
+        'cheaperinference/beam-contributor',
+        'cheaperinference/flint-v1.1',
+        'cheaperinference/nemotron-3.5-lightning-free',
+        'cheaperinference/glyph-cluster',
+        'auto/reasoning:free',
+        'auto/chat:free',
+      ];
+      expect(getModelChain('guide')).toEqual(DEFAULT_CHAIN);
       process.env.FREEAI_MODEL = 'auto/chat:free';
       process.env.FREEAI_GUIDE_MODELS = 'fast-a, fast-b';
       process.env.FREEAI_MECHANIC_MODEL = 'mechanic-a';
       expect(getModelChain('guide')).toEqual(['fast-a', 'fast-b', 'auto/chat:free']);
       // Defaults first, then the mechanic-specific model, then the shared FREEAI_MODEL (deduped).
-      expect(getModelChain('mechanic')).toEqual(['cheaperinference/beam-contributor', 'cheaperinference/flint-v1.1', 'auto/chat:free', 'mechanic-a']);
+      expect(getModelChain('mechanic')).toEqual([...DEFAULT_CHAIN, 'mechanic-a']);
     } finally {
       for (const [k, v] of saved) {
         if (v === undefined) delete process.env[k];

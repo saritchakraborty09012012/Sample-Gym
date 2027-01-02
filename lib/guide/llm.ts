@@ -9,7 +9,15 @@ export type LlmAttempt = { model: string; ok: boolean; error?: string; ms: numbe
 export type LlmCallResult = { content: string; model: string };
 
 // Fast non-heavy reasoning models first (measured ~2.4-3.8 s on FreeAI); auto/* used only as backup.
-const DEFAULT_GUIDE_CHAIN = ['cheaperinference/beam-contributor', 'cheaperinference/flint-v1.1', 'auto/chat:free'];
+// D-068: several free models accept image_url (vision) too, so the chain keeps extra fast fallbacks for screenshots.
+const DEFAULT_GUIDE_CHAIN = [
+  'cheaperinference/beam-contributor',
+  'cheaperinference/flint-v1.1',
+  'cheaperinference/nemotron-3.5-lightning-free',
+  'cheaperinference/glyph-cluster',
+  'auto/reasoning:free',
+  'auto/chat:free',
+];
 
 export function freeAiConfigured(): boolean {
   return Boolean(process.env.FREEAI_API_KEY);
