@@ -57,6 +57,41 @@ export async function POST(req: Request) {
     return json({ ok: false, error: 'Please type a short question (up to 1000 characters).' }, 400);
   }
 
+  if (process.env.PREVIEW_MODE === '1') {
+    const message = parsed.data.message.toLowerCase();
+    let reply =
+      'I’m T3 Guide, your Club T3 GYM website assistant. I can walk you through the website preview, explain the visible sections, and help you find membership, programs, gallery and free-trial information. This is a presentation demo, so enquiries and payments are not submitted here.';
+
+    if (/membership|plan|price|fee|join/.test(message)) {
+      reply =
+        'You can explore the Membership section to review the plans and their displayed details. For final availability, confirmed pricing or joining assistance, please contact Club T3 GYM directly. This preview does not submit membership applications or payments.';
+    } else if (/trial|free/.test(message)) {
+      reply =
+        'The Free Trial page explains how to request a trial session. In this confidential presentation, the form is read-only and does not send a booking. The gym can confirm the available dates and timings directly.';
+    } else if (/program|training|strength|cardio|yoga|functional/.test(message)) {
+      reply =
+        'Open Programs to explore the training categories and the information presented for each one. You can also use the guided Tour button to let me point out the main website sections.';
+    } else if (/gallery|photo|image|3d|design/.test(message)) {
+      reply =
+        'The Gallery showcases the visual presentation and gym imagery. You can browse it directly, or tap Tour and I’ll guide you around the website.';
+    } else if (/contact|address|location|phone|whatsapp/.test(message)) {
+      reply =
+        'You can find the gym’s contact details, location and directions on the Contact page. For direct assistance, the listed phone and WhatsApp links are available there.';
+    } else if (/tour|show me|guide/.test(message)) {
+      reply =
+        'Absolutely! Tap the Tour button in this panel and I’ll guide you through the public website sections.';
+    }
+
+    return json({
+      ok: true,
+      reply,
+      role: 'guest',
+      emotion: 'wave',
+      actions: [],
+      startTour: false,
+    });
+  }
+
   try {
     // CRITICAL: resolve role from the verified bearer token on the server. Never trust body.role/admin flags.
     const role = await resolveGuideRole(req);
