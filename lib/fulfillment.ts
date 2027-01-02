@@ -41,6 +41,27 @@ export function addMonthsToDate(dateIso: string, months: number): string {
 
 export type PaymentPurpose = 'new' | 'renewal' | 'switch' | 'subscription';
 
+/**
+ * D-056: why a captured payment cannot be applied to a membership and is queued for an automatic refund.
+ * Every one of these is a stuck capture: the money left the customer but no membership benefit was granted.
+ */
+export type AutoRefundReason =
+  | 'membership_closed'
+  | 'membership_missing'
+  | 'plan_missing'
+  | 'amount_mismatch'
+  | 'unknown_subscription'
+  | 'unknown_order';
+
+export type AutoRefundQueueResult = {
+  queued: boolean;
+  already?: boolean;
+  paymentRowId?: string;
+  reason?: AutoRefundReason;
+  subscriptionId?: string | null;
+  amountPaise?: number;
+};
+
 type MembershipRow = {
   id: string;
   user_id: string | null;
@@ -94,13 +115,15 @@ async function applyPaymentToMembership(
     subscriptionId?: string | null;
   },
   now: Date,
-): Promise<{ staleSubscriptionId: string | null }> {
+): Promise<{ applied: boolean; staleSubscriptionId: string | null }> {
   const planId = payment.planId || membership.plan_id;
-  if (!planId) return { staleSubscriptionId: null };
+  // Without a plan the membership term cannot be computed: never report a captured payment as applied.
+  if (!planId) return { applied: false, staleSubscriptionId: null };
   const plans = await tx<{ duration_months: number | null; auto_renew: boolean }[]>`
     select duration_months, auto_renew from public.membership_plans where id = ${planId} limit 1
   `;
-  const months = plans[0]?.duration_months ?? 1;
+  if (!plans[0]) return { applied: false, staleSubscriptionId: null };
+  const months = plans[0].duration_months ?? 1;
   const pending = membership.status === 'pending_payment' || membership.status === 'pending_activation';
   const term = computeMembershipTerm({
     membershipStatus: membership.status,
@@ -166,7 +189,57 @@ async function applyPaymentToMembership(
       where id = (select lead_id from public.memberships where id = ${membership.id})
     `;
   }
-  return { staleSubscriptionId };
+  return { applied: true, staleSubscriptionId };
+}
+
+/**
+ * D-056: atomically park a captured-but-unusable payment in `refund_pending` with an auto-refund task.
+ * The caller must be inside the transaction that locked the payment row for update, and must NOT have
+ * activated any membership for this payment. Activation paths only ever accept `created`/`failed` rows,
+ * so once this status is written the payment can never grant a membership and still be refunded.
+ */
+async function queueAutoRefundTx(
+  tx: TransactionSql,
+  paymentRowId: string,
+  input: {
+    reason: AutoRefundReason;
+    razorpayPaymentId: string;
+    refundAmountPaise: number;
+    signature?: string | null;
+    method?: string | null;
+    raw?: unknown;
+    orderId?: string | null;
+  },
+): Promise<number> {
+  const amountPaise = Math.max(1, Math.round(input.refundAmountPaise));
+  await tx`
+    update public.payments set
+      status = 'refund_pending',
+      razorpay_payment_id = ${input.razorpayPaymentId},
+      razorpay_signature = coalesce(${input.signature ?? null}, razorpay_signature),
+      method = coalesce(${input.method ?? null}, method),
+      failure_reason = null,
+      verified_at = coalesce(verified_at, now()),
+      raw_meta = coalesce(${input.raw ? tx.json(input.raw as never) : null}, raw_meta),
+      refund_reason = ${input.reason},
+      refund_amount_paise = ${amountPaise},
+      refund_requested_at = coalesce(refund_requested_at, now()),
+      refund_last_error = null,
+      updated_at = now()
+    where id = ${paymentRowId}
+  `;
+  await tx`
+    insert into public.audit_logs (actor_email, action, entity, entity_id, details)
+    values ('system:payments', 'payment.auto_refund_queued', 'payments', ${paymentRowId}, ${
+      tx.json({
+        reason: input.reason,
+        payment_id: input.razorpayPaymentId,
+        order_id: input.orderId ?? null,
+        amount_paise: amountPaise,
+      } as never)
+    })
+  `;
+  return amountPaise;
 }
 
 /**
@@ -219,6 +292,9 @@ export async function capturePaymentAndActivate(input: {
   paymentId?: string;
   purpose?: PaymentPurpose;
   staleSubscriptionId?: string | null;
+  refundQueued?: boolean;
+  refundReason?: AutoRefundReason;
+  refundSubscriptionId?: string | null;
 }> {
   const sql = getSql();
   return sql.begin(async (tx) => {
@@ -231,23 +307,84 @@ export async function capturePaymentAndActivate(input: {
         status: string;
         purpose: PaymentPurpose;
         razorpay_payment_id: string | null;
+        razorpay_subscription_id: string | null;
       }[]
     >`
-      select id, membership_id, plan_id, amount_inr, status, purpose, razorpay_payment_id from public.payments
+      select id, membership_id, plan_id, amount_inr, status, purpose, razorpay_payment_id, razorpay_subscription_id
+      from public.payments
       where razorpay_order_id = ${input.razorpayOrderId} for update
     `;
     const payment = payments[0];
     if (!payment) return { applied: false, reason: 'unknown_order' };
-    if (payment.status === 'captured' || payment.status === 'refunded') {
+    // captured / refund_pending / refunded are final for activation. In particular a payment queued for
+    // an automatic refund can NEVER be applied to a membership later, so nobody gets both.
+    if (payment.status === 'captured' || payment.status === 'refund_pending' || payment.status === 'refunded') {
       return { applied: false, reason: 'already_recorded', paymentId: payment.id, membershipId: payment.membership_id ?? undefined };
     }
-    // Never let one gateway payment id settle two payment rows.
+    // Never let one gateway payment id settle two payment rows. The gateway payment id belongs to the
+    // other row, so this is not auto-refunded (that would claw back the other order's legitimate payment).
     const dup = await tx<{ id: string }[]>`
       select id from public.payments where razorpay_payment_id = ${input.razorpayPaymentId} and id <> ${payment.id} limit 1
     `;
     if (dup[0]) {
+      await tx`
+        insert into public.audit_logs (actor_email, action, entity, entity_id, details)
+        values ('system:payments', 'payment.duplicate_gateway_id_rejected', 'payments', ${payment.id}, ${
+          tx.json({ order_id: input.razorpayOrderId, payment_id: input.razorpayPaymentId, existing_payment_row: dup[0].id } as never)
+        })
+      `;
       return { applied: false, reason: 'duplicate_payment', paymentId: payment.id, membershipId: payment.membership_id ?? undefined };
     }
+
+    // Work out BEFORE writing 'captured' whether the membership can actually receive this payment.
+    const membershipId = payment.membership_id ?? undefined;
+    let membership: MembershipRow | null = null;
+    let stuckReason: AutoRefundReason | null = null;
+    if (!membershipId) {
+      stuckReason = 'membership_missing';
+    } else {
+      const mRows = await tx<MembershipRow[]>`
+        select id, user_id, plan_id, status, start_date::text, expiry_date::text, razorpay_subscription_id, subscription_status
+        from public.memberships where id = ${membershipId} for update
+      `;
+      membership = mRows[0] ?? null;
+      if (!membership) stuckReason = 'membership_missing';
+      else if (CLOSED_MEMBERSHIP_STATES.has((membership.status || '').toLowerCase())) stuckReason = 'membership_closed';
+      else if (!(payment.plan_id || membership.plan_id)) stuckReason = 'plan_missing';
+    }
+
+    if (stuckReason) {
+      // The money was captured, but the membership cannot be activated. Atomically park the payment in
+      // refund_pending (never 'captured', never applied) so the refund worker returns the full amount.
+      await queueAutoRefundTx(tx, payment.id, {
+        reason: stuckReason,
+        razorpayPaymentId: input.razorpayPaymentId,
+        refundAmountPaise: payment.amount_inr * 100,
+        signature: input.signature ?? null,
+        method: input.method ?? null,
+        raw: input.raw,
+        orderId: input.razorpayOrderId,
+      });
+      if (stuckReason === 'membership_closed' && membership) {
+        await tx`
+          insert into public.audit_logs (actor_email, action, entity, entity_id, details)
+          values ('system:payments', 'payment.captured_closed_membership', 'payments', ${payment.id}, ${
+            tx.json({ order_id: input.razorpayOrderId, payment_id: input.razorpayPaymentId, membership_id: membership.id, membership_status: membership.status } as never)
+          })
+        `;
+      }
+      return {
+        applied: false,
+        reason: stuckReason,
+        paymentId: payment.id,
+        membershipId,
+        refundQueued: true,
+        refundReason: stuckReason,
+        refundSubscriptionId: payment.razorpay_subscription_id ?? null,
+      };
+    }
+
+    // Only an activatable payment is ever marked captured.
     await tx`
       update public.payments set
         status = 'captured',
@@ -260,40 +397,43 @@ export async function capturePaymentAndActivate(input: {
         updated_at = now()
       where id = ${payment.id}
     `;
-    const membershipId = payment.membership_id ?? undefined;
     let staleSubscriptionId: string | null = null;
-    if (membershipId) {
-      const mRows = await tx<MembershipRow[]>`
-        select id, user_id, plan_id, status, start_date::text, expiry_date::text, razorpay_subscription_id, subscription_status
-        from public.memberships where id = ${membershipId} for update
-      `;
-      const membership = mRows[0];
-      if (membership && CLOSED_MEMBERSHIP_STATES.has((membership.status || '').toLowerCase())) {
-        // Money was captured for a membership the gym already closed/refunded: record the payment for
-        // reconciliation, but never re-activate it. Flag it loudly for a manual refund.
-        await tx`
-          insert into public.audit_logs (actor_email, action, entity, entity_id, details)
-          values ('system:payments', 'payment.captured_closed_membership', 'payments', ${payment.id}, ${
-            tx.json({ order_id: input.razorpayOrderId, payment_id: input.razorpayPaymentId, membership_id: membershipId, membership_status: membership.status } as never)
-          })
-        `;
-        return { applied: false, reason: 'membership_closed', paymentId: payment.id, membershipId };
+    if (membership) {
+      const res = await applyPaymentToMembership(
+        tx,
+        membership,
+        {
+          planId: payment.plan_id,
+          amountInr: payment.amount_inr,
+          purpose: payment.purpose,
+          subscription: false,
+          subscriptionId: null,
+        },
+        new Date(),
+      );
+      if (!res.applied) {
+        // Defensive: plan vanished between the check and the apply. Convert to an automatic refund in
+        // the same transaction; applyPaymentToMembership wrote nothing, so no membership benefit exists.
+        await queueAutoRefundTx(tx, payment.id, {
+          reason: 'plan_missing',
+          razorpayPaymentId: input.razorpayPaymentId,
+          refundAmountPaise: payment.amount_inr * 100,
+          signature: input.signature ?? null,
+          method: input.method ?? null,
+          raw: input.raw,
+          orderId: input.razorpayOrderId,
+        });
+        return {
+          applied: false,
+          reason: 'plan_missing',
+          paymentId: payment.id,
+          membershipId,
+          refundQueued: true,
+          refundReason: 'plan_missing',
+          refundSubscriptionId: payment.razorpay_subscription_id ?? null,
+        };
       }
-      if (membership) {
-        const res = await applyPaymentToMembership(
-          tx,
-          membership,
-          {
-            planId: payment.plan_id,
-            amountInr: payment.amount_inr,
-            purpose: payment.purpose,
-            subscription: false,
-            subscriptionId: null,
-          },
-          new Date(),
-        );
-        staleSubscriptionId = res.staleSubscriptionId;
-      }
+      staleSubscriptionId = res.staleSubscriptionId;
     }
     await tx`
       insert into public.audit_logs (actor_email, action, entity, entity_id, details)
@@ -326,6 +466,9 @@ export async function recordSubscriptionCharge(input: {
   expiryDate?: string | null;
   reason?: string;
   staleSubscriptionId?: string | null;
+  refundQueued?: boolean;
+  refundReason?: AutoRefundReason;
+  refundSubscriptionId?: string | null;
 }> {
   const sql = getSql();
   return sql.begin(async (tx) => {
@@ -352,27 +495,101 @@ export async function recordSubscriptionCharge(input: {
       `;
       membershipId = bySub[0]?.id ?? null;
     }
-    if (!membershipId) return { applied: false, reason: 'unknown_subscription' };
 
-    const mRows = await tx<MembershipRow[]>`
-      select id, user_id, plan_id, status, start_date::text, expiry_date::text, razorpay_subscription_id, subscription_status
-      from public.memberships where id = ${membershipId} for update
+    let membership: MembershipRow | null = null;
+    if (membershipId) {
+      const mRows = await tx<MembershipRow[]>`
+        select id, user_id, plan_id, status, start_date::text, expiry_date::text, razorpay_subscription_id, subscription_status
+        from public.memberships where id = ${membershipId} for update
+      `;
+      membership = mRows[0] ?? null;
+    }
+    // Re-check now that the payment / membership rows are locked: a concurrent delivery (webhook + verify)
+    // may have just recorded this gateway payment id.
+    const doneAfterLock = await tx<{ id: string; membership_id: string | null }[]>`
+      select id, membership_id from public.payments where razorpay_payment_id = ${input.paymentId} limit 1
     `;
-    const membership = mRows[0];
-    if (!membership) return { applied: false, reason: 'unknown_subscription' };
-    // Re-check now that the membership row is locked: a concurrent delivery (webhook + verify) may have just recorded it.
-    const doneAfterLock = await tx<{ id: string }[]>`
-      select id from public.payments where razorpay_payment_id = ${input.paymentId} limit 1
-    `;
-    if (doneAfterLock[0]) return { applied: false, reason: 'already_recorded', paymentId: doneAfterLock[0].id, membershipId: membership.id };
+    if (doneAfterLock[0]) return { applied: false, reason: 'already_recorded', paymentId: doneAfterLock[0].id, membershipId: membership?.id ?? doneAfterLock[0].membership_id ?? undefined };
 
-    const planId = pending?.plan_id || membership.plan_id;
+    const gatewayAmountPaise = input.amountPaise && input.amountPaise > 0 ? Math.round(input.amountPaise) : 0;
+    const planId = pending?.plan_id || membership?.plan_id || null;
     const plans = planId
       ? await tx<{ price_inr: number | null }[]>`select price_inr from public.membership_plans where id = ${planId} limit 1`
       : [];
     const expectedAmountInr = (pending?.amount_inr && pending.amount_inr > 0 ? pending.amount_inr : 0) || plans[0]?.price_inr || 0;
+
+    const queueStuck = async (
+      reason: AutoRefundReason,
+      amountPaise: number,
+      targetPlanId: string | null,
+      targetMembershipId: string | null,
+    ) => {
+      let orderId = input.orderId || null;
+      if (orderId) {
+        const taken = await tx<{ id: string }[]>`select id from public.payments where razorpay_order_id = ${orderId} limit 1`;
+        if (taken[0] && taken[0].id !== pending?.id) orderId = null;
+      }
+      let paymentRowId: string;
+      if (pending) {
+        if (orderId) {
+          await tx`update public.payments set razorpay_order_id = coalesce(razorpay_order_id, ${orderId}) where id = ${pending.id}`;
+        }
+        paymentRowId = pending.id;
+      } else {
+        const amountInr = Math.max(1, Math.round(Math.max(1, amountPaise) / 100));
+        const inserted = await tx<{ id: string }[]>`
+          insert into public.payments (membership_id, user_id, plan_id, amount_inr, currency, status, gateway,
+            razorpay_order_id, razorpay_subscription_id, method, purpose)
+          values (${targetMembershipId}, ${membership?.user_id ?? null}, ${targetPlanId}, ${amountInr}, 'INR', 'created', 'razorpay',
+            ${orderId}, ${input.subscriptionId}, ${input.method ?? null}, 'subscription')
+          returning id
+        `;
+        paymentRowId = inserted[0].id;
+      }
+      await queueAutoRefundTx(tx, paymentRowId, {
+        reason,
+        razorpayPaymentId: input.paymentId,
+        refundAmountPaise: amountPaise,
+        signature: input.signature ?? null,
+        method: input.method ?? null,
+        raw: input.raw,
+        orderId: input.orderId ?? null,
+      });
+      return {
+        applied: false,
+        reason,
+        paymentId: paymentRowId,
+        membershipId: targetMembershipId ?? undefined,
+        refundQueued: true,
+        refundReason: reason,
+        refundSubscriptionId: input.subscriptionId,
+      };
+    };
+
+    if (!membership) {
+      // No membership can receive this charge. Settle the checkout row (or create an orphan ledger row)
+      // as a refund task so the money goes back to the original payment method.
+      const amountPaise = gatewayAmountPaise || expectedAmountInr * 100;
+      if (amountPaise <= 0) {
+        await tx`
+          insert into public.audit_logs (actor_email, action, entity, entity_id, details)
+          values ('system:razorpay', 'payment.auto_refund_skipped_missing_amount', 'payments', ${pending?.id ?? input.subscriptionId}, ${
+            tx.json({ subscription_id: input.subscriptionId, payment_id: input.paymentId, via: input.via } as never)
+          })
+        `;
+        return { applied: false, reason: pending ? 'membership_missing' : 'unknown_subscription' };
+      }
+      return queueStuck(
+        pending ? 'membership_missing' : 'unknown_subscription',
+        amountPaise,
+        pending?.plan_id ?? null,
+        pending?.membership_id ?? null,
+      );
+    }
+
     // A settled charge must match the price stored in our database; never credit a short/partial payment.
-    if (input.amountPaise && expectedAmountInr > 0 && input.amountPaise !== expectedAmountInr * 100) {
+    // The full gateway-captured amount is queued for an automatic refund instead.
+    if (gatewayAmountPaise > 0 && expectedAmountInr > 0 && gatewayAmountPaise !== expectedAmountInr * 100) {
       await tx`
         insert into public.audit_logs (actor_email, action, entity, entity_id, details)
         values ('system:razorpay', 'payment.subscription_amount_mismatch', 'payments', ${pending?.id ?? membership.id}, ${
@@ -381,15 +598,38 @@ export async function recordSubscriptionCharge(input: {
             payment_id: input.paymentId,
             via: input.via,
             expected_paise: expectedAmountInr * 100,
-            got_paise: input.amountPaise,
+            got_paise: gatewayAmountPaise,
           } as never)
         })
       `;
-      return { applied: false, membershipId: membership.id, reason: 'amount_mismatch' };
+      return queueStuck('amount_mismatch', gatewayAmountPaise, pending?.plan_id || planId, membership.id);
     }
-    const gatewayAmountInr = input.amountPaise && input.amountPaise > 0 ? Math.round(input.amountPaise / 100) : 0;
+    const gatewayAmountInr = gatewayAmountPaise > 0 ? Math.round(gatewayAmountPaise / 100) : 0;
     const amountInr = expectedAmountInr || gatewayAmountInr;
     if (amountInr <= 0) return { applied: false, membershipId: membership.id, reason: 'missing_amount' };
+    const capturedPaise = gatewayAmountPaise || amountInr * 100;
+
+    if (CLOSED_MEMBERSHIP_STATES.has((membership.status || '').toLowerCase())) {
+      // A mandate charge arrived for a cancelled/refunded membership: queue an automatic refund,
+      // never re-activate the membership or switch auto-renew back on.
+      await tx`
+        insert into public.audit_logs (actor_email, action, entity, entity_id, details)
+        values ('system:razorpay', 'payment.subscription_charge_closed_membership', 'payments', ${pending?.id ?? membership.id}, ${
+          tx.json({ subscription_id: input.subscriptionId, payment_id: input.paymentId, membership_id: membership.id, membership_status: membership.status, via: input.via } as never)
+        })
+      `;
+      return queueStuck('membership_closed', capturedPaise, pending?.plan_id || planId, membership.id);
+    }
+    if (!planId || !plans[0]) {
+      // Without a plan row the membership term cannot be computed, so the charge is never applied.
+      await tx`
+        insert into public.audit_logs (actor_email, action, entity, entity_id, details)
+        values ('system:razorpay', 'payment.subscription_missing_plan', 'payments', ${pending?.id ?? membership.id}, ${
+          tx.json({ subscription_id: input.subscriptionId, payment_id: input.paymentId, membership_id: membership.id, via: input.via } as never)
+        })
+      `;
+      return queueStuck('plan_missing', capturedPaise, planId, membership.id);
+    }
 
     // A Razorpay order id can only be stored once (unique). If one is already recorded, keep it as-is
     // (it belongs to another payment row) - the subscription id and payment id are what identify this charge.
@@ -430,24 +670,40 @@ export async function recordSubscriptionCharge(input: {
       paymentId = inserted[0].id;
     }
 
-    if (CLOSED_MEMBERSHIP_STATES.has((membership.status || '').toLowerCase())) {
-      // A mandate charge arrived for a cancelled/refunded membership: record the captured payment so it can
-      // be refunded, but never re-activate the membership or switch auto-renew back on.
-      await tx`
-        insert into public.audit_logs (actor_email, action, entity, entity_id, details)
-        values ('system:razorpay', 'payment.subscription_charge_closed_membership', 'payments', ${paymentId}, ${
-          tx.json({ subscription_id: input.subscriptionId, payment_id: input.paymentId, membership_id: membership.id, membership_status: membership.status, via: input.via } as never)
-        })
-      `;
-      return { applied: false, paymentId, membershipId: membership.id, reason: 'membership_closed' };
-    }
-
     const applied = await applyPaymentToMembership(
       tx,
       membership,
       { planId: paymentPlanId, amountInr, purpose: 'subscription', subscription: true, subscriptionId: input.subscriptionId },
       new Date(),
     );
+    if (!applied.applied) {
+      // Defensive: the plan could not be applied, so convert this charge to an automatic refund in the
+      // same transaction. applyPaymentToMembership wrote nothing; the membership was never credited.
+      await tx`
+        insert into public.audit_logs (actor_email, action, entity, entity_id, details)
+        values ('system:razorpay', 'payment.subscription_missing_plan', 'payments', ${paymentId}, ${
+          tx.json({ subscription_id: input.subscriptionId, payment_id: input.paymentId, membership_id: membership.id, via: input.via } as never)
+        })
+      `;
+      await queueAutoRefundTx(tx, paymentId, {
+        reason: 'plan_missing',
+        razorpayPaymentId: input.paymentId,
+        refundAmountPaise: capturedPaise,
+        signature: input.signature ?? null,
+        method: input.method ?? null,
+        raw: input.raw,
+        orderId: input.orderId ?? null,
+      });
+      return {
+        applied: false,
+        reason: 'plan_missing',
+        paymentId,
+        membershipId: membership.id,
+        refundQueued: true,
+        refundReason: 'plan_missing',
+        refundSubscriptionId: input.subscriptionId,
+      };
+    }
     const after = await tx<{ expiry_date: string | null }[]>`
       select expiry_date::text from public.memberships where id = ${membership.id}
     `;
@@ -534,6 +790,182 @@ export async function updateSubscriptionState(
   });
 }
 
+/**
+ * D-056: a Razorpay order was captured for an amount that does not match our stored order amount.
+ * The payment can never activate a membership; queue the full captured amount for an automatic refund.
+ */
+export async function queueOrderAmountMismatchRefund(input: {
+  razorpayOrderId: string;
+  razorpayPaymentId: string;
+  gotAmountPaise: number;
+  method?: string | null;
+  raw?: unknown;
+}): Promise<AutoRefundQueueResult> {
+  const sql = getSql();
+  return sql.begin(async (tx) => {
+    const rows = await tx<
+      { id: string; status: string; amount_inr: number; refund_reason: string | null; razorpay_subscription_id: string | null }[]
+    >`
+      select id, status, amount_inr, refund_reason, razorpay_subscription_id from public.payments
+      where razorpay_order_id = ${input.razorpayOrderId} limit 1 for update
+    `;
+    const p = rows[0];
+    if (!p) return { queued: false };
+    if (p.refund_reason && p.refund_reason === 'amount_mismatch' && (p.status === 'refund_pending' || p.status === 'refunded')) {
+      return {
+        queued: true,
+        already: true,
+        paymentRowId: p.id,
+        reason: p.refund_reason as AutoRefundReason,
+        subscriptionId: p.razorpay_subscription_id,
+      };
+    }
+    if (p.status !== 'created' && p.status !== 'pending' && p.status !== 'failed') return { queued: false };
+    // A second, different captured payment id against an order already parked for refund is still
+    // checked for duplicates; it is never silently accepted as the row's payment.
+    const dup = await tx<{ id: string }[]>`
+      select id from public.payments where razorpay_payment_id = ${input.razorpayPaymentId} and id <> ${p.id} limit 1
+    `;
+    if (dup[0]) {
+      await tx`
+        insert into public.audit_logs (actor_email, action, entity, entity_id, details)
+        values ('system:razorpay', 'payment.duplicate_gateway_id_rejected', 'payments', ${p.id}, ${
+          tx.json({ order_id: input.razorpayOrderId, payment_id: input.razorpayPaymentId, existing_payment_row: dup[0].id } as never)
+        })
+      `;
+      return { queued: false };
+    }
+    const amountPaise = Math.max(0, Math.round(input.gotAmountPaise || 0));
+    if (amountPaise <= 0) return { queued: false };
+    await tx`
+      insert into public.audit_logs (actor_email, action, entity, entity_id, details)
+      values ('system:razorpay', 'payment.amount_mismatch', 'payments', ${p.id}, ${
+        tx.json({
+          order_id: input.razorpayOrderId,
+          payment_id: input.razorpayPaymentId,
+          expected_paise: p.amount_inr * 100,
+          got_paise: amountPaise,
+        } as never)
+      })
+    `;
+    await queueAutoRefundTx(tx, p.id, {
+      reason: 'amount_mismatch',
+      razorpayPaymentId: input.razorpayPaymentId,
+      refundAmountPaise: amountPaise,
+      method: input.method ?? null,
+      raw: input.raw,
+      orderId: input.razorpayOrderId,
+    });
+    return {
+      queued: true,
+      paymentRowId: p.id,
+      reason: 'amount_mismatch',
+      subscriptionId: p.razorpay_subscription_id,
+      amountPaise,
+    };
+  });
+}
+
+/**
+ * D-056: a captured Razorpay payment references an order id we have no row for. Record an orphan ledger
+ * row and queue the full captured amount for an automatic refund (never activates anything).
+ */
+export async function queueUnknownOrderRefund(input: {
+  razorpayOrderId: string;
+  razorpayPaymentId: string;
+  amountPaise: number;
+  method?: string | null;
+  raw?: unknown;
+}): Promise<AutoRefundQueueResult> {
+  const sql = getSql();
+  return sql.begin(async (tx) => {
+    const byPayment = await tx<
+      { id: string; status: string; refund_reason: string | null; razorpay_subscription_id: string | null }[]
+    >`
+      select id, status, refund_reason, razorpay_subscription_id from public.payments
+      where razorpay_payment_id = ${input.razorpayPaymentId} limit 1 for update
+    `;
+    if (byPayment[0]) {
+      const e = byPayment[0];
+      if (e.refund_reason) {
+        // Already recorded as a stuck capture awaiting/after refund (pending or refunded): idempotent.
+        return {
+          queued: true,
+          already: true,
+          paymentRowId: e.id,
+          reason: e.refund_reason as AutoRefundReason,
+          subscriptionId: e.razorpay_subscription_id,
+        };
+      }
+      await tx`
+        insert into public.audit_logs (actor_email, action, entity, entity_id, details)
+        values ('system:razorpay', 'payment.duplicate_gateway_id_rejected', 'payments', ${e.id}, ${
+          tx.json({ order_id: input.razorpayOrderId, payment_id: input.razorpayPaymentId, existing_payment_row: e.id } as never)
+        })
+      `;
+      return { queued: false };
+    }
+    const byOrder = await tx<
+      {
+        id: string;
+        status: string;
+        refund_reason: string | null;
+        razorpay_subscription_id: string | null;
+        razorpay_payment_id: string | null;
+      }[]
+    >`
+      select id, status, refund_reason, razorpay_subscription_id, razorpay_payment_id from public.payments
+      where razorpay_order_id = ${input.razorpayOrderId} limit 1 for update
+    `;
+    let orderIdTakenByOtherAutoRefund = false;
+    if (byOrder[0]) {
+      const e = byOrder[0];
+      if (e.refund_reason && (!e.razorpay_payment_id || e.razorpay_payment_id === input.razorpayPaymentId)) {
+        return {
+          queued: true,
+          already: true,
+          paymentRowId: e.id,
+          reason: e.refund_reason as AutoRefundReason,
+          subscriptionId: e.razorpay_subscription_id,
+        };
+      }
+      if (e.refund_reason && e.razorpay_payment_id !== input.razorpayPaymentId) {
+        // A second captured payment for an order whose earlier payment was already parked for refund.
+        // Its money must be returned too; the order id is taken (unique), so keep this orphan by payment id.
+        orderIdTakenByOtherAutoRefund = true;
+      } else {
+        return { queued: false };
+      }
+    }
+    const amountPaise = Math.max(0, Math.round(input.amountPaise || 0));
+    if (amountPaise <= 0) return { queued: false };
+    const amountInr = Math.max(1, Math.round(amountPaise / 100));
+    const orphanOrderId = orderIdTakenByOtherAutoRefund ? null : input.razorpayOrderId;
+    const inserted = await tx<{ id: string }[]>`
+      insert into public.payments (membership_id, user_id, plan_id, amount_inr, currency, status, gateway,
+        razorpay_order_id, method, purpose)
+      values (null, null, null, ${amountInr}, 'INR', 'created', 'razorpay', ${orphanOrderId}, ${input.method ?? null}, 'new')
+      returning id
+    `;
+    const paymentRowId = inserted[0].id;
+    await tx`
+      insert into public.audit_logs (actor_email, action, entity, entity_id, details)
+      values ('system:razorpay', 'payment.unknown_order_capture', 'payments', ${paymentRowId}, ${
+        tx.json({ order_id: input.razorpayOrderId, payment_id: input.razorpayPaymentId, amount_paise: amountPaise } as never)
+      })
+    `;
+    await queueAutoRefundTx(tx, paymentRowId, {
+      reason: 'unknown_order',
+      razorpayPaymentId: input.razorpayPaymentId,
+      refundAmountPaise: amountPaise,
+      method: input.method ?? null,
+      raw: input.raw,
+      orderId: input.razorpayOrderId,
+    });
+    return { queued: true, paymentRowId, reason: 'unknown_order', amountPaise };
+  });
+}
+
 export async function markPaymentFailed(razorpayOrderId: string, reason: string, paymentId?: string | null) {
   const sql = getSql();
   await sql`
@@ -542,7 +974,7 @@ export async function markPaymentFailed(razorpayOrderId: string, reason: string,
       razorpay_payment_id = coalesce(razorpay_payment_id, ${paymentId ?? null}),
       failure_reason = ${reason},
       updated_at = now()
-    where razorpay_order_id = ${razorpayOrderId} and status not in ('captured', 'refunded')
+    where razorpay_order_id = ${razorpayOrderId} and status not in ('captured', 'refund_pending', 'refunded')
   `;
   await sql`
     update public.memberships set status = 'pending_payment', updated_at = now()
@@ -580,17 +1012,27 @@ export async function markPaymentRefunded(
   paymentId: string,
   refundId?: string | null,
   refundAmountPaise?: number | null,
-): Promise<{ found: boolean; full: boolean; subscriptionId: string | null; membershipId: string | null; paymentId: string | null }> {
+): Promise<{ found: boolean; full: boolean; subscriptionId: string | null; membershipId: string | null; paymentId: string | null; auto?: boolean }> {
   const sql = getSql();
   const rows = await sql<
-    { id: string; status: string; amount_inr: number; membership_id: string | null; razorpay_subscription_id: string | null }[]
+    {
+      id: string;
+      status: string;
+      amount_inr: number;
+      membership_id: string | null;
+      razorpay_subscription_id: string | null;
+      refund_reason: string | null;
+      refund_amount_paise: number | string | null;
+    }[]
   >`
-    select id, status, amount_inr, membership_id, razorpay_subscription_id from public.payments
-    where razorpay_payment_id = ${paymentId} limit 1
+    select id, status, amount_inr, membership_id, razorpay_subscription_id, refund_reason, refund_amount_paise
+    from public.payments where razorpay_payment_id = ${paymentId} limit 1
   `;
   const p = rows[0];
   if (!p) return { found: false, full: false, subscriptionId: null, membershipId: null, paymentId: null };
-  const full = !refundAmountPaise || refundAmountPaise >= p.amount_inr * 100;
+  const auto = Boolean(p.refund_reason);
+  const expectedPaise = p.refund_amount_paise != null ? Number(p.refund_amount_paise) : p.amount_inr * 100;
+  const full = !refundAmountPaise || refundAmountPaise >= expectedPaise;
   if (!full) {
     await sql`
       update public.payments set refund_id = coalesce(${refundId ?? null}, refund_id), updated_at = now()
@@ -599,10 +1041,10 @@ export async function markPaymentRefunded(
     await sql`
       insert into public.audit_logs (actor_email, action, entity, entity_id, details)
       values ('system:razorpay', 'payment.partial_refund', 'payments', ${p.id}, ${
-        sql.json({ payment_id: paymentId, refund_id: refundId ?? null, refund_paise: refundAmountPaise, payment_paise: p.amount_inr * 100 } as never)
+        sql.json({ payment_id: paymentId, refund_id: refundId ?? null, refund_paise: refundAmountPaise, expected_paise: expectedPaise, auto } as never)
       })
     `;
-    return { found: true, full: false, subscriptionId: null, membershipId: p.membership_id, paymentId: p.id };
+    return { found: true, full: false, subscriptionId: null, membershipId: p.membership_id, paymentId: p.id, auto };
   }
   await sql.begin(async (tx) => {
     await tx`
@@ -610,10 +1052,16 @@ export async function markPaymentRefunded(
         status = 'refunded',
         refund_id = coalesce(${refundId ?? null}, refund_id),
         refunded_at = coalesce(refunded_at, now()),
+        refund_last_error = null,
         updated_at = now()
       where id = ${p.id}
     `;
-    if (p.membership_id) {
+    // D-056 mutual exclusion: an automatic refund is only ever issued for a payment that NEVER activated
+    // a membership. It must not revoke an active/expiring membership paid by a different payment (for
+    // example a failed add-on renewal on an otherwise active member), and it must not mark the pending
+    // membership as "refunded" if another checkout is still paying for it. Only the legacy/manual refund
+    // path (admin or dashboard refund of a captured payment) closes the membership as before.
+    if (p.membership_id && !auto) {
       await tx`
         update public.memberships set
           status = 'refunded',
@@ -630,11 +1078,11 @@ export async function markPaymentRefunded(
     await tx`
       insert into public.audit_logs (actor_email, action, entity, entity_id, details)
       values ('system:razorpay', 'payment.refunded', 'payments', ${p.id}, ${
-        tx.json({ payment_id: paymentId, refund_id: refundId ?? null, membership_id: p.membership_id, subscription_id: p.razorpay_subscription_id } as never)
+        tx.json({ payment_id: paymentId, refund_id: refundId ?? null, membership_id: p.membership_id, subscription_id: p.razorpay_subscription_id, auto, refund_reason: p.refund_reason, amount_paise: refundAmountPaise ?? null } as never)
       })
     `;
   });
-  return { found: true, full: true, subscriptionId: p.razorpay_subscription_id, membershipId: p.membership_id, paymentId: p.id };
+  return { found: true, full: true, subscriptionId: p.razorpay_subscription_id, membershipId: p.membership_id, paymentId: p.id, auto };
 }
 
 export function newMockId(prefix: string) {

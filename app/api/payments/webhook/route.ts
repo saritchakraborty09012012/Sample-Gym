@@ -1,15 +1,18 @@
 import { getSql } from '@/lib/db';
 import { json } from '@/lib/http';
-import { getPaymentsMode, verifyRazorpayWebhookSignature } from '@/lib/payments';
+import { fetchRazorpayPaymentRefunds, getPaymentsMode, verifyRazorpayWebhookSignature } from '@/lib/payments';
 import {
   capturePaymentAndActivate,
   markPaymentFailed,
   markPaymentRefunded,
   markSubscriptionPaymentFailed,
+  queueOrderAmountMismatchRefund,
+  queueUnknownOrderRefund,
   recordSubscriptionCharge,
   stopReplacedMandate,
   updateSubscriptionState,
 } from '@/lib/fulfillment';
+import { attemptAutoRefund } from '@/lib/refunds';
 import { sendMetaCapiEvent } from '@/lib/meta';
 
 export const dynamic = 'force-dynamic';
@@ -106,6 +109,26 @@ export async function POST(req: Request) {
 
     let detail: Record<string, unknown> = {};
 
+    /**
+     * D-056: try the queued automatic refund right away. A retryable gateway failure is surfaced as a
+     * 500 so Razorpay re-delivers this webhook (the payment row is already durably in refund_pending and
+     * every handler is idempotent). A non-retryable failure leaves the row queued for the retry cron and
+     * the status-page retry.
+     */
+    const settleAutoRefund = async (paymentRowId: string | undefined | null, subscriptionId?: string | null) => {
+      if (!paymentRowId) return null;
+      if (subscriptionId) await stopReplacedMandate(subscriptionId, 'webhook:auto-refund', false);
+      const attempt = await attemptAutoRefund(paymentRowId);
+      if (attempt.status === 'failed' && attempt.retryable) {
+        throw new Error(`Automatic refund attempt failed (retryable): ${attempt.error || 'gateway error'}`);
+      }
+      return {
+        status: attempt.status,
+        refund_id: attempt.refundId ?? null,
+        error: attempt.error ?? null,
+      };
+    };
+
     const firePurchase = async (membershipId: string | undefined, valueInr: number | undefined, planSlug?: string | null) => {
       if (!membershipId) return false;
       const mRows = await sql<{ member_email: string | null; member_phone: string; member_name: string }[]>`
@@ -135,8 +158,17 @@ export async function POST(req: Request) {
         }
         // Which kind of payment is this? A subscription charge carries subscription_id (and possibly an internal order id).
         const byOrder = orderId
-          ? await sql<{ id: string; razorpay_subscription_id: string | null; amount_inr: number; plan_slug: string | null }[]>`
-              select p.id, p.razorpay_subscription_id, p.amount_inr, mp.slug as plan_slug
+          ? await sql<
+              {
+                id: string;
+                razorpay_subscription_id: string | null;
+                razorpay_payment_id: string | null;
+                refund_reason: string | null;
+                amount_inr: number;
+                plan_slug: string | null;
+              }[]
+            >`
+              select p.id, p.razorpay_subscription_id, p.razorpay_payment_id, p.refund_reason, p.amount_inr, mp.slug as plan_slug
               from public.payments p left join public.membership_plans mp on mp.id = p.plan_id
               where p.razorpay_order_id = ${orderId} limit 1
             `
@@ -165,19 +197,68 @@ export async function POST(req: Request) {
             membership_id: rec.membershipId,
             expiry: rec.expiryDate,
           };
+          if (rec.refundQueued || rec.reason === 'already_recorded') {
+            // D-056: a subscription charge that could not be applied (closed/unknown/missing plan/amount
+            // mismatch) is queued for an automatic refund; try it now, retry on webhook redelivery.
+            detail.auto_refund = await settleAutoRefund(rec.paymentId, rec.refundSubscriptionId);
+          }
           if (rec.applied) {
             detail.capi = await firePurchase(rec.membershipId, paymentEntity?.amount ? Math.round(paymentEntity.amount / 100) : undefined);
           }
         } else if (orderId && !orderRow) {
-          detail = { order_id: orderId, payment_id: paymentId, ignored: 'unknown_order' };
+          // D-056: money was captured against an order we have no record of. Never ignore it silently:
+          // record an orphan ledger row and refund the full captured amount automatically.
+          const queued = await queueUnknownOrderRefund({
+            razorpayOrderId: orderId,
+            razorpayPaymentId: paymentId,
+            amountPaise: Math.max(0, Math.round(Number(paymentEntity?.amount) || 0)),
+            method: paymentEntity?.method || null,
+            raw: body,
+          });
+          detail = {
+            order_id: orderId,
+            payment_id: paymentId,
+            applied: false,
+            reason: queued.queued ? 'unknown_order' : 'unknown_order_unrefundable',
+            auto_refund: queued.queued ? await settleAutoRefund(queued.paymentRowId) : null,
+          };
         } else if (orderId && orderRow) {
+          if (orderRow.refund_reason && orderRow.razorpay_payment_id && orderRow.razorpay_payment_id !== paymentId) {
+            // A second captured payment for an order whose first payment is already parked for an automatic
+            // refund: refund this captured amount too (the order id stays on the original row).
+            const queued = await queueUnknownOrderRefund({
+              razorpayOrderId: orderId,
+              razorpayPaymentId: paymentId,
+              amountPaise: Math.max(0, Math.round(Number(paymentEntity?.amount) || 0)),
+              method: paymentEntity?.method || null,
+              raw: body,
+            });
+            detail = {
+              order_id: orderId,
+              payment_id: paymentId,
+              applied: false,
+              reason: 'duplicate_capture_for_refunded_order',
+              auto_refund: queued.queued ? await settleAutoRefund(queued.paymentRowId) : null,
+            };
+            break;
+          }
           // Never settle an order for a different amount than the price stored on our payment row.
           if (paymentEntity?.amount != null && paymentEntity.amount !== orderRow.amount_inr * 100) {
-            await sql`insert into public.audit_logs (actor_email, action, entity, entity_id, details)
-              values ('razorpay', 'payment.amount_mismatch', 'payments', ${orderRow.id}, ${
-                sql.json({ order_id: orderId, payment_id: paymentId, event, expected_paise: orderRow.amount_inr * 100, got_paise: paymentEntity.amount } as never)
-              })`;
-            detail = { order_id: orderId, payment_id: paymentId, applied: false, reason: 'amount_mismatch' };
+            // D-056: queue a refund of the full amount that was actually captured.
+            const queued = await queueOrderAmountMismatchRefund({
+              razorpayOrderId: orderId,
+              razorpayPaymentId: paymentId,
+              gotAmountPaise: paymentEntity.amount,
+              method: paymentEntity?.method || null,
+              raw: body,
+            });
+            detail = {
+              order_id: orderId,
+              payment_id: paymentId,
+              applied: false,
+              reason: 'amount_mismatch',
+              auto_refund: queued.queued ? await settleAutoRefund(queued.paymentRowId, queued.subscriptionId) : null,
+            };
             break;
           }
           const captured = await capturePaymentAndActivate({
@@ -195,6 +276,9 @@ export async function POST(req: Request) {
             reason: captured.reason,
             membership_id: captured.membershipId,
           };
+          if (captured.refundQueued || captured.reason === 'already_recorded') {
+            detail.auto_refund = await settleAutoRefund(captured.paymentId, captured.refundSubscriptionId);
+          }
           if (captured.applied) {
             detail.capi = await firePurchase(captured.membershipId, orderRow.amount_inr, orderRow.plan_slug);
           }
@@ -245,6 +329,10 @@ export async function POST(req: Request) {
             membership_id: rec.membershipId,
             expiry: rec.expiryDate,
           };
+          if (rec.refundQueued || rec.reason === 'already_recorded') {
+            // D-056: an unusable autopay charge is refunded automatically and the related mandate stopped.
+            detail.auto_refund = await settleAutoRefund(rec.paymentId, rec.refundSubscriptionId);
+          }
           if (rec.applied) {
             // Monotonic: never re-enables a mandate that was cancelled / set to cancel at cycle end.
             await updateSubscriptionState(subId, { subscriptionStatus: 'active', autoRenew: true });
@@ -265,8 +353,34 @@ export async function POST(req: Request) {
           break;
         }
         if (event === 'refund.processed') {
+          // For automatic refund rows, sum every processed refund on the gateway payment: a dashboard
+          // partial refund followed by the remainder must still complete the row (each webhook only
+          // carries that one refund's amount). Manual refunds keep the single-refund semantics.
+          let refundAmountPaise = refundEntity?.amount ?? null;
+          const autoRows = await sql<{ auto: boolean }[]>`
+            select (refund_reason is not null) as auto from public.payments where razorpay_payment_id = ${pid} limit 1
+          `;
+          if (autoRows[0]?.auto) {
+            try {
+              const list = await fetchRazorpayPaymentRefunds(pid);
+              const byId = new Map<string, number>();
+              for (const r of list) {
+                if (String(r.status || '').toLowerCase() === 'processed' && r.id) {
+                  byId.set(r.id, Math.max(0, Math.round(Number(r.amount) || 0)));
+                }
+              }
+              const wid = refundEntity?.id || null;
+              if (wid && !byId.has(wid) && refundEntity?.amount != null) {
+                byId.set(wid, Math.max(0, Math.round(Number(refundEntity.amount) || 0)));
+              }
+              const total = [...byId.values()].reduce((n, v) => n + v, 0);
+              if (total > 0) refundAmountPaise = total;
+            } catch (err) {
+              console.warn('[api/payments/webhook] refund reconcile list failed', err instanceof Error ? err.message : err);
+            }
+          }
           // `amount` on the refund entity is the refunded amount in paise; missing => treated as a full refund.
-          const res = await markPaymentRefunded(pid, refundEntity?.id || null, refundEntity?.amount ?? null);
+          const res = await markPaymentRefunded(pid, refundEntity?.id || null, refundAmountPaise);
           if (res.full && res.subscriptionId) {
             // Full refund: stop the autopay mandate immediately so the refunded member is not charged again.
             await stopReplacedMandate(res.subscriptionId, 'webhook:refund.processed', false);
@@ -287,11 +401,28 @@ export async function POST(req: Request) {
           `;
           detail = { payment_id: pid, refund_id: refundEntity?.id || null, refund_pending: true };
         } else {
+          // D-056: a failed automatic refund stays in refund_pending so the worker retries; it must never
+          // fall back to 'captured' (which would read like the customer got a paid membership). A failed
+          // manual refund keeps the previous behaviour.
           await sql`
-            update public.payments set status = case when status = 'refund_pending' then 'captured' else status end, updated_at = now()
+            update public.payments set
+              status = case when status = 'refund_pending' and refund_reason is null then 'captured' else status end,
+              refund_id = case when refund_reason is not null then null else refund_id end,
+              refund_last_error = case when refund_reason is not null then 'gateway_refund_failed' else refund_last_error end,
+              updated_at = now()
             where razorpay_payment_id = ${pid}
           `;
-          detail = { payment_id: pid, refund_id: refundEntity?.id || null, refund_failed: true };
+          const autoRows = await sql<{ id: string }[]>`
+            select id from public.payments where razorpay_payment_id = ${pid} and status = 'refund_pending' and refund_reason is not null limit 1
+          `;
+          if (autoRows[0]) {
+            try {
+              detail.auto_refund = await attemptAutoRefund(autoRows[0].id);
+            } catch {
+              /* the durable row is retried by the cron and the status page */
+            }
+          }
+          detail = { ...detail, payment_id: pid, refund_id: refundEntity?.id || null, refund_failed: true };
         }
         break;
       }

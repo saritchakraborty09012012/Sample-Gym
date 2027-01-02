@@ -12,6 +12,7 @@ import {
   type RazorpayPayment,
 } from '@/lib/payments';
 import { capturePaymentAndActivate, recordSubscriptionCharge, stopReplacedMandate } from '@/lib/fulfillment';
+import { attemptAutoRefund } from '@/lib/refunds';
 import { sendMetaCapiEvent } from '@/lib/meta';
 
 export const dynamic = 'force-dynamic';
@@ -197,11 +198,31 @@ export async function POST(req: Request) {
           raw: { via: 'verify', mode },
         });
 
+    const paymentRowId = captured.paymentId ?? payment.id;
+    if (captured.staleSubscriptionId) {
+      // A one-time payment / new mandate replaced an older live mandate: stop the old one at cycle end.
+      await stopReplacedMandate(captured.staleSubscriptionId, `verify:${mode}`, true);
+    }
+    if (captured.refundQueued && captured.refundSubscriptionId) {
+      // The payment cannot activate a membership and is being refunded: stop that mandate immediately
+      // so the customer is not charged again while the refund is in progress.
+      await stopReplacedMandate(captured.refundSubscriptionId, `verify:${mode}:auto-refund`, false);
+    }
+    if (captured.refundQueued || (!captured.applied && captured.reason === 'already_recorded')) {
+      try {
+        // D-056: queue -> attempt -> (usually) complete the automatic refund before responding. If the
+        // gateway call fails the row stays durable in refund_pending and the status page/cron retry it.
+        await attemptAutoRefund(paymentRowId);
+      } catch (err) {
+        console.error('[api/payments/verify] auto refund attempt failed', err instanceof Error ? err.message : err);
+      }
+    }
+
     const meta = isSubscription
       ? await sql<{ amount_inr: number; status: string; membership_id: string | null; plan_slug: string | null; plan_name: string | null }[]>`
           select p.amount_inr, p.status, p.membership_id, mp.slug as plan_slug, mp.name as plan_name
           from public.payments p left join public.membership_plans mp on mp.id = p.plan_id
-          where p.id = ${captured.paymentId ?? payment.id} limit 1
+          where p.id = ${paymentRowId} limit 1
         `
       : await sql<{ amount_inr: number; status: string; membership_id: string | null; plan_slug: string | null; plan_name: string | null }[]>`
           select p.amount_inr, p.status, p.membership_id, mp.slug as plan_slug, mp.name as plan_name
@@ -209,26 +230,38 @@ export async function POST(req: Request) {
           where p.razorpay_order_id = ${orderRef} limit 1
         `;
     const info = meta[0];
-    if (captured.staleSubscriptionId) {
-      // A one-time payment / new mandate replaced an older live mandate: stop the old one at cycle end.
-      await stopReplacedMandate(captured.staleSubscriptionId, `verify:${mode}`, true);
-    }
 
     if (!captured.applied) {
       const reason = captured.reason || 'not_applied';
-      // Only a payment that is already settled (or refunded) is a safe duplicate-success. Everything else
-      // (amount mismatch, unknown/closed membership, duplicate payment id) must NOT show a success page.
-      if ((info?.status === 'captured' || info?.status === 'refunded') && reason === 'already_recorded') {
+      const infoStatus = info?.status;
+      // D-056: a captured payment that could not be applied is refunded automatically. Show the success
+      // page only as a refund receipt (event_id null = no Purchase conversion event is fired); never as
+      // an active membership.
+      if ((infoStatus === 'refund_pending' || infoStatus === 'refunded') && (captured.refundQueued || reason === 'already_recorded')) {
         return json({
           ok: true,
-          duplicate: true,
-          status: info.status,
-          payment_id: captured.paymentId || payment.id,
-          membership_id: captured.membershipId || info.membership_id || undefined,
+          duplicate: reason === 'already_recorded',
+          status: infoStatus,
+          refund_pending: infoStatus === 'refund_pending',
+          refunded: infoStatus === 'refunded',
+          payment_id: paymentRowId,
+          membership_id: captured.membershipId || info?.membership_id || undefined,
           event_id: null,
         });
       }
-      console.warn('[api/payments/verify] payment could not be applied', { reason, payment_id: captured.paymentId || payment.id });
+      // Only a payment that is already settled (or refunded) is a safe duplicate-success. Everything else
+      // (amount mismatch, unknown/closed membership, duplicate payment id) must NOT show a success page.
+      if ((infoStatus === 'captured' || infoStatus === 'refunded') && reason === 'already_recorded') {
+        return json({
+          ok: true,
+          duplicate: true,
+          status: infoStatus,
+          payment_id: paymentRowId,
+          membership_id: captured.membershipId || info?.membership_id || undefined,
+          event_id: null,
+        });
+      }
+      console.warn('[api/payments/verify] payment could not be applied', { reason, payment_id: paymentRowId });
       const closed = reason === 'membership_closed';
       return json(
         {

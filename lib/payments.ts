@@ -119,6 +119,8 @@ export async function razorpayRequest<T>(method: 'GET' | 'POST', path: string, b
     },
     body: body === undefined ? undefined : JSON.stringify(body),
     cache: 'no-store',
+    // A hung gateway call must not hold a payment request or a refund worker forever.
+    signal: AbortSignal.timeout(15000),
   });
   const data = (await res.json().catch(() => ({}))) as T & RazorpayError;
   if (!res.ok) {
@@ -216,11 +218,44 @@ export async function cancelRazorpaySubscription(subscriptionId: string, atCycle
   return data.id;
 }
 
-export async function razorpayRefund(paymentId: string, amountInr: number, notes?: Record<string, string>) {
-  const data = await razorpayRequest<{ id?: string }>('POST', `/v1/payments/${encodeURIComponent(paymentId)}/refund`, {
-    amount: Math.round(amountInr * 100),
-    notes: notes || {},
-  });
+export type RazorpayRefund = {
+  id: string;
+  payment_id?: string;
+  amount: number;
+  currency?: string;
+  status?: string | null;
+  created_at?: number | null;
+};
+
+/** Refund in paise (used by the automatic stuck-payment safeguard where the captured amount is exact). */
+export async function razorpayRefundPaise(paymentId: string, amountPaise: number, notes?: Record<string, string>) {
+  const data = await razorpayRequest<{ id?: string; status?: string | null; amount?: number }>(
+    'POST',
+    `/v1/payments/${encodeURIComponent(paymentId)}/refund`,
+    {
+      amount: Math.max(1, Math.round(amountPaise)),
+      notes: notes || {},
+    },
+  );
   if (!data.id) throw new Error('Refund request failed');
-  return data.id;
+  return { id: data.id, status: data.status ?? null, amount: typeof data.amount === 'number' ? data.amount : Math.round(amountPaise) };
+}
+
+export async function razorpayRefund(paymentId: string, amountInr: number, notes?: Record<string, string>) {
+  const res = await razorpayRefundPaise(paymentId, Math.round(amountInr * 100), notes);
+  return res.id;
+}
+
+/** List every refund on a Razorpay payment (used before retrying an automatic refund so one payment is never refunded twice). */
+export async function fetchRazorpayPaymentRefunds(paymentId: string): Promise<RazorpayRefund[]> {
+  const data = await razorpayRequest<{ items?: RazorpayRefund[] }>(
+    'GET',
+    `/v1/payments/${encodeURIComponent(paymentId)}/refunds?count=100`,
+  );
+  return Array.isArray(data.items) ? data.items : [];
+}
+
+/** Fetch one refund by id (used to reconcile a stored refund id that is missing from the payment's refund list). */
+export async function fetchRazorpayRefund(refundId: string): Promise<RazorpayRefund> {
+  return razorpayRequest<RazorpayRefund>('GET', `/v1/refunds/${encodeURIComponent(refundId)}`);
 }

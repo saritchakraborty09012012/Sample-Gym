@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:unit": "vitest run tests/unit",
     "test:integration": "node tests/integration/run.mjs",
+    "test:auto-refund": "node tests/integration/auto-refund.mjs",
     "db:migrate": "node scripts/db-migrate.mjs",
     "db:seed": "node scripts/db-seed.mjs",
     "admin:create": "node scripts/create-admin.mjs",

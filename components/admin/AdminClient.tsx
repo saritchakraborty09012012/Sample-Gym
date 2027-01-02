@@ -1678,7 +1678,34 @@ function PaymentsTab({
       render: (r) => <span className="text-xs text-paper/90">{paymentModeLabel(r.payment_mode, r.method)}</span>,
     },
     { key: 'status', label: 'Status', render: (r) => <StatusPill value={r.status} /> },
-    { key: 'recorded_by_email', label: 'Recorded by', hideByDefault: true, render: (r) => <span className="text-xs text-muted">{r.recorded_by_email || '—'}</span> },
+    {
+      key: 'refund_reason',
+      label: 'Refund safeguard',
+      get: (r) => `${r.refund_reason || ''} ${r.refund_needs_manual ? 'manual' : ''}`,
+      render: (r) => {
+        if (!r.refund_reason) return <span className="text-muted">-</span>;
+        const reasons: Record<string, string> = {
+          membership_closed: 'Membership was already closed',
+          membership_missing: 'Membership record missing',
+          plan_missing: 'Plan missing',
+          amount_mismatch: 'Paid amount did not match',
+          unknown_subscription: 'Unknown autopay subscription',
+          unknown_order: 'Unknown order',
+        };
+        const label = reasons[String(r.refund_reason)] || String(r.refund_reason);
+        const manual = Boolean(r.refund_needs_manual);
+        return (
+          <div className="min-w-[170px] text-xs">
+            <span className={manual ? 'font-semibold text-orange' : 'text-paper'}>
+              {manual ? 'Needs manual refund' : r.status === 'refunded' ? 'Refunded automatically' : 'Automatic refund in progress'}
+            </span>
+            <div className="text-muted">{label}</div>
+            {manual && r.refund_last_error ? <div className="break-words text-[0.68rem] text-muted">Check Razorpay: {String(r.refund_last_error).slice(0, 120)}</div> : null}
+          </div>
+        );
+      },
+    },
+    { key: 'recorded_by_email', label: 'Recorded by', hideByDefault: true, render: (r) => <span className="text-xs text-muted">{r.recorded_by_email || '-'}</span> },
     { key: 'reference_note', label: 'Note', hideByDefault: true, render: (r) => <span className="text-xs text-muted">{r.reference_note || '—'}</span> },
     {
       key: 'gateway',

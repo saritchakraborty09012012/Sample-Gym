@@ -1,5 +1,6 @@
 import { getSql } from '@/lib/db';
 import { getPaymentsMode } from '@/lib/payments';
+import { getAutoRefundCounts, runDueAutoRefunds } from '@/lib/refunds';
 import { generateWithFallback, freeAiConfigured, type LlmMessage } from '@/lib/guide/llm';
 import { containsSecretLeak, sanitizeReplyText } from '@/lib/guide/security';
 import type {
@@ -514,6 +515,76 @@ export async function runMechanic(opts: { trigger: MechanicTrigger; actorEmail?:
           impact: 'No impact.',
           action: 'No action needed.',
           details: { unprocessed: 0, processedLast24h: recent[0]?.n ?? 0 },
+        }),
+      ];
+    });
+
+    // 3b) D-056 automatic refund safeguard: retry every due stuck-capture refund, then report what is
+    // still waiting. Retail (non-refund) rows are never touched here.
+    await runCheck('auto_refunds', sql, runId, findings, logs, async ({ log }) => {
+      const swept = await runDueAutoRefunds(20);
+      const counts = await getAutoRefundCounts();
+      await log('info', 'tool.payments.auto_refunds', 'Swept due automatic refunds for stuck captured payments.', {
+        swept,
+        counts,
+      });
+      const manual = counts.manual + counts.exhausted;
+      if (manual > 0) {
+        return [
+          finding({
+            key: 'payments.auto_refund_manual',
+            category: 'Payments',
+            title: 'Automatic refunds need manual review',
+            severity: 'critical',
+            status: 'unresolved',
+            summary: `${manual} stuck captured payment(s) could not be refunded automatically and need a manual refund.`,
+            impact: 'A customer paid online, did not get a membership, and the automatic refund has stopped retrying.',
+            action: 'Open Razorpay Dashboard > Payments or Refunds, find the payment using the reference in the Payments tab, complete the refund to the original payment method, and record it. Do not activate a membership for a refunded payment.',
+            details: { counts, swept },
+          }),
+        ];
+      }
+      if (counts.retrying > 0) {
+        return [
+          finding({
+            key: 'payments.auto_refund_retrying',
+            category: 'Payments',
+            title: 'Some automatic refunds are still retrying',
+            severity: 'warning',
+            status: 'unresolved',
+            summary: `${counts.retrying} stuck captured payment(s) could not be refunded on the last try and are queued for automatic retry.`,
+            impact: 'The customer is waiting for a refund. The system keeps retrying automatically from the status page, payment webhooks and this daily check.',
+            action: 'If this is still shown after another day, open Razorpay Dashboard > Payments and check the payment. Never activate a membership for a payment that is pending refund.',
+            details: { counts, swept },
+          }),
+        ];
+      }
+      if (counts.inProgress > 0 || counts.pending > 0) {
+        return [
+          finding({
+            key: 'payments.auto_refund_in_progress',
+            category: 'Payments',
+            title: 'Automatic refunds are in progress',
+            severity: 'info',
+            status: 'ok',
+            summary: `${counts.pending} automatic refund(s) are waiting for Razorpay to finish processing. No action is needed unless this stays for several days.`,
+            impact: 'No membership was activated for these payments; the full captured amount is being returned to the original payment method.',
+            action: 'No action needed. Razorpay refund webhooks finish the record automatically.',
+            details: { counts, swept },
+          }),
+        ];
+      }
+      return [
+        finding({
+          key: 'payments.auto_refund_in_progress',
+          category: 'Payments',
+          title: 'No automatic refunds are waiting',
+          severity: 'info',
+          status: 'ok',
+          summary: 'No stuck captured payment is waiting for an automatic refund.',
+          impact: 'No impact.',
+          action: 'No action needed.',
+          details: { counts, swept },
         }),
       ];
     });

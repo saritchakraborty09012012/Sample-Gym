@@ -151,10 +151,32 @@ async function test(name, fn) {
 const cleanup = async () => {
   try {
     if (!process.env.DATABASE_URL) return;
-    // Payments / memberships created on the temp plan
+    // Payments / memberships created on the temp plan (also match buyer/member contact details so a
+    // membership whose plan_id was nulled by the auto-refund tests is cleaned up too).
+    const testPaymentIds = await sql`
+      select p.id::text as id from public.payments p
+      where p.membership_id in (
+        select id from public.memberships
+        where plan_id = ${testPlanId}
+           or (created_at >= ${startedAt} and (
+             member_email in (${BUYER_EMAIL}, ${process.env.TEST_MEMBER_EMAIL})
+             or member_phone in (${PHONE.buyer}, ${PHONE.member})
+           ))
+      )`;
+    for (const row of testPaymentIds) {
+      await sql`delete from public.audit_logs where created_at >= ${startedAt} and entity_id = ${row.id}`;
+    }
     if (testPlanId) {
-      await sql`delete from public.payments where membership_id in (select id from public.memberships where plan_id = ${testPlanId})`;
-      await sql`delete from public.memberships where plan_id = ${testPlanId}`;
+      await sql`delete from public.payments where membership_id in (
+        select id from public.memberships
+        where plan_id = ${testPlanId}
+           or (created_at >= ${startedAt} and (
+             member_email in (${BUYER_EMAIL}, ${process.env.TEST_MEMBER_EMAIL})
+             or member_phone in (${PHONE.buyer}, ${PHONE.member})
+           ))
+      )`;
+      await sql`delete from public.memberships where plan_id = ${testPlanId}
+        or (member_email in (${BUYER_EMAIL}, ${process.env.TEST_MEMBER_EMAIL}) and created_at >= ${startedAt})`;
       await sql`delete from public.membership_plans where id = ${testPlanId}`;
     }
     await sql`delete from public.trials where name like 'ITest%' and phone = ${PHONE.trial}`;
@@ -648,6 +670,124 @@ try {
     const exp = await call('GET', '/api/admin/export?type=payments', { token: adminToken });
     assert.equal(exp.status, 200);
     assert.ok(String(exp.data).includes(buyerOrderId));
+  });
+
+  await test('D-056: stuck capture on a closed membership is auto-refunded and never reactivates it', async () => {
+    const co = await call('POST', '/api/checkout', {
+      body: { plan_slug: PLAN_SLUG, name: 'ITest Stuck Closed', phone: PHONE.buyer, email: BUYER_EMAIL, consent: true },
+    });
+    assert.equal(co.status, 200, JSON.stringify(co.data));
+    const orderId = co.data.order_id;
+    const membershipId = co.data.membership_id;
+    // Gym closes the membership before the customer's payment is confirmed.
+    await sql`update public.memberships set status = 'cancelled', cancelled_at = now(), updated_at = now() where id = ${membershipId}`;
+    const v = await call('POST', '/api/payments/verify', {
+      body: { razorpay_order_id: orderId, razorpay_payment_id: co.data.mock.payment_id, razorpay_signature: co.data.mock.signature },
+    });
+    assert.equal(v.status, 200, JSON.stringify(v.data));
+    assert.equal(v.data.ok, true);
+    assert.equal(v.data.status, 'refunded');
+    assert.equal(v.data.refunded, true);
+    assert.equal(v.data.duplicate, false);
+    assert.equal(v.data.event_id, null, 'Purchase event must not fire for a refunded payment');
+
+    const p = await sql`select status, refund_reason, refund_amount_paise, refund_id, refunded_at from public.payments where razorpay_order_id = ${orderId}`;
+    assert.equal(p[0].status, 'refunded');
+    assert.equal(p[0].refund_reason, 'membership_closed');
+    assert.equal(Number(p[0].refund_amount_paise), PLAN_PRICE * 100);
+    assert.match(p[0].refund_id, /^auto_refund_/);
+    assert.ok(p[0].refunded_at);
+    const m = await sql`select status, start_date, expiry_date from public.memberships where id = ${membershipId}`;
+    assert.equal(m[0].status, 'cancelled', 'auto refund must not change membership status');
+    assert.equal(m[0].start_date, null);
+    assert.equal(m[0].expiry_date, null);
+
+    const again = await call('POST', '/api/payments/verify', {
+      body: { razorpay_order_id: orderId, razorpay_payment_id: co.data.mock.payment_id, razorpay_signature: co.data.mock.signature },
+    });
+    assert.equal(again.status, 200, JSON.stringify(again.data));
+    assert.equal(again.data.ok, true);
+    assert.equal(again.data.status, 'refunded');
+    assert.equal(again.data.event_id, null);
+    const p2 = await sql`select status, refund_id from public.payments where razorpay_order_id = ${orderId}`;
+    assert.equal(p2[0].status, 'refunded');
+    assert.equal(p2[0].refund_id, p[0].refund_id);
+    const st = await call('GET', `/api/payments/status?order_id=${encodeURIComponent(orderId)}`);
+    assert.equal(st.status, 200);
+    assert.equal(st.data.payment_status, 'refunded');
+    assert.equal(st.data.membership_status, 'cancelled');
+  });
+
+  await test('D-056: stuck capture with a missing plan is auto-refunded and membership stays pending', async () => {
+    const co = await call('POST', '/api/checkout', {
+      body: { plan_slug: PLAN_SLUG, name: 'ITest Stuck NoPlan', phone: PHONE.buyer, email: BUYER_EMAIL, consent: true },
+    });
+    assert.equal(co.status, 200, JSON.stringify(co.data));
+    const orderId = co.data.order_id;
+    const membershipId = co.data.membership_id;
+    await sql`update public.memberships set plan_id = null where id = ${membershipId}`;
+    await sql`update public.payments set plan_id = null where razorpay_order_id = ${orderId}`;
+    const v = await call('POST', '/api/payments/verify', {
+      body: { razorpay_order_id: orderId, razorpay_payment_id: co.data.mock.payment_id, razorpay_signature: co.data.mock.signature },
+    });
+    assert.equal(v.status, 200, JSON.stringify(v.data));
+    assert.equal(v.data.ok, true);
+    assert.equal(v.data.status, 'refunded');
+    assert.equal(v.data.event_id, null);
+    const p = await sql`select status, refund_reason, refund_amount_paise from public.payments where razorpay_order_id = ${orderId}`;
+    assert.equal(p[0].status, 'refunded');
+    assert.equal(p[0].refund_reason, 'plan_missing');
+    assert.equal(Number(p[0].refund_amount_paise), PLAN_PRICE * 100);
+    const m = await sql`select status, start_date, expiry_date from public.memberships where id = ${membershipId}`;
+    assert.equal(m[0].status, 'pending_payment', 'no membership benefit may be granted for an auto-refunded payment');
+    assert.equal(m[0].start_date, null);
+    assert.equal(m[0].expiry_date, null);
+  });
+
+  await test('D-056: status page completes a queued auto refund, and a refunded row can never be applied later', async () => {
+    const co = await call('POST', '/api/checkout', {
+      body: { plan_slug: PLAN_SLUG, name: 'ITest Stuck Queued', phone: PHONE.buyer, email: BUYER_EMAIL, consent: true },
+    });
+    assert.equal(co.status, 200, JSON.stringify(co.data));
+    const orderId = co.data.order_id;
+    const membershipId = co.data.membership_id;
+    const capturedPaise = PLAN_PRICE * 100 - 100; // gateway captured less than the order price
+    // Simulate the queue written by a webhook amount-mismatch handler (before the worker ran).
+    await sql`
+      update public.payments set
+        status = 'refund_pending',
+        razorpay_payment_id = ${co.data.mock.payment_id},
+        refund_reason = 'amount_mismatch',
+        refund_amount_paise = ${capturedPaise},
+        refund_requested_at = now()
+      where razorpay_order_id = ${orderId}`;
+    const st1 = await call('GET', `/api/payments/status?order_id=${encodeURIComponent(orderId)}`);
+    assert.equal(st1.status, 200, JSON.stringify(st1.data));
+    assert.equal(st1.data.payment_status, 'refunded');
+    assert.equal(st1.data.membership_status, 'pending_payment');
+    const p = await sql`select status, refund_reason, refund_amount_paise, refund_id, refund_attempts, refund_needs_manual from public.payments where razorpay_order_id = ${orderId}`;
+    assert.equal(p[0].status, 'refunded');
+    assert.equal(p[0].refund_reason, 'amount_mismatch');
+    assert.equal(Number(p[0].refund_amount_paise), capturedPaise);
+    assert.match(p[0].refund_id, /^auto_refund_/);
+    assert.equal(p[0].refund_attempts, 1);
+    assert.equal(p[0].refund_needs_manual, false);
+
+    // A late/replayed verify must NOT apply the refunded payment to the pending membership.
+    const v = await call('POST', '/api/payments/verify', {
+      body: { razorpay_order_id: orderId, razorpay_payment_id: co.data.mock.payment_id, razorpay_signature: co.data.mock.signature },
+    });
+    assert.equal(v.status, 200, JSON.stringify(v.data));
+    assert.equal(v.data.ok, true);
+    assert.equal(v.data.status, 'refunded');
+    assert.equal(v.data.event_id, null);
+    const m = await sql`select status, start_date, expiry_date from public.memberships where id = ${membershipId}`;
+    assert.equal(m[0].status, 'pending_payment');
+    assert.equal(m[0].start_date, null);
+    assert.equal(m[0].expiry_date, null);
+    const p2 = await sql`select status, refund_reason from public.payments where razorpay_order_id = ${orderId}`;
+    assert.equal(p2[0].status, 'refunded');
+    assert.equal(p2[0].refund_reason, 'amount_mismatch');
   });
 
   await test('Account API rejects renewals with a malformed membership id', async () => {

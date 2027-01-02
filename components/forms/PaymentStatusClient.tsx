@@ -109,9 +109,23 @@ export default function PaymentStatusClient({ mode }: { mode: 'success' | 'faile
         setData(out);
         setAttempts(count);
         const st = out.payment_status;
-        // 'refund_pending' is not final: a refund can complete (-> refunded) or fail (-> captured again), so keep polling.
+        // 'refund_pending' is not final: the refund may still complete (-> refunded). While it is pending,
+        // keep checking more slowly for a few minutes because opening this page is also a retry trigger for
+        // a refund that hit a temporary gateway error.
         const final = !res.ok || st === 'captured' || st === 'failed' || st === 'refunded' || st === 'cancelled';
-        if (final || count >= 12) {
+        if (final) {
+          setLoading(false);
+          return;
+        }
+        if (st === 'refund_pending' && count >= 12) {
+          if (count >= 40) {
+            setLoading(false);
+            return;
+          }
+          timer = setTimeout(poll, 15000);
+          return;
+        }
+        if (count >= 12) {
           setLoading(false);
           return;
         }
