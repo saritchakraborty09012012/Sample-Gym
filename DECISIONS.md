@@ -673,6 +673,7 @@ The launch requirements (still blank) are listed in `marketing/META_ADS.md` sect
 - **UI:** `components/admin/TrainersTab.tsx` trainer form (email, Add to admin checkbox, PermissionPicker with `ADMIN_PERMISSIONS`/`expandAdminPermissions`), member photo upload in Add member + per-member Photo modal + `set_photo` admin action, `components/account/AccountClient.tsx` own photo control + trainer-only view (name/role/specializations/bio/verified/active + photo control; member billing/plans/history/payments/profile form hidden for trainer-kind accounts).
 - **Tests:** `tests/unit/profile-photo.test.ts` (4), `tests/unit/image-bytes.test.ts` (6), `tests/unit/trainer-account.test.ts` (8), additions to `tests/unit/validation.test.ts` (trainerSchema, set_photo, adminOfferUpdateSchema publish_at).
 - **Verification:** typecheck 0; unit 325/325 in 28 files (all new test files green).
+- **Commit + live:** `67b4eb8` pushed to `main`; Vercel deployment `success`; live `/api/health` 200 (`ok/db/supabase true, supabase:true`); live `/trainer` and `/trainer/signup` 200.
 - **Honest limits:** the Supabase dashboard "Confirm email" toggle was already off (verified via `GET {supabase}/auth/v1/settings` -> `mailer_autoconfirm:false`); account creation uses the service-role Admin API with `email_confirm: true`, so no confirmation email is required for these sign-ups.
 
 ## D-062 - Admin dashboard table UX: Columns menu, sort select, "Rows per page", AdminModal focus fix (2027-01-02)
@@ -681,6 +682,7 @@ The launch requirements (still blank) are listed in `marketing/META_ADS.md` sect
 - **(`components/admin/DataTable.tsx`):** all columns sortable unless the column is declared `sortable: false`; toolbar gets a Sort select bound to the active sort (column, direction); the footer row label is "Rows per page" (was "Rows"). The Columns menu is now state-driven with a fixed position (solid `#161616` panel, volt ring), outside click / Escape / scroll close, and a `Done` button; it no longer overflows off-screen or clips.
 - **(`components/admin/AdminModal.tsx`):** focus steal root cause fixed - the close effect used `[onClose]` and re-ran on every parent re-render (callers pass inline `onClose`), stealing focus right after the first keystroke in any modal input (Updates title included). Now an `onCloseRef` + mount-only effect `[]`.
 - **Verification:** typecheck 0; unit 325/325 in 28 files (unchanged from D-061).
+- **Commit + live:** `67b4eb8` pushed to `main`; Vercel deployment `success`; live `/api/health` 200 (`ok/db/supabase true, supabase:true`); live `/trainer` and `/trainer/signup` 200.
 
 ## D-063 - "Public" switch + scheduled release for plans, offers and updates; add/remove list editors for plan features and offer inclusions (2027-01-02)
 
@@ -691,6 +693,7 @@ The launch requirements (still blank) are listed in `marketing/META_ADS.md` sect
 - **List editors (`components/admin/ListField.tsx`):** plan features and offer inclusions are persisted as string arrays (zod `adminOfferUpdateSchema` limits inclusions to max 12, each item max length); UI is an add/remove row editor, not a one-per-line textarea.
 - **UI:** `components/admin/PublishControl.tsx` ("Public" switch + optional schedule datetime for plans/offers; for updates the schedule is `starts_at` and `ends_at` is the auto-expiry end); `components/admin/UpdatesTab.tsx` uses it and shows `updatePublishState` pills; hidden/scheduled rows appear only in the admin panel, never on public pages/APIs.
 - **Verification:** typecheck 0; unit 325/325 in 28 files (new `tests/unit/publish.test.ts` 20 tests: states, per-entity rules, IST validity window, datetime helpers, `publishAtProblem`).
+- **Commit + live:** `67b4eb8` pushed to `main`; Vercel deployment `success`; live `/api/health` 200 (`ok/db/supabase true, supabase:true`); live `/trainer` and `/trainer/signup` 200.
 
 ## D-064 - Online payment auto-adds the buyer to the member list + sign-up hand-off pre-fill (2027-01-02)
 
@@ -700,3 +703,4 @@ The launch requirements (still blank) are listed in `marketing/META_ADS.md` sect
 - **Sign-up pre-fill (`components/account/SignupFlow.tsx`, `app/(site)/account/signup/page.tsx`):** the signup page reads `email`, `name`, `phone` from the query and prefills them; the email is auto-checked (registry row is pending) and the flow goes straight to the details step (mobile number pre-filled). Name/email/Dob/mobile remain compulsory per the owner clarification; the backend still requires DOB for every kind and phone for members.
 - **Offline members unchanged:** only offline/desk memberships still get their email added by an admin in the Members tab.
 - **Verification:** typecheck 0; unit 325/325 in 28 files (new `tests/unit/auto-member.test.ts` 5 tests with a fake tx, `tests/unit/checkout-signup.test.ts` 7 tests).
+- **Commit + live:** `67b4eb8` pushed to `main`; Vercel deployment `success`; live `/api/health` 200 (`ok/db/supabase true, supabase:true`); live `/trainer` and `/trainer/signup` 200.
