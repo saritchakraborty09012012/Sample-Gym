@@ -16,6 +16,10 @@ describe('resolveSiteUrl', () => {
     expect(resolveSiteUrl(env({ NEXT_PUBLIC_SITE_URL: 'http://localhost:3100/' }))).toBe('http://localhost:3100');
   });
 
+  it('on a confidential preview uses the deployment hostname, not the production domain', () => {
+    expect(resolveSiteUrl(env({ VERCEL: '1', PREVIEW_MODE: '1', VERCEL_URL: 'club-t3-preview-abc.vercel.app', VERCEL_PROJECT_PRODUCTION_URL: 'club-t3-gym.vercel.app' }))).toBe('https://club-t3-preview-abc.vercel.app');
+  });
+
   it('on Vercel ignores a localhost NEXT_PUBLIC_SITE_URL and uses the production domain', () => {
     expect(
       resolveSiteUrl(
