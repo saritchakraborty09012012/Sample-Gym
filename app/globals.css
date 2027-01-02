@@ -5,7 +5,7 @@
   --color-ink-2: #0c0e11;
   --color-panel: #12151a;
   --color-panel-2: #181c22;
-  --color-line: #242a32;
+  --color-line: #3a4351;
   --color-volt: #c8f53b;
   --color-volt-2: #e2ff6b;
   --color-paper: #f5f7f2;
@@ -157,7 +157,7 @@ body {
 
   .card {
     background: linear-gradient(180deg, #12151a 0%, #0c0e11 100%);
-    border: 1px solid #242a32;
+    border: 1px solid #3a4351;
     border-radius: 18px;
   }
 
@@ -175,7 +175,7 @@ body {
   @media (hover: none) {
     .card-hover:hover {
       transform: none;
-      border-color: #242a32;
+      border-color: #3a4351;
       box-shadow: none;
     }
   }
