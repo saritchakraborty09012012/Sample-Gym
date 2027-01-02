@@ -1,154 +1,96 @@
-'use client';
-
-import { useEffect } from 'react';
-
 /**
- * D-058: site-wide input rules for every email and phone field (public forms, checkout, account
- * and admin dashboard). Mounted once in the root layout, so all current and future inputs of these
- * types get the same behaviour without touching each form:
- *  - email fields only ever contain lowercase characters (uppercase is converted as you type/paste);
- *  - phone fields stop at 10 digits: extra digits are ignored (the first 10 never shift/cut off from
- *    the left) and a small red "You are typing more than 10 digits." notice appears next to the field.
- * Pure helpers are exported for unit tests.
+ * D-058: early, site-wide email/phone input rules.
+ *
+ * Rendered as an inline script near the top of <body> (before the forms) so the capture-phase
+ * listeners are active even before React hydrates - a visitor typing immediately after the page
+ * appears still gets lowercase-only emails and a hard 10-digit phone cap with a small red warning.
+ * Pure helpers for the same logic live in lib/input-rules.ts for unit tests.
  */
 
-export const PHONE_MAX_DIGITS = 10;
-export const PHONE_LIMIT_MESSAGE = 'You are typing more than 10 digits.';
-
-export function isPhoneInput(el: HTMLInputElement): boolean {
-  return el.type === 'tel' || el.name.toLowerCase() === 'phone' || /phone/i.test(el.id) || el.autocomplete === 'tel';
-}
-
-export function isEmailInput(el: HTMLInputElement): boolean {
-  return el.type === 'email' || el.name.toLowerCase() === 'email' || /email/i.test(el.id) || el.autocomplete === 'email';
-}
-
-export function digitCount(value: string): number {
-  return (value.match(/\d/g) || []).length;
-}
-
-/** Digits that may still be inserted at [start, end] without exceeding 10 digits, and whether the limit was hit. */
-export function limitPhoneInsert(
-  current: string,
-  incoming: string,
-  start: number,
-  end: number,
-): { allowed: string; blocked: boolean; droppedNonDigits: boolean } {
-  const incomingDigits = incoming.replace(/\D/g, '');
-  const remainingOutside = digitCount(current.slice(0, start) + current.slice(end));
-  const remaining = Math.max(0, PHONE_MAX_DIGITS - remainingOutside);
-  return {
-    allowed: incomingDigits.slice(0, remaining),
-    blocked: incomingDigits.length > remaining,
-    droppedNonDigits: /[^\d]/.test(incoming),
-  };
-}
-
-const nativeSetter = typeof HTMLInputElement !== 'undefined'
-  ? Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
-  : undefined;
-
-function setNativeValue(el: HTMLInputElement, value: string) {
-  if (nativeSetter) nativeSetter.call(el, value);
-  else el.value = value;
-}
-
-function dispatchInsert(el: HTMLInputElement, text: string) {
-  if (!text) return;
-  const start = el.selectionStart ?? el.value.length;
-  const end = el.selectionEnd ?? start;
-  const next = el.value.slice(0, start) + text + el.value.slice(end);
-  setNativeValue(el, next);
-  const caret = start + text.length;
-  if (el.selectionStart !== null) el.setSelectionRange(caret, caret);
-  el.dispatchEvent(new InputEvent('input', { bubbles: true, data: text, inputType: 'insertText' }));
-}
-
-const warnings = new WeakMap<HTMLInputElement, HTMLElement>();
-const lastAccepted = new WeakMap<HTMLInputElement, string>();
-
-function showPhoneWarning(el: HTMLInputElement) {
-  let node = warnings.get(el);
-  if (!node || !node.isConnected) {
-    node = document.createElement('p');
-    node.setAttribute('role', 'alert');
-    node.setAttribute('data-phone-limit-warning', '1');
-    node.className = 'mt-1 text-xs font-semibold';
-    node.style.color = '#ef4444';
-    node.textContent = PHONE_LIMIT_MESSAGE;
-    el.insertAdjacentElement('afterend', node);
-    warnings.set(el, node);
+export const INPUT_RULES_SCRIPT = `(function () {
+  var MAX = 10;
+  var MSG = 'You are typing more than 10 digits.';
+  var warnings = new WeakMap();
+  var lastAccepted = new WeakMap();
+  var desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  var setter = desc && desc.set;
+  function setNative(el, v) { if (setter) setter.call(el, v); else el.value = v; }
+  function digitCount(v) { var m = v.match(/\\d/g); return m ? m.length : 0; }
+  function isPhone(el) { return el.type === 'tel' || el.name.toLowerCase() === 'phone' || /phone/i.test(el.id) || el.autocomplete === 'tel'; }
+  function isEmail(el) { return el.type === 'email' || el.name.toLowerCase() === 'email' || /email/i.test(el.id) || el.autocomplete === 'email'; }
+  function showWarn(el) {
+    var node = warnings.get(el);
+    if (!node || !node.isConnected) {
+      node = document.createElement('p');
+      node.setAttribute('role', 'alert');
+      node.setAttribute('data-phone-limit-warning', '1');
+      node.className = 'mt-1 text-xs font-semibold';
+      node.style.color = '#ef4444';
+      node.textContent = MSG;
+      el.insertAdjacentElement('afterend', node);
+      warnings.set(el, node);
+    }
+    node.hidden = false;
   }
-  node.hidden = false;
-}
-
-function clearPhoneWarning(el: HTMLInputElement) {
-  const node = warnings.get(el);
-  if (node) node.hidden = true;
-}
-
-const INSERT_TYPES = new Set(['insertText', 'insertFromPaste', 'insertFromDrop', 'insertReplacementText']);
+  function clearWarn(el) { var node = warnings.get(el); if (node) node.hidden = true; }
+  function dispatchInsert(el, text) {
+    if (!text) return;
+    var start = el.selectionStart == null ? el.value.length : el.selectionStart;
+    var end = el.selectionEnd == null ? start : el.selectionEnd;
+    setNative(el, el.value.slice(0, start) + text + el.value.slice(end));
+    var caret = start + text.length;
+    if (el.selectionStart != null) el.setSelectionRange(caret, caret);
+    el.dispatchEvent(new InputEvent('input', { bubbles: true, data: text, inputType: 'insertText' }));
+  }
+  var INSERT_TYPES = { insertText: 1, insertFromPaste: 1, insertFromDrop: 1, insertReplacementText: 1 };
+  document.addEventListener('beforeinput', function (e) {
+    var el = e.target;
+    if (!el || el.tagName !== 'INPUT' || el.disabled || el.readOnly) return;
+    if (!e.data || !INSERT_TYPES[e.inputType || '']) return;
+    if (isPhone(el)) {
+      var start = el.selectionStart == null ? el.value.length : el.selectionStart;
+      var end = el.selectionEnd == null ? start : el.selectionEnd;
+      var incomingDigits = e.data.replace(/\\D/g, '');
+      var remaining = Math.max(0, MAX - digitCount(el.value.slice(0, start) + el.value.slice(end)));
+      var allowed = incomingDigits.slice(0, remaining);
+      var blocked = incomingDigits.length > remaining;
+      var dropped = /[^\\d]/.test(e.data);
+      if (blocked || dropped) {
+        e.preventDefault();
+        if (allowed) dispatchInsert(el, allowed);
+        if (blocked) showWarn(el);
+      }
+    }
+    // Email fields: let the browser type normally and lowercase in the capture-phase input listener
+    // below, before React's bubble-phase onChange sees the value. Chrome does not expose
+    // selectionStart on <input type="email">, so preventing default would break the caret.
+  }, true);
+  document.addEventListener('input', function (e) {
+    var el = e.target;
+    if (!el || el.tagName !== 'INPUT' || el.disabled || el.readOnly) return;
+    if (isEmail(el) && /[A-Z]/.test(el.value)) {
+      var s = el.selectionStart;
+      var en = el.selectionEnd;
+      setNative(el, el.value.toLowerCase());
+      if (s != null) el.setSelectionRange(s, en == null ? s : en);
+      return;
+    }
+    if (isPhone(el)) {
+      if (digitCount(el.value) > MAX) {
+        var prev = lastAccepted.get(el);
+        var restored = prev !== undefined && digitCount(prev) <= MAX ? prev : el.value.replace(/\\D/g, '').slice(0, MAX);
+        setNative(el, restored);
+        if (el.selectionStart != null) el.setSelectionRange(restored.length, restored.length);
+        showWarn(el);
+        return;
+      }
+      lastAccepted.set(el, el.value);
+      clearWarn(el);
+    }
+  }, true);
+})();`;
 
 export default function InputRules() {
-  useEffect(() => {
-    function onBeforeInput(e: Event) {
-      const el = e.target;
-      if (!(el instanceof HTMLInputElement) || el.disabled || el.readOnly) return;
-      const ev = e as InputEvent;
-      if (!ev.data || !INSERT_TYPES.has(ev.inputType || '')) return;
-
-      if (isPhoneInput(el)) {
-        const start = el.selectionStart ?? el.value.length;
-        const end = el.selectionEnd ?? start;
-        const { allowed, blocked, droppedNonDigits } = limitPhoneInsert(el.value, ev.data, start, end);
-        if (blocked || droppedNonDigits) {
-          e.preventDefault();
-          if (allowed) dispatchInsert(el, allowed);
-          if (blocked) showPhoneWarning(el);
-        }
-        return;
-      }
-      // Email fields: let the browser type normally and lowercase immediately in onInput (capture),
-      // before React's bubble-phase onChange sees the value. Chrome does not expose selectionStart
-      // on <input type="email">, so preventing default and re-inserting text would lose the caret.
-    }
-
-    function onInput(e: Event) {
-      const el = e.target;
-      if (!(el instanceof HTMLInputElement) || el.disabled || el.readOnly) return;
-
-      if (isEmailInput(el) && /[A-Z]/.test(el.value)) {
-        const start = el.selectionStart;
-        const end = el.selectionEnd;
-        setNativeValue(el, el.value.toLowerCase());
-        if (start !== null) el.setSelectionRange(start, end ?? start);
-        return;
-      }
-
-      if (isPhoneInput(el)) {
-        // Fallback for autofill, mobile keyboards and programmatic input that bypass beforeinput data.
-        if (digitCount(el.value) > PHONE_MAX_DIGITS) {
-          const prev = lastAccepted.get(el);
-          const restored = prev !== undefined && digitCount(prev) <= PHONE_MAX_DIGITS
-            ? prev
-            : el.value.replace(/\D/g, '').slice(0, PHONE_MAX_DIGITS);
-          setNativeValue(el, restored);
-          if (el.selectionStart !== null) el.setSelectionRange(restored.length, restored.length);
-          showPhoneWarning(el);
-          return;
-        }
-        lastAccepted.set(el, el.value);
-        clearPhoneWarning(el);
-      }
-    }
-
-    document.addEventListener('beforeinput', onBeforeInput, true);
-    document.addEventListener('input', onInput, true);
-    return () => {
-      document.removeEventListener('beforeinput', onBeforeInput, true);
-      document.removeEventListener('input', onInput, true);
-    };
-  }, []);
-
-  return null;
+  // eslint-disable-next-line react/no-danger
+  return <script dangerouslySetInnerHTML={{ __html: INPUT_RULES_SCRIPT }} />;
 }

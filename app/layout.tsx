@@ -69,14 +69,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en-IN">
       <body>
+        {/* D-058: parses before the page forms so lowercase/10-digit rules are active even before React hydrates. */}
+        <InputRules />
         <a href="#main" className="skip-link">
           Skip to content
         </a>
         {children}
         <MetaPixel />
         <ViewContentTracker />
-        {/* D-058: lowercase-only emails and 10-digit-capped phone numbers across every field. */}
-        <InputRules />
         <ConsentBanner />
         {/* Global T3 Guide mascot + chat. Lives in the root layout so it persists across client navigations. */}
         <GuideWidget />

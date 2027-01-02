@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { digitCount, limitPhoneInsert, PHONE_LIMIT_MESSAGE, PHONE_MAX_DIGITS } from '@/components/site/InputRules';
+import { digitCount, limitPhoneInsert, PHONE_LIMIT_MESSAGE, PHONE_MAX_DIGITS } from '@/lib/input-rules';
 import { checkoutSchema, enquirySchema, leadSchema } from '@/lib/validation';
 
 describe('D-058 site-wide lowercase emails and 10-digit phone fields', () => {
