@@ -75,11 +75,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         {children}
-        <MetaPixel />
-        <ViewContentTracker />
-        <ConsentBanner />
-        {/* Global T3 Guide mascot + chat. Lives in the root layout so it persists across client navigations. */}
-        <GuideWidget />
+        {process.env.PREVIEW_MODE !== '1' ? <MetaPixel /> : null}
+        {process.env.PREVIEW_MODE !== '1' ? <ViewContentTracker /> : null}
+        {process.env.PREVIEW_MODE !== '1' ? <ConsentBanner /> : null}
+        {/* Interactive AI guide is disabled in the read-only client preview. */}
+        {process.env.PREVIEW_MODE !== '1' ? <GuideWidget /> : null}
         <noscript>
           {/* Without JavaScript the IntersectionObserver-driven .reveal cards would stay hidden. */}
           <style>{'.reveal{opacity:1 !important;transform:none !important}'}</style>
