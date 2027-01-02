@@ -869,6 +869,36 @@
   outline-offset: 2px;
 }
 
+/* D-060: on laptops/desktops the help offer sits to the LEFT of the mascot (vertically centred),
+   with a small tail pointing at it instead of sitting on top of the mascot. Phones/tablets keep
+   the offer above the mascot. Geometry comes from GuideWidget's --t3g-guide-* variables. */
+@media (min-width: 1024px) {
+  .t3g-nudge {
+    right: calc(var(--t3g-guide-right, 20px) + var(--t3g-guide-size, 72px) + 12px);
+    bottom: calc(var(--t3g-guide-bottom, 20px) + var(--t3g-guide-size, 72px) * 0.5);
+    max-width: min(250px, calc(100vw - 128px));
+    border-radius: 16px 4px 16px 16px;
+    transform: translateY(calc(50% + 6px)) scale(0.97);
+    transform-origin: right center;
+  }
+  .t3g-nudge[data-visible='true'] {
+    transform: translateY(50%) scale(1);
+  }
+  .t3g-nudge::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: -5px;
+    width: 9px;
+    height: 9px;
+    margin-top: -4.5px;
+    background: rgba(12, 14, 17, 0.96);
+    border-top: 1px solid rgba(200, 245, 59, 0.42);
+    border-right: 1px solid rgba(200, 245, 59, 0.42);
+    transform: rotate(45deg);
+  }
+}
+
 .t3g-form {
   display: flex;
   align-items: flex-end;

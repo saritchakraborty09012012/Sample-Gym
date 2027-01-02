@@ -57,6 +57,8 @@ const PROACTIVE_NUDGES = [
 /** D-048: the help offer beside the mascot never goes blank - the next line replaces the current one in place. */
 const NUDGE_FIRST_DELAY_MS = 2600;
 const NUDGE_ROTATE_MS = 6500;
+/** D-060: on phones the help offer stays above the mascot, so the Mechanic bubble sits above the offer as well. */
+const MECH_PHONE_NUDGE_CLEARANCE = 62;
 
 /** D-048: public header tabs (NAV_LINKS) the guide can visibly tap to teach users how to reach a page. */
 const HEADER_NAV: Record<string, { id: string; label: string }> = {
@@ -664,7 +666,8 @@ export default function GuideWidget() {
     const y = h - size - bar - (small ? 14 : 20);
     const mechSize = small ? 50 : 56;
     const mechX = x + size - mechSize;
-    const mechY = Math.max(8, y - mechSize - 10);
+    // D-060: on phones the help offer sits above the mascot, so the Mechanic bubble moves up above the offer too.
+    const mechY = Math.max(8, y - mechSize - 10 - (small ? MECH_PHONE_NUDGE_CLEARANCE : 0));
     return { x, y, size, bar, small, mechSize, mechX, mechY };
   }, []);
 
@@ -673,9 +676,14 @@ export default function GuideWidget() {
     setPos({ x: Math.max(8, m.x), y: Math.max(8, m.y) });
     setMechPos({ x: m.mechX, y: m.mechY });
     const base = m.bar + m.size + (m.small ? 22 : 30);
-    // On /admin during the tour the Mechanic bubble has to stay visible above the mascot, so lift the panel above it.
+    // On /admin during the tour the Mechanic bubble has to stay visible above the mascot (and, on phones, above
+    // the help offer), so lift the panel above it.
     const clearMechanic = isAdminRoute(pathnameRef.current) && roleRef.current === 'admin' && tourActiveRef.current;
-    setPanelBottom(clearMechanic ? m.bar + m.size + m.mechSize + (m.small ? 36 : 46) : base);
+    setPanelBottom(
+      clearMechanic
+        ? m.bar + m.size + m.mechSize + (m.small ? 36 + MECH_PHONE_NUDGE_CLEARANCE : 46)
+        : base,
+    );
     setPlaced(true);
   }, [idleMetrics]);
 
@@ -1613,7 +1621,21 @@ export default function GuideWidget() {
     history.filter((s) => s.role === role),
     Date.now(),
   );
-  const rootStyle = { '--t3g-panel-bottom': `${panelBottom}px` } as CSSProperties;
+  // D-060: guide-bubble geometry for the help offer. Laptops/desktops (>= 1024px) show it to the left of the
+  // mascot (vertical centre); phones/tablets keep it above the mascot. Values match idleMetrics() and update on
+  // resize/route change.
+  const guideSmall = vp.w > 0 && vp.w < 640;
+  const guideDesktop = vp.w >= 1024;
+  const guideBar = vp.w > 0 && !guideDesktop && !isAdminRoute(pathname) ? 68 : 0;
+  const guideSize = guideSmall ? 64 : 72;
+  const guideBottom = guideBar + (guideSmall ? 14 : 20);
+  const guideRight = guideSmall ? 14 : 20;
+  const rootStyle = {
+    '--t3g-panel-bottom': `${panelBottom}px`,
+    '--t3g-guide-bottom': `${guideBottom}px`,
+    '--t3g-guide-size': `${guideSize}px`,
+    '--t3g-guide-right': `${guideRight}px`,
+  } as CSSProperties;
 
   /* D-048: the right-side panel only exists while the mascot is home. While it is away pointing at a target,
      the mascot itself speaks through a speech bubble attached to it (step text or last answer + a prompt box). */
