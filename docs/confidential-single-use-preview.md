@@ -1,64 +1,51 @@
 # Confidential single-use website preview
 
-This feature is intended for a separate Vercel project, not the live Club T3 GYM deployment.
+This implementation uses a **branch-scoped preview deployment in the existing Vercel project**. It does not change the production deployment or production environment variables.
 
-## 1. Deploy a separate preview project
+## 1. Preview deployment
 
-1. In Vercel, create a new project from this repository.
-2. Use the branch `feature/confidential-single-use-preview` for the first deployment.
-3. Do not attach the production gym domain.
-4. Set these environment variables for the preview deployment:
-   - `PREVIEW_MODE=1`
-   - `PREVIEW_SESSION_SECRET` = a fresh random value of at least 32 characters
-   - `NEXT_PUBLIC_SUPABASE_URL`
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` (or `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`)
-5. Do not copy Razorpay, Meta CAPI, cron, WhatsApp, or other production write credentials into this preview project.
-6. Keep `PREVIEW_MODE` unset in the production project. The production website is unchanged when it is unset.
+The branch `feature/confidential-single-use-preview` is configured with preview-only environment variables:
 
-Generate a session secret locally with:
+- `PREVIEW_MODE=1`
+- `PREVIEW_SESSION_SECRET` (sensitive, branch-scoped)
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
 
-```bash
-node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
-```
+The production deployment does not receive `PREVIEW_MODE`; its normal public behaviour remains unchanged. The preview deployment is read-only: non-GET/HEAD/OPTIONS requests are rejected, scheduled cron GET endpoints are blocked, and Meta Pixel, Conversions API client tracking, and the interactive T3 Guide are disabled.
 
-The preview deployment is read-only: non-GET/HEAD/OPTIONS requests are rejected except for the invitation redemption endpoint. This prevents checkout, forms, account changes and other POST-based mutations during the presentation.
+The preview uses the website's static fallback content where database-backed public data is unavailable. Do not add the production database URL, service-role key, Razorpay credentials, Meta CAPI token, cron secret, or WhatsApp credentials to this preview environment.
 
 ## 2. Apply the database migration
 
-After configuring the existing project's database connection locally, run:
+The one-time invitation registry must be added to the existing Supabase project. From the project folder, after configuring your existing database connection locally, run:
 
 ```bash
 npm run db:migrate
 ```
 
-This applies `0010_confidential_preview_invites.sql`. The raw invitation token is never stored; only its SHA-256 hash is saved. The redemption function atomically marks one invitation as used, so two simultaneous attempts cannot both succeed.
+This applies `0010_confidential_preview_invites.sql`. It creates a small invitation table and an atomic redemption function; it does not modify existing gym/member/payment records. Raw invitation tokens are never stored, only SHA-256 hashes.
 
-## 3. Create a one-time invitation
+## 3. Create the invitation
 
-Set `PREVIEW_PUBLIC_URL` to the separate preview deployment URL in local `.env.local`, then run:
-
-```bash
-node scripts/create-preview-link.mjs
-```
-
-The link expires after 72 hours by default. To change that:
+Set `PREVIEW_PUBLIC_URL` in local `.env.local` to the exact Vercel preview deployment origin (without a path or trailing slash). Then run:
 
 ```bash
-node scripts/create-preview-link.mjs --expires-in-hours=24
+npm run preview:link -- --expires-in-hours=20
 ```
 
-Send the generated URL privately to the client. Link-preview crawlers and opening the invitation page do not consume it. It is consumed only when the recipient presses **VIEW WEBSITE**.
+The script prints a one-time invitation URL. Send it privately. A GET request, page refresh, or link-preview crawler does not consume the invitation. It is consumed only when the recipient presses **VIEW WEBSITE**.
 
-### Vercel deployment access protection
+## 4. Vercel deployment protection
 
-This Vercel project has SSO protection enabled for deployment URLs. After creating the invitation, create a Vercel share link for the exact invitation URL (not just the deployment root) using Vercel's **Share deployment** action or the connected Vercel integration. The share link is a second bearer URL and expires after about 23 hours when newly created. Keep the invitation expiry at 20 hours or less so the invitation does not outlive the Vercel share link. Append/preserve the `_vercel_share` query parameter on the `/preview/<token>` URL. Do not send the plain deployment URL; it requires Vercel sign-in.
+The existing Vercel project has SSO protection enabled for deployment URLs. A client who is not signed into your Vercel team cannot use the plain deployment URL.
 
-## 4. Access behaviour and limitations
+After creating the invitation, create a Vercel share link for the **exact invitation URL** using the connected Vercel integration's Share deployment action. Preserve the `_vercel_share` query parameter when sharing the URL. Newly created Vercel share links expire after about 23 hours, so the invitation above is set to expire after 20 hours. The app's own one-time token is still consumed only by the explicit VIEW WEBSITE action.
+
+## 5. Access behaviour and limitations
 
 - One successful redemption creates one browser session lasting four hours.
-- Refresh and in-site navigation work during that session.
+- Refresh and in-site navigation work within that browser session.
 - The invitation cannot create a second session after redemption.
-- Closing the browser may retain the HTTP-only cookie depending on browser behaviour; the signed session still expires after four hours.
-- This is access control, not DRM: it cannot prevent screenshots, screen recordings, photographs, or copying information visible on screen.
-- The invitation URL is a bearer credential. Anyone who redeems it first gets the one allowed session, so send it only to the intended recipient.
-- The preview project should remain separate from production. Do not enable preview mode on the live production project.
+- This is access control, not DRM: screenshots, screen recordings, photographs, and manual copying cannot be prevented.
+- The invitation and Vercel share URL are bearer credentials. Anyone who redeems the invitation first gets the single allowed session, so send it only to the intended recipient.
+- The production site remains public as before. This protects the branch-preview URL; it does not make the already-public production website private.
