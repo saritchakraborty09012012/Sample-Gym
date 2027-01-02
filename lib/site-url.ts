@@ -28,6 +28,12 @@ export function resolveSiteUrl(env: NodeJS.ProcessEnv = process.env): string {
   const onVercel = Boolean(env.VERCEL);
   if (!onVercel) return explicit || LOCAL_FALLBACK;
 
+  // A confidential branch preview must canonicalize to its own deployment, never the live gym domain.
+  if (env.PREVIEW_MODE === '1') {
+    const previewHost = clean(env.VERCEL_URL || env.VERCEL_BRANCH_URL);
+    if (previewHost) return `https://${previewHost.replace(/^https?:\\/\\//i, '')}`;
+  }
+
   if (explicit && !isLocalHost(explicit)) return explicit;
   const vercelHost = clean(env.VERCEL_PROJECT_PRODUCTION_URL || env.VERCEL_URL);
   if (vercelHost) return `https://${vercelHost.replace(/^https?:\/\//i, '')}`;
