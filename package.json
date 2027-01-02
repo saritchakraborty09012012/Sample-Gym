@@ -24,7 +24,8 @@
     "whatsapp:eval": "npm --prefix services/whatsapp-agent run eval",
     "whatsapp:eval:live": "npm --prefix services/whatsapp-agent run eval:live",
     "whatsapp:chat": "npm --prefix services/whatsapp-agent run chat",
-    "whatsapp:start": "npm --prefix services/whatsapp-agent start"
+    "whatsapp:start": "npm --prefix services/whatsapp-agent start",
+    "preview:link": "node scripts/create-preview-link.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "5.3.2",
