@@ -12,7 +12,7 @@ export const leadSchema = z.object({
     .trim()
     .regex(phoneRegex, 'Enter a valid 10-digit Indian mobile number')
     .transform(cleanPhone),
-  email: z.string().trim().email('Enter a valid email').max(120).optional().or(z.literal('')),
+  email: z.string().trim().toLowerCase().email('Enter a valid email').max(120).optional().or(z.literal('')),
   goal: z.string().trim().max(160).optional().or(z.literal('')),
   source: z.string().trim().max(48).optional(),
   consent: z.literal(true, { message: 'Please accept the privacy consent to continue' }),
@@ -39,7 +39,7 @@ export const enquirySchema = z.object({
     .trim()
     .regex(phoneRegex, 'Enter a valid 10-digit Indian mobile number')
     .transform(cleanPhone),
-  email: z.string().trim().email('Enter a valid email').max(120).optional().or(z.literal('')),
+  email: z.string().trim().toLowerCase().email('Enter a valid email').max(120).optional().or(z.literal('')),
   topic: z.string().trim().max(80).optional().or(z.literal('')),
   message: z.string().trim().min(5, 'Please write a short message').max(1500),
   consent: z.literal(true, { message: 'Please accept the privacy consent to continue' }),
@@ -54,7 +54,7 @@ export const checkoutSchema = z.object({
     .trim()
     .regex(phoneRegex, 'Enter a valid 10-digit Indian mobile number')
     .transform(cleanPhone),
-  email: z.string().trim().email('Enter a valid email').max(120),
+  email: z.string().trim().toLowerCase().email('Enter a valid email').max(120),
   consent: z.literal(true, { message: 'Please accept the terms and privacy consent' }),
   lead_id: z.string().uuid().optional().or(z.literal('')),
   /** D-045: opt in to a Razorpay autopay mandate (recurring). Only honoured when the plan has a subscription plan id. */

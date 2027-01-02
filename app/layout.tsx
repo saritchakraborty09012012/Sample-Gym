@@ -9,6 +9,7 @@ import './globals.css';
 import './guide.css';
 import MetaPixel from '@/components/site/MetaPixel';
 import ViewContentTracker from '@/components/site/ViewContentTracker';
+import InputRules from '@/components/site/InputRules';
 import ConsentBanner from '@/components/site/ConsentBanner';
 import GuideWidget from '@/components/guide/GuideWidget';
 import { SITE } from '@/lib/site';
@@ -74,6 +75,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         <MetaPixel />
         <ViewContentTracker />
+        {/* D-058: lowercase-only emails and 10-digit-capped phone numbers across every field. */}
+        <InputRules />
         <ConsentBanner />
         {/* Global T3 Guide mascot + chat. Lives in the root layout so it persists across client navigations. */}
         <GuideWidget />

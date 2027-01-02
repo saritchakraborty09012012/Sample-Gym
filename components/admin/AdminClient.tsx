@@ -12,6 +12,7 @@ import {
   ClipboardList,
   CreditCard,
   Dumbbell,
+  ExternalLink,
   Images,
   LayoutDashboard,
   Loader2,
@@ -33,6 +34,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { paymentChannel, paymentModeLabel } from '@/lib/account-rules';
+import { ADMIN_EXTERNAL_LINKS } from '@/lib/admin-links';
 import { getBrowserSupabase, revokeBrowserSession } from '@/lib/supabase-browser';
 import { formatINR } from '@/lib/site';
 import type { AdminPermission } from '@/lib/admin-permissions';
@@ -795,6 +797,27 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
             <LogOut size={15} aria-hidden /> Sign out
           </button>
         </div>
+      </div>
+
+      <div
+        data-guide-id="admin-external-links"
+        className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-ink/40 px-3.5 py-2.5"
+      >
+        <span className="mr-1 text-[0.65rem] font-bold uppercase tracking-wider text-muted">Project dashboards</span>
+        {ADMIN_EXTERNAL_LINKS.map((link) => (
+          <a
+            key={link.key}
+            href={link.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={`${link.label}: ${link.url}`}
+            aria-label={`Open ${link.label} (${link.hint}) in a new tab`}
+            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-ink/50 px-3 py-1.5 text-xs font-bold text-paper/85 transition-colors hover:border-volt/60 hover:text-volt"
+          >
+            {link.label}
+            <ExternalLink size={13} aria-hidden />
+          </a>
+        ))}
       </div>
 
       {showMechanicAlert && mechanicAlert ? (
