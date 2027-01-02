@@ -78,8 +78,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {process.env.PREVIEW_MODE !== '1' ? <MetaPixel /> : null}
         {process.env.PREVIEW_MODE !== '1' ? <ViewContentTracker /> : null}
         {process.env.PREVIEW_MODE !== '1' ? <ConsentBanner /> : null}
-        {/* Interactive AI guide is disabled in the read-only client preview. */}
-        {process.env.PREVIEW_MODE !== '1' ? <GuideWidget /> : null}
+        {/* T3 Guide remains visible in the client preview; preview chat uses a non-persistent demo responder. */}
+        <GuideWidget />
         <noscript>
           {/* Without JavaScript the IntersectionObserver-driven .reveal cards would stay hidden. */}
           <style>{'.reveal{opacity:1 !important;transform:none !important}'}</style>
