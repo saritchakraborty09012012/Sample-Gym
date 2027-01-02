@@ -649,7 +649,8 @@ export default function JourneyCanvas(props: JourneyCanvasProps) {
     <Canvas
       frameloop={active ? 'always' : 'never'}
       dpr={[1, tier === 'high' ? 2 : 1.5]}
-      gl={{ antialias: true, powerPreference: 'high-performance', alpha: false, stencil: false, depth: true }}
+      // D-068: preserveDrawingBuffer lets the Guide capture what the user currently sees in the 3D scene.
+      gl={{ antialias: true, powerPreference: 'high-performance', alpha: false, stencil: false, depth: true, preserveDrawingBuffer: true }}
       camera={{ fov: 55, near: 0.08, far: 2800, position: [0, 17, 62] }}
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;

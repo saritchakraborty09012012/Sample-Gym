@@ -1,5 +1,7 @@
 /**
- * D-059: strict helpers for the optional visual screen context the T3 Guide can receive.
+ * D-059/D-068: strict helpers for the visual page-screen context the T3 Guide receives with a question.
+ * D-068: the screenshot is captured automatically from the site's own page DOM at question time (no
+ * screen-share permission or browser picker is involved).
  * A screenshot is accepted only as a base64 JPEG/PNG/WebP data URL; remote URLs and SVG are rejected.
  * Screenshots are never stored or logged - they are passed in memory to the vision model only.
  */

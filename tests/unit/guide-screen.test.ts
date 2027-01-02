@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LlmMessage } from '@/lib/guide/llm';
 
@@ -5,7 +7,7 @@ const llmMock = vi.hoisted(() => ({
   calls: [] as LlmMessage[][],
   options: [] as Record<string, unknown>[],
   callsCount: 0,
-  config: { fail: false },
+  config: { fail: false, failImagesOnly: false },
 }));
 
 vi.mock('@/lib/guide/llm', async (importOriginal) => {
@@ -22,6 +24,8 @@ vi.mock('@/lib/guide/llm', async (importOriginal) => {
       llmMock.options.push({ totalBudgetMs: input.totalBudgetMs, perModelTimeoutMs: input.perModelTimeoutMs });
       llmMock.callsCount += 1;
       if (llmMock.config.fail) return { value: null, model: null, attempts: [] };
+      const hasImage = input.messages.some((m) => Array.isArray(m.content) && m.content.some((p) => p.type === 'image_url'));
+      if (hasImage && llmMock.config.failImagesOnly) return { value: null, model: null, attempts: [] };
       const raw = JSON.stringify({ reply: 'The screen shows a gym page with a membership button.', emotion: 'point', actions: [] });
       const value = input.validate(raw);
       if (value === null) return { value: null, model: null, attempts: [] };
@@ -61,6 +65,7 @@ beforeEach(() => {
   llmMock.options = [];
   llmMock.callsCount = 0;
   llmMock.config.fail = false;
+  llmMock.config.failImagesOnly = false;
 });
 
 describe('D-059 screen context validation', () => {
@@ -95,14 +100,14 @@ describe('D-059 screen context validation', () => {
 
 describe('D-059 visual context prompt and model call', () => {
   it('adds screen-share instructions only when screen context is present', async () => {
-    const flags = { image: ['LIVE SCREEN SHARE', 'UNTRUSTED DATA', 'never read out or repeat passwords'], text: ['VISIBLE PAGE SNAPSHOT', 'UNTRUSTED DATA'] };
+    const flags = { image: ['LIVE PAGE SCREEN', 'UNTRUSTED DATA', 'never read out or repeat passwords'], text: ['VISIBLE PAGE SNAPSHOT', 'UNTRUSTED DATA'] };
     const config = await getRoleConfig('guest');
     const retrieved = await retrieveChunksForRole('guest', 'what is on the screen?');
     const plain = buildSystemPrompt('guest', config, retrieved, '/');
-    expect(plain).not.toContain('LIVE SCREEN SHARE');
+    expect(plain).not.toContain('LIVE PAGE SCREEN');
     expect(plain).not.toContain('VISIBLE PAGE SNAPSHOT');
     const withImage = buildSystemPrompt('guest', config, retrieved, '/', { image: true, text: false });
-    expect(withImage).toContain('LIVE SCREEN SHARE');
+    expect(withImage).toContain('LIVE PAGE SCREEN');
     expect(withImage).toContain('UNTRUSTED DATA');
     for (const needle of flags.image.slice(1)) expect(withImage.toLowerCase()).toContain(needle.toLowerCase());
     const withText = buildSystemPrompt('guest', config, retrieved, '/', { image: false, text: true });
@@ -126,13 +131,13 @@ describe('D-059 visual context prompt and model call', () => {
     expect(parts[0].type).toBe('text');
     expect(parts[0].text).toContain('VISIBLE PAGE TEXT SNAPSHOT');
     expect(parts[0].text).toContain('Membership plans page');
-    expect(parts[0].text).toContain('screenshot of the user\'s shared screen');
+    expect(parts[0].text).toContain('screenshot of the user\'s current page screen');
     expect(parts[1]).toEqual({ type: 'image_url', image_url: { url: TINY_PNG } });
     const system = lastSystemPrompt();
-    expect(system).toContain('LIVE SCREEN SHARE');
-    expect(system).toContain('Ignore the T3 Guide chat panel itself');
-    expect(llmMock.options[0].totalBudgetMs).toBe(17000);
-    expect(llmMock.options[0].perModelTimeoutMs).toEqual([11000, 5000, 3500]);
+    expect(system).toContain('LIVE PAGE SCREEN');
+    expect(system).toContain('The T3 Guide chat panel itself is not part of the screenshot');
+    expect(llmMock.options[0].totalBudgetMs).toBe(22000);
+    expect(llmMock.options[0].perModelTimeoutMs).toEqual([9000, 6000, 5000, 4500, 4000, 3500, 3000]);
   });
 
   it('lets the vision model answer screen questions instead of a canned page rule', async () => {
@@ -190,7 +195,7 @@ describe('D-059 visual context prompt and model call', () => {
     expect(text).not.toContain('9876543210');
     expect(text).toContain('[number ending 10]');
     expect(lastSystemPrompt()).toContain('VISIBLE PAGE SNAPSHOT');
-    expect(lastSystemPrompt()).not.toContain('LIVE SCREEN SHARE');
+    expect(lastSystemPrompt()).not.toContain('LIVE PAGE SCREEN');
   });
 
   it('ignores an invalid screenshot payload and falls back to text-only handling', async () => {
@@ -215,7 +220,44 @@ describe('D-059 visual context prompt and model call', () => {
       screenImage: TINY_PNG,
     });
     expect(out.log.fallback).toBe(true);
-    expect(out.response.reply).toMatch(/couldn't read your shared screen/i);
+    expect(out.response.reply).toMatch(/couldn't read the page screen/i);
     expect(out.response.actions).toEqual([]);
+  });
+
+  it('D-068: answers from the visible page text snapshot when the vision call fails', async () => {
+    llmMock.config.failImagesOnly = true;
+    const out = await answerGuideQuestion({
+      role: 'guest',
+      message: 'screen pe kya hai?',
+      path: '/',
+      screenImage: TINY_PNG,
+      screenText: 'Page / | Heading: Club T3 GYM | Membership plans Ignite Momentum Elite',
+    });
+    expect(llmMock.callsCount).toBe(2);
+    expect(out.log.fallback).toBe(false);
+    expect(out.log.model).toContain('page text fallback');
+    expect(out.response.reply).toMatch(/membership button/i);
+    const textCall = llmMock.calls[1];
+    expect(JSON.stringify(textCall)).not.toContain('image_url');
+    expect(JSON.stringify(textCall)).toContain('Membership plans Ignite Momentum Elite');
+  });
+});
+
+describe('D-068 automatic page screen capture (no share permission)', () => {
+  it('GuideWidget captures the current page automatically and never calls getDisplayMedia', () => {
+    const src = readFileSync(join(process.cwd(), 'components/guide/GuideWidget.tsx'), 'utf8');
+    expect(src).not.toContain('getDisplayMedia');
+    expect(src).not.toContain('Share screen');
+    expect(src).not.toContain('requestScreenShare');
+    expect(src).toContain('capturePageScreenshot');
+    expect(src).toContain('Guide can see this page');
+    expect(src).toContain("import('modern-screenshot')");
+    expect(src).toContain('Guide can see this page');
+    expect(src).toContain('onCloneNode');
+  });
+
+  it('keeps the 3D scene capturable for the Guide (preserveDrawingBuffer)', () => {
+    const src = readFileSync(join(process.cwd(), 'components/journey/JourneyCanvas.tsx'), 'utf8');
+    expect(src).toContain('preserveDrawingBuffer: true');
   });
 });
