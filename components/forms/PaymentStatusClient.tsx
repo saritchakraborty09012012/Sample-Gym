@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { ArrowRight, CheckCircle2, Clock, Loader2, MessageCircle, Phone, ShieldCheck, XCircle } from 'lucide-react';
 import { SITE, formatINR } from '@/lib/site';
+import { CHECKOUT_SIGNUP_KEY, parseCheckoutHandoff, signupHrefForHandoff, type CheckoutSignupHandoff } from '@/lib/checkout-signup';
 
 type StatusData = {
   ok?: boolean;
@@ -90,6 +91,21 @@ export default function PaymentStatusClient({ mode }: { mode: 'success' | 'faile
   const [data, setData] = useState<StatusData | null>(null);
   const [loading, setLoading] = useState(true);
   const [attempts, setAttempts] = useState(0);
+  // D-064: a guest checkout saved its details in sessionStorage; after the payment is confirmed the
+  // buyer is on the member list and is sent to the sign-up page with those details pre-filled.
+  const [guestHandoff, setGuestHandoff] = useState<CheckoutSignupHandoff | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    try {
+      const raw = window.sessionStorage.getItem(CHECKOUT_SIGNUP_KEY);
+      if (!raw || !orderId) return;
+      const h = parseCheckoutHandoff(raw, orderId);
+      if (h && !cancelled) setGuestHandoff(h);
+    } catch {
+      /* storage blocked: the signup link is simply not shown */
+    }
+  }, [orderId]);
 
   useEffect(() => {
     if (!orderId) {
@@ -229,6 +245,17 @@ export default function PaymentStatusClient({ mode }: { mode: 'success' | 'faile
               </Link>{' '}
               with the same email to see your membership, expiry and receipts.
             </p>
+            {guestHandoff ? (
+              <div className="mx-auto mt-4 max-w-md rounded-xl border border-volt/40 bg-volt/[0.06] px-4 py-3 text-center text-sm" data-testid="guest-signup-cta">
+                <p>You are on the member list now. Create your password to finish signing up.</p>
+                <Link
+                  href={signupHrefForHandoff(guestHandoff)}
+                  className="mt-1 font-semibold text-volt underline underline-offset-2"
+                >
+                  Go to sign up with your details pre-filled
+                </Link>
+              </div>
+            ) : null}
             <Actions />
           </>
         ) : (
@@ -278,6 +305,17 @@ export default function PaymentStatusClient({ mode }: { mode: 'success' | 'faile
                 <dd className="font-mono text-xs text-paper">{orderId}</dd>
               </div>
             </dl>
+            {guestHandoff ? (
+              <div className="mt-4 rounded-xl border border-volt/40 bg-volt/[0.06] px-4 py-3 text-sm" data-testid="guest-signup-cta">
+                <p>You are on the member list now. Create your password to finish signing up.</p>
+                <Link
+                  href={signupHrefForHandoff(guestHandoff)}
+                  className="mt-1 font-semibold text-volt underline underline-offset-2"
+                >
+                  Go to sign up with your details pre-filled
+                </Link>
+              </div>
+            ) : null}
             <p className="mt-4 text-sm leading-relaxed text-muted">
               Show this confirmation at the gym front desk on your first visit. Create or sign in to your{' '}
               <Link href="/account" className="text-volt underline underline-offset-2">

@@ -3,8 +3,31 @@
  * Pure module (no server or browser imports).
  */
 
-export const ACCOUNT_KINDS = ['admin', 'member'] as const;
+export const ACCOUNT_KINDS = ['admin', 'member', 'trainer'] as const;
 export type AccountKind = (typeof ACCOUNT_KINDS)[number];
+
+export const ACCOUNT_KIND_LABELS: Record<AccountKind, string> = {
+  admin: 'admin',
+  member: 'member',
+  trainer: 'trainer',
+};
+
+/** Clear message when an email is registered under a different account kind. */
+export function wrongKindMessage(actual: AccountKind, wanted: AccountKind): string {
+  if (wanted === 'admin') {
+    return actual === 'trainer'
+      ? 'This email is registered as a trainer account, not an admin.'
+      : 'This email is registered as a member account, not an admin.';
+  }
+  if (wanted === 'member') {
+    return actual === 'admin'
+      ? 'This email is registered as an admin account. Use the admin login.'
+      : 'This email is registered as a trainer account. Use the trainer login.';
+  }
+  return actual === 'admin'
+    ? 'This email is an admin account. Use the admin login.'
+    : 'This email is a member account, not a trainer account. Use the member login.';
+}
 
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 72;

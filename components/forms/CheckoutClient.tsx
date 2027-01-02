@@ -217,6 +217,24 @@ export default function CheckoutClient({ plans, autopayPlans = [] }: { plans: Pa
         });
       }
 
+      // D-064: for a guest buyer, remember the checkout details so the success page can send them
+      // straight to /account/signup pre-filled once the payment is captured (they just set a password).
+      if (!token) {
+        try {
+          window.sessionStorage.setItem(
+            't3_checkout_signup',
+            JSON.stringify({
+              order_id: data.order_id || data.subscription_id || '',
+              email: (data.prefill?.email || email || '').trim().toLowerCase(),
+              name: (data.prefill?.name || name || '').trim(),
+              phone: tenDigitPhone(data.prefill?.contact || phone),
+            }),
+          );
+        } catch {
+          /* storage blocked: the success page still links to sign-up */
+        }
+      }
+
       if (data.mode === 'mock' && data.mock && data.order_id) {
         setNotice('Test mode: verifying a simulated payment (no real money moves).');
         await verifyPayment(data, {

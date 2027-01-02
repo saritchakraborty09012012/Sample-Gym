@@ -15,6 +15,12 @@ export type AuthUser = {
   role: 'member' | 'admin';
   full_name: string | null;
   phone: string | null;
+  /** D-061: optional profile photo shown in the account page and admin header. */
+  photoUrl: string | null;
+  /** D-061: registry kind of the account (admin / member / trainer). */
+  accountKind: 'admin' | 'member' | 'trainer';
+  /** D-061: true when this login is linked to a row in public.trainers. */
+  isTrainer: boolean;
   /** D-044: soft-deleted member accounts (30-day restore window) are blocked until restored. */
   deleted: boolean;
   admin?: AdminAccess;
@@ -45,14 +51,22 @@ export async function getUserFromRequest(req: Request): Promise<AuthUser | null>
       full_name: string | null;
       phone: string | null;
       email: string | null;
+      photo_url: string | null;
       deleted: boolean;
       registry_id: string | null;
+      registry_kind: string | null;
       registry_status: string | null;
       registry_user_id: string | null;
+      registry_photo_url: string | null;
+      trainer_id: string | null;
     }[]
   >`
-    select p.role, p.full_name, p.phone, p.email, (p.deleted_at is not null) as deleted,
-           r.id as registry_id, r.status as registry_status, r.user_id as registry_user_id
+    select p.role, p.full_name, p.phone, p.email, p.photo_url, (p.deleted_at is not null) as deleted,
+           r.id as registry_id, r.kind as registry_kind, r.status as registry_status, r.user_id as registry_user_id,
+           r.photo_url as registry_photo_url,
+           (select t.id from public.trainers t
+             where t.user_id = p.id or (t.user_id is null and lower(t.email) = lower(p.email))
+             limit 1) as trainer_id
     from public.profiles p
     left join public.account_registry r on r.user_id = p.id
     where p.id = ${data.user.id} limit 1
@@ -64,12 +78,17 @@ export async function getUserFromRequest(req: Request): Promise<AuthUser | null>
   if (!profile || !profile.registry_id || profile.registry_status !== 'active' || profile.registry_user_id !== data.user.id) {
     return null;
   }
+  const accountKind: AuthUser['accountKind'] =
+    profile.registry_kind === 'admin' ? 'admin' : profile.registry_kind === 'trainer' ? 'trainer' : 'member';
   const base: AuthUser = {
     id: data.user.id,
     email: normalizeEmail(data.user.email ?? profile?.email ?? '') || null,
     role: profile?.role === 'admin' ? 'admin' : 'member',
     full_name: profile?.full_name ?? null,
     phone: profile?.phone ?? null,
+    photoUrl: profile.photo_url || profile.registry_photo_url || null,
+    accountKind,
+    isTrainer: Boolean(profile.trainer_id),
     deleted: Boolean(profile?.deleted),
   };
   if (base.role !== 'admin' || base.deleted) return base;

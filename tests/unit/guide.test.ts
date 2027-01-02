@@ -52,6 +52,9 @@ function fakeUser(over: Partial<AuthUser>): AuthUser {
     role: 'member',
     full_name: 'Test User',
     phone: null,
+    photoUrl: null,
+    accountKind: 'member',
+    isTrainer: false,
     deleted: false,
     ...over,
   };

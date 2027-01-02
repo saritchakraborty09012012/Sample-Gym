@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ACCOUNT_KINDS,
+  ACCOUNT_KIND_LABELS,
   PAYMENT_MODES,
   daysUntil,
+  wrongKindMessage,
   dobProblem,
   isValidEmail,
   normalizeEmail,
@@ -78,6 +81,17 @@ describe('account rules', () => {
     expect(daysUntil('2026-12-30', now)).toBe(-1);
     expect(daysUntil('2026-12-31', now)).toBe(0);
     expect(daysUntil('2027-01-30', now)).toBe(30);
+  });
+
+  it('supports trainer accounts and explains wrong-kind sign-ins', () => {
+    expect(ACCOUNT_KINDS).toEqual(['admin', 'member', 'trainer']);
+    expect(ACCOUNT_KIND_LABELS.trainer).toBe('trainer');
+    expect(wrongKindMessage('trainer', 'admin')).toMatch(/trainer account, not an admin/);
+    expect(wrongKindMessage('member', 'admin')).toMatch(/member account, not an admin/);
+    expect(wrongKindMessage('trainer', 'member')).toMatch(/use the trainer login/i);
+    expect(wrongKindMessage('admin', 'member')).toMatch(/admin account/i);
+    expect(wrongKindMessage('admin', 'trainer')).toMatch(/admin login/i);
+    expect(wrongKindMessage('member', 'trainer')).toMatch(/not a trainer account/i);
   });
 
   it('normalises phone numbers to the last 10 digits', () => {

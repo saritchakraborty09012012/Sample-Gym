@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowDown,
+  ArrowDownUp,
   ArrowUp,
   ChevronLeft,
   ChevronRight,
@@ -124,8 +125,59 @@ export default function DataTable<T>({
     return init;
   });
   const [copied, setCopied] = useState(false);
+  // Columns menu: fixed-position panel so the table's scroll container can never clip it, and it
+  // stays readable (solid dark surface, volt accents) both closed and open.
+  const [colsOpen, setColsOpen] = useState(false);
+  const [colsPos, setColsPos] = useState<{ top: number; left: number } | null>(null);
+  const colsBtnRef = useRef<HTMLButtonElement>(null);
+  const colsPanelRef = useRef<HTMLDivElement>(null);
+  const COLS_PANEL_W = 240;
+  const COLS_PANEL_H = 320;
 
   const visibleColumns = useMemo(() => columns.filter((c) => !hidden[c.key]), [columns, hidden]);
+  const sortableColumns = useMemo(() => columns.filter((c) => c.sortable !== false), [columns]);
+
+  const placeCols = useCallback(() => {
+    const btn = colsBtnRef.current;
+    if (!btn) return;
+    const r = btn.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const left = Math.max(8, Math.min(r.right - COLS_PANEL_W, vw - COLS_PANEL_W - 8));
+    const below = r.bottom + 6;
+    const top = below + COLS_PANEL_H > vh - 8 && r.top - COLS_PANEL_H - 6 >= 8 ? r.top - COLS_PANEL_H - 6 : Math.max(8, Math.min(below, vh - 80));
+    setColsPos({ top, left });
+  }, []);
+
+  const closeCols = useCallback(() => setColsOpen(false), []);
+
+  useEffect(() => {
+    if (!colsOpen) return;
+    placeCols();
+    const onPointerDown = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node | null;
+      if (!target) return;
+      if (colsBtnRef.current?.contains(target) || colsPanelRef.current?.contains(target)) return;
+      closeCols();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeCols();
+    };
+    window.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('touchstart', onPointerDown);
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('resize', placeCols);
+    window.addEventListener('scroll', closeCols, true);
+    return () => {
+      window.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('touchstart', onPointerDown);
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', placeCols);
+      window.removeEventListener('scroll', closeCols, true);
+    };
+  }, [colsOpen, placeCols, closeCols]);
+
+  const sortSelectValue = sort ? `${sort.key}:${sort.dir}` : '';
   const activeFilterCount = useMemo(
     () => Object.values(filters).filter((v) => v.trim() !== '').length,
     [filters],
@@ -279,29 +331,63 @@ export default function DataTable<T>({
           >
             <Filter size={13} aria-hidden /> Filters{activeFilterCount ? ` (${activeFilterCount})` : ''}
           </button>
-          <details className="relative">
-            <summary className="btn btn-ghost cursor-pointer list-none px-3 py-1.5 text-xs [&::-webkit-details-marker]:hidden">
-              <Columns3 size={13} aria-hidden /> Columns
-            </summary>
-            <div className="absolute right-0 z-30 mt-1 max-h-72 w-56 overflow-y-auto rounded-xl border border-line bg-panel p-2 shadow-xl">
-              {columns.map((c) => {
-                const isHidden = Boolean(hidden[c.key]);
-                const lastVisible = !isHidden && visibleColumns.length <= 1;
-                return (
-                  <label key={c.key} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-paper/90 hover:bg-white/5">
-                    <input
-                      type="checkbox"
-                      checked={!isHidden}
-                      disabled={lastVisible}
-                      onChange={(e) => setHidden((prev) => ({ ...prev, [c.key]: !e.target.checked }))}
-                      className="h-3.5 w-3.5 accent-volt"
-                    />
-                    {c.label}
-                  </label>
-                );
-              })}
-            </div>
-          </details>
+          {sortableColumns.length ? (
+            <label
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                sort ? 'border-volt/60 bg-volt/10 text-paper' : 'border-line bg-ink/50 text-paper/85'
+              }`}
+              title={sort ? 'Sort column and direction' : 'Sort by a column'}
+            >
+              <ArrowDownUp size={13} className={sort ? 'text-volt' : 'text-muted'} aria-hidden />
+              <span className="sr-only">Sort by</span>
+              <select
+                aria-label="Sort by"
+                value={sortSelectValue}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (!v) {
+                    setSort(null);
+                    return;
+                  }
+                  const idx = v.lastIndexOf(':');
+                  setSort({ key: v.slice(0, idx), dir: v.slice(idx + 1) as SortDir });
+                }}
+                className="max-w-[160px] cursor-pointer bg-transparent text-xs font-semibold text-paper focus:outline-none"
+              >
+                <option value="" className="bg-panel-2 text-paper">
+                  No sorting
+                </option>
+                {sortableColumns.map((c) => (
+                  <optgroup key={c.key} label={c.label} className="bg-panel-2 text-muted">
+                    <option value={`${c.key}:asc`} className="bg-panel-2 text-paper">
+                      {c.label} — A to Z / low to high
+                    </option>
+                    <option value={`${c.key}:desc`} className="bg-panel-2 text-paper">
+                      {c.label} — Z to A / high to low
+                    </option>
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          <button
+            ref={colsBtnRef}
+            type="button"
+            onClick={() => {
+              if (colsOpen) {
+                setColsOpen(false);
+              } else {
+                setColsOpen(true);
+                window.requestAnimationFrame(placeCols);
+              }
+            }}
+            aria-haspopup="true"
+            aria-expanded={colsOpen}
+            aria-controls="data-table-columns-menu"
+            className={`${colsOpen ? 'btn btn-volt' : 'btn btn-ghost'} px-3 py-1.5 text-xs`}
+          >
+            <Columns3 size={13} aria-hidden /> Columns
+          </button>
           <button type="button" onClick={resetView} className="btn btn-ghost px-3 py-1.5 text-xs" title="Reset search, filters, sort and columns">
             <RotateCcw size={13} aria-hidden /> Reset
           </button>
@@ -317,6 +403,49 @@ export default function DataTable<T>({
           ) : null}
         </div>
       </div>
+
+      {colsOpen && colsPos ? (
+        <div
+          ref={colsPanelRef}
+          id="data-table-columns-menu"
+          role="group"
+          aria-label="Show or hide columns"
+          data-columns-menu="open"
+          className="fixed z-[85] max-h-80 overflow-y-auto rounded-xl border border-volt/40 bg-[#161616] p-2 text-paper shadow-2xl shadow-black/70 ring-1 ring-black/60"
+          style={{ top: colsPos.top, left: colsPos.left, width: COLS_PANEL_W }}
+        >
+          <div className="flex items-center justify-between gap-2 border-b border-white/10 px-2 pb-2">
+            <span className="text-[0.65rem] font-bold uppercase tracking-wider text-muted">Show columns</span>
+            <button type="button" onClick={closeCols} className="text-[0.68rem] font-semibold text-volt hover:text-paper" aria-label="Close columns menu">
+              Done
+            </button>
+          </div>
+          <div className="mt-1 space-y-0.5">
+            {columns.map((c) => {
+              const isHidden = Boolean(hidden[c.key]);
+              const lastVisible = !isHidden && visibleColumns.length <= 1;
+              return (
+                <label
+                  key={c.key}
+                  className={`flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs transition-colors ${
+                    isHidden ? 'text-paper/55 hover:bg-white/5' : 'bg-volt/[0.06] text-paper hover:bg-volt/15'
+                  } ${lastVisible ? 'cursor-not-allowed opacity-60' : ''}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={!isHidden}
+                    disabled={lastVisible}
+                    onChange={(e) => setHidden((prev) => ({ ...prev, [c.key]: !e.target.checked }))}
+                    className="h-3.5 w-3.5 accent-volt"
+                  />
+                  <span className="min-w-0 flex-1 truncate">{c.label}</span>
+                  {lastVisible ? <span className="text-[0.6rem] uppercase tracking-wide text-muted">Required</span> : null}
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
 
       <div className="overflow-auto rounded-2xl border border-line bg-ink/40" style={{ maxHeight: '70vh' }}>
         <table className="w-full min-w-[760px] border-collapse text-sm">
@@ -416,7 +545,7 @@ export default function DataTable<T>({
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <label className="inline-flex items-center gap-1.5">
-            Rows
+            Rows per page
             <select
               value={pageSize}
               onChange={(e) => setPageSize(Number(e.target.value))}

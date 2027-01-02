@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Dumbbell, Loader2, ShieldCheck } from 'lucide-react';
 import { getBrowserSupabase } from '@/lib/supabase-browser';
 import { notifyAuthChanged, writeRememberPreference, writeStoredAdminSession } from '@/lib/admin-session';
 import { dobProblem, isValidEmail, normalizeEmail, passwordProblem } from '@/lib/account-rules';
@@ -11,26 +11,51 @@ import { dobProblem, isValidEmail, normalizeEmail, passwordProblem } from '@/lib
 const MEMBER_TOKEN_KEY = 't3_member_token';
 
 type Step = 'email' | 'details' | 'login';
+type SignupKind = 'admin' | 'member' | 'trainer';
+/** D-064: details pre-filled from a successful guest checkout (the buyer is already on the member list). */
+export type SignupPrefill = { email?: string | null; name?: string | null; phone?: string | null };
 
-export default function SignupFlow({ kind }: { kind: 'admin' | 'member' }) {
+const KIND_SIGNUP: Record<SignupKind, { href: string; label: string }> = {
+  member: { href: '/account/signup', label: 'member sign-up' },
+  admin: { href: '/admin/signup', label: 'admin sign-up' },
+  trainer: { href: '/trainer/signup', label: 'trainer sign-up' },
+};
+
+const KIND_LOGIN: Record<SignupKind, string> = {
+  member: '/account/login',
+  admin: '/admin',
+  trainer: '/trainer',
+};
+
+export default function SignupFlow({ kind, prefill }: { kind: SignupKind; prefill?: SignupPrefill }) {
   const router = useRouter();
   const [step, setStep] = useState<Step>('email');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState(() => (prefill?.email ? normalizeEmail(prefill.email) : ''));
+  const [phone, setPhone] = useState(() => (prefill?.phone ? (prefill.phone as string) : ''));
   const [dob, setDob] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
+  // Where the "Go to … sign-up" link points when the email belongs to a different account kind.
+  const defaultOther = kind === 'admin' ? KIND_SIGNUP.member : kind === 'trainer' ? KIND_SIGNUP.member : KIND_SIGNUP.admin;
+  const [otherSignup, setOtherSignup] = useState<{ href: string; label: string }>(defaultOther);
 
-  const loginHref = kind === 'admin' ? '/admin' : '/account/login';
-  const otherSignupHref = kind === 'admin' ? '/account/signup' : '/admin/signup';
-  const otherLabel = kind === 'admin' ? 'member sign-up' : 'admin sign-up';
+  const loginHref = KIND_LOGIN[kind];
+  const otherSignupHref = otherSignup.href;
+  const otherLabel = otherSignup.label;
   const today = new Date().toISOString().slice(0, 10);
 
-  async function checkEmail(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  // D-064: when arriving from a payment, the email is already on the gym list (pending) -
+  // check it right away and go straight to the password step.
+  useEffect(() => {
+    if (prefill?.email) void checkEmail();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function checkEmail(e?: React.FormEvent<HTMLFormElement>) {
+    if (e) e.preventDefault();
     if (busy) return;
     setError('');
     setInfo('');
@@ -62,7 +87,9 @@ export default function SignupFlow({ kind }: { kind: 'admin' | 'member' }) {
         setInfo(
           kind === 'member'
             ? 'Email found on the gym list. Now enter the mobile number you gave the gym, your date of birth and a password.'
-            : 'Email found on the admin list. Now set your date of birth and a password.',
+            : kind === 'trainer'
+              ? 'Email found on the trainer list. Now set your date of birth and a password for your trainer login.'
+              : 'Email found on the admin list. Now set your date of birth and a password.',
         );
       } else if (data.state === 'active') {
         setStep('login');
@@ -70,16 +97,26 @@ export default function SignupFlow({ kind }: { kind: 'admin' | 'member' }) {
       } else if (data.state === 'removed') {
         setError('This account was removed by the gym. Ask the gym desk to restore it (possible within 30 days of removal).');
       } else if (data.state === 'wrong_kind') {
+        const actual = (data.actual_kind === 'admin' || data.actual_kind === 'member' || data.actual_kind === 'trainer' ? data.actual_kind : null) as
+          | SignupKind
+          | null;
+        const target = actual ? KIND_SIGNUP[actual] : defaultOther;
+        setOtherSignup(target);
+        const actualLabel = actual === 'admin' ? 'an admin' : actual === 'trainer' ? 'a trainer' : 'a member';
         setError(
           kind === 'admin'
-            ? 'This email is registered as a member account, not an admin. Use the member sign-up instead.'
-            : 'This email is registered as an admin account. Use the admin sign-up instead.',
+            ? `This email is registered as ${actualLabel} account, not an admin. Use the ${target.label} instead.`
+            : kind === 'trainer'
+              ? `This email is registered as ${actualLabel} account, not a trainer. Use the ${target.label} instead.`
+              : `This email is registered as ${actualLabel} account. Use the ${target.label} instead.`,
         );
       } else if (data.state === 'not_registered') {
         setError(
           kind === 'admin'
             ? 'This email is not on the admin list yet. Ask an existing admin to add your email first.'
-            : 'This email is not registered yet. Ask the gym desk to add your email, then come back here.',
+            : kind === 'trainer'
+              ? 'This email is not on the trainer list yet. Ask a gym admin to add your email as a trainer login first.'
+              : 'This email is not registered yet. Ask the gym desk to add your email, then come back here.',
         );
       } else {
         setError('Could not check this email. Please try again.');
@@ -148,7 +185,8 @@ export default function SignupFlow({ kind }: { kind: 'admin' | 'member' }) {
         return;
       }
 
-      if (kind === 'member') {
+      // Members and trainer-only accounts both open at /account (trainers see their trainer profile only).
+      if (kind === 'member' || kind === 'trainer') {
         try {
           window.sessionStorage.setItem(MEMBER_TOKEN_KEY, auth.session.access_token);
         } catch {
@@ -184,14 +222,19 @@ export default function SignupFlow({ kind }: { kind: 'admin' | 'member' }) {
   return (
     <div className="card mx-auto max-w-md p-6 md:p-8">
       {kind === 'admin' ? <ShieldCheck size={28} className="text-volt" aria-hidden /> : null}
-      <p className="kicker mt-3">{kind === 'admin' ? 'Staff sign up' : 'Member sign up'}</p>
+      {kind === 'trainer' ? <Dumbbell size={28} className="text-volt" aria-hidden /> : null}
+      <p className="kicker mt-3">
+        {kind === 'admin' ? 'Staff sign up' : kind === 'trainer' ? 'Trainer sign up' : 'Member sign up'}
+      </p>
       <h2 className="display-italic mt-2 text-3xl text-paper">
-        {kind === 'admin' ? 'Create admin password.' : 'Create member account.'}
+        {kind === 'admin' ? 'Create admin password.' : kind === 'trainer' ? 'Create trainer login.' : 'Create member account.'}
       </h2>
       <p className="mt-2 text-sm leading-relaxed text-muted">
         {kind === 'admin'
           ? 'Only emails added by an existing admin can sign up. Start with your email — we check it against the admin list.'
-          : 'Only emails added by the gym can sign up. Start with your email — we check it against the gym’s member list.'}
+          : kind === 'trainer'
+            ? 'Only trainer emails added by a gym admin can sign up. Start with your email — we check it against the trainer list. A trainer login opens your trainer profile only; it does not give admin dashboard access.'
+            : 'Only emails added by the gym can sign up. Start with your email — we check it against the gym’s member list.'}
       </p>
 
       {step === 'email' || step === 'login' ? (
@@ -338,6 +381,19 @@ export default function SignupFlow({ kind }: { kind: 'admin' | 'member' }) {
         </Link>
         .
       </p>
+      {kind === 'trainer' ? (
+        <p className="mt-2 text-xs leading-relaxed text-muted">
+          Not a trainer?{' '}
+          <Link href="/account/signup" className="font-semibold text-volt underline underline-offset-2">
+            Member sign-up
+          </Link>{' '}
+          or{' '}
+          <Link href="/admin/signup" className="font-semibold text-volt underline underline-offset-2">
+            admin sign-up
+          </Link>
+          .
+        </p>
+      ) : null}
     </div>
   );
 }

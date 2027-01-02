@@ -70,6 +70,7 @@ export async function getPublicPlans(): Promise<Plan[]> {
              active, terms_status, terms_notes, sort_order
       from public.membership_plans
       where active = true and terms_status = 'VERIFIED'
+        and (publish_at is null or publish_at <= now())
       order by sort_order asc
     `;
     return rows.length ? rows.map((r) => ({ ...r, features: asArray(r.features) })) : PLAN_FALLBACK;
@@ -88,6 +89,7 @@ export async function getCheckoutPlans(): Promise<Plan[]> {
              active, terms_status, terms_notes, sort_order
       from public.membership_plans
       where active = true and terms_status = 'VERIFIED'
+        and (publish_at is null or publish_at <= now())
         and price_inr is not null and price_inr > 0 and duration_months is not null
         and (valid_from is null or valid_from <= current_date)
         and (valid_to is null or valid_to >= current_date)
@@ -105,6 +107,7 @@ export async function getPublicPlanBySlug(slug: string): Promise<Plan | null> {
              active, terms_status, terms_notes, sort_order
       from public.membership_plans
       where slug = ${slug} and active = true and terms_status = 'VERIFIED'
+        and (publish_at is null or publish_at <= now())
       limit 1
     `;
     const r = rows[0];
@@ -119,6 +122,7 @@ export async function getPublicOffers(): Promise<Offer[]> {
              valid_from::text, valid_to::text, active, terms_status
       from public.offers
       where active = true and terms_status = 'VERIFIED'
+        and (publish_at is null or publish_at <= now())
         and (valid_from is null or valid_from <= current_date)
         and (valid_to is null or valid_to >= current_date)
       order by created_at desc

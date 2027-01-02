@@ -4,8 +4,10 @@ import { useRef, useState } from 'react';
 import { AlertTriangle, ExternalLink, Image as ImageIcon, Megaphone, Pencil, Pin, Plus, Trash2, Upload, X } from 'lucide-react';
 import DataTable, { type DataColumn } from './DataTable';
 import AdminModal from './AdminModal';
+import PublishControl from './PublishControl';
 import type { Row, TabSave } from './shared';
 import { uploadImage } from './upload';
+import { localInputToIso, updatePublishState, type PublishState } from '@/lib/publish';
 
 type DisplayMode = 'popup' | 'banner' | 'both' | 'page';
 
@@ -86,12 +88,12 @@ function fromRow(r: Row): UpdateForm {
   };
 }
 
-function rowStatus(r: Row): { label: string; cls: string } {
-  if (!r.active) return { label: 'Draft', cls: 'border-line text-muted' };
-  const now = Date.now();
-  if (r.starts_at && Date.parse(r.starts_at) > now) return { label: 'Scheduled', cls: 'border-orange/50 text-orange' };
-  if (r.ends_at && Date.parse(r.ends_at) < now) return { label: 'Expired', cls: 'border-line text-muted' };
-  return { label: 'Live now', cls: 'border-volt/50 bg-volt/10 text-volt' };
+function rowStatus(r: Row): { label: string; cls: string; state: PublishState } {
+  const st = updatePublishState({ active: Boolean(r.active), starts_at: r.starts_at || null, ends_at: r.ends_at || null });
+  if (st === 'expired') return { label: 'Expired', cls: 'border-line text-muted', state: 'hidden' };
+  if (st === 'hidden') return { label: 'Hidden from public', cls: 'border-line text-muted', state: 'hidden' };
+  if (st === 'scheduled') return { label: 'Scheduled', cls: 'border-orange/50 bg-orange/10 text-orange', state: 'scheduled' };
+  return { label: 'Public now', cls: 'border-volt/50 bg-volt/10 text-volt', state: 'public' };
 }
 
 function isoOrEmpty(v: unknown): string {
@@ -221,8 +223,8 @@ export default function UpdatesTab({
         pinned: editor.pinned,
         priority: Number.isFinite(Number(editor.priority)) ? Math.round(Number(editor.priority)) : 0,
         dismissible: editor.dismissible,
-        starts_at: editor.starts_at ? new Date(editor.starts_at).toISOString() : '',
-        ends_at: editor.ends_at ? new Date(editor.ends_at).toISOString() : '',
+        starts_at: localInputToIso(editor.starts_at),
+        ends_at: localInputToIso(editor.ends_at),
       });
       if (ok) setEditor(null);
     } finally {
@@ -336,6 +338,21 @@ export default function UpdatesTab({
   ];
 
   const inactiveWithoutLink = editor && editor.active && !editor.dismissible && !editor.link_url.trim();
+  // Admin-only preview of where the update stands: Public now / Scheduled for <time> / Hidden (or expired).
+  const editorPublish = editor
+    ? updatePublishState({
+        active: editor.active,
+        starts_at: localInputToIso(editor.starts_at) || null,
+        ends_at: localInputToIso(editor.ends_at) || null,
+      })
+    : 'hidden';
+  const editorPublishState: PublishState = editorPublish === 'expired' ? 'hidden' : editorPublish;
+  const editorBlockedReason =
+    editorPublish === 'expired'
+      ? 'This update has already passed its end date, so visitors cannot see it. Clear the end date or set a future one to make it public.'
+      : editorPublish === 'scheduled' && !editor?.active
+        ? 'Hidden from the public site. Turn Public ON and it will go live at the scheduled start time.'
+        : undefined;
 
   return (
     <>
@@ -501,33 +518,36 @@ export default function UpdatesTab({
                   </div>
                   <div />
                   <label className="inline-flex items-center gap-2 text-sm text-paper/85">
-                    <input type="checkbox" checked={editor.active} onChange={(e) => setEditor({ ...editor, active: e.target.checked })} className="h-4 w-4 accent-volt" /> Published
-                  </label>
-                  <label className="inline-flex items-center gap-2 text-sm text-paper/85">
                     <input type="checkbox" checked={editor.pinned} onChange={(e) => setEditor({ ...editor, pinned: e.target.checked })} className="h-4 w-4 accent-volt" /> Pinned
                   </label>
+                  <span />
+                  <span />
                   <label className="col-span-2 inline-flex items-center gap-2 text-sm text-paper/85">
                     <input type="checkbox" checked={editor.dismissible} onChange={(e) => setEditor({ ...editor, dismissible: e.target.checked })} className="h-4 w-4 accent-volt" /> Visitors can dismiss it
                   </label>
                 </div>
               </div>
 
+              <PublishControl
+                idPrefix="up-publish"
+                active={editor.active}
+                onActiveChange={(v) => setEditor({ ...editor, active: v })}
+                publishAt={editor.starts_at}
+                onPublishAtChange={(v) => setEditor({ ...editor, starts_at: v })}
+                state={editorPublishState}
+                blockedReason={editorBlockedReason}
+                scheduleLabel="Schedule public release (optional)"
+                scheduleHint="Leave blank to make the update public immediately when Public is ON. Pinned updates appear first; higher priority shows first."
+              />
+
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="label" htmlFor="up-start">
-                    Start date &amp; time (optional)
-                  </label>
-                  <input id="up-start" type="datetime-local" value={editor.starts_at} onChange={(e) => setEditor({ ...editor, starts_at: e.target.value })} className={inputCls} />
-                </div>
-                <div>
                   <label className="label" htmlFor="up-end">
-                    End date &amp; time (optional)
+                    End date &amp; time — auto-hide (optional)
                   </label>
                   <input id="up-end" type="datetime-local" value={editor.ends_at} onChange={(e) => setEditor({ ...editor, ends_at: e.target.value })} className={inputCls} />
+                  <p className="mt-1 text-[0.7rem] leading-relaxed text-muted">Leave blank to keep the update public until you switch Public OFF. Times use this computer&apos;s time zone.</p>
                 </div>
-                <p className="text-[0.7rem] leading-relaxed text-muted sm:col-span-2">
-                  Leave the dates blank to keep the update live until you unpublish it. Times use this computer&apos;s time zone. Pinned updates appear first; higher priority shows first.
-                </p>
               </div>
 
               {inactiveWithoutLink ? (

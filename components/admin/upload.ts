@@ -1,6 +1,6 @@
 /** Client helper for uploading admin media through /api/admin/upload (server holds the service key). */
 
-export type UploadFolder = 'updates' | 'gallery' | 'trainers';
+export type UploadFolder = 'updates' | 'gallery' | 'trainers' | 'avatars';
 
 export async function uploadImage(
   token: string,

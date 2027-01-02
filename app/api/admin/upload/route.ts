@@ -3,40 +3,18 @@ import { createClient } from '@supabase/supabase-js';
 import { json } from '@/lib/http';
 import { adminGate } from '@/lib/auth';
 import { getSql } from '@/lib/db';
+import { UPLOAD_BUCKET, sniffImage, uploadSizeProblem } from '@/lib/image-bytes';
 import type { AdminPermission } from '@/lib/admin-permissions';
 
 export const dynamic = 'force-dynamic';
 
-const BUCKET = 'site-media';
-const MAX_BYTES = 5 * 1024 * 1024;
-
-const FOLDERS: Record<string, { permission: AdminPermission; prefix: string }> = {
-  updates: { permission: 'updates.edit', prefix: 'updates' },
-  gallery: { permission: 'gallery.edit', prefix: 'gallery' },
-  trainers: { permission: 'trainers.edit', prefix: 'trainers' },
+const FOLDERS: Record<string, { permissions: AdminPermission[]; prefix: string }> = {
+  updates: { permissions: ['updates.edit'], prefix: 'updates' },
+  gallery: { permissions: ['gallery.edit'], prefix: 'gallery' },
+  trainers: { permissions: ['trainers.edit'], prefix: 'trainers' },
+  // D-061: admin-managed profile photos (trainers, members, admins). Any of these permissions may upload.
+  avatars: { permissions: ['trainers.edit', 'memberships.manage', 'admins.manage'], prefix: 'avatars' },
 };
-
-type ImageType = { mime: 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif'; ext: string };
-
-/** Detect the real image type from magic bytes so mislabeled uploads are rejected. */
-function sniffImage(bytes: Uint8Array): ImageType | null {
-  const b = bytes;
-  if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return { mime: 'image/jpeg', ext: 'jpg' };
-  if (b.length >= 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 && b[4] === 0x0d && b[5] === 0x0a && b[6] === 0x1a && b[7] === 0x0a) {
-    return { mime: 'image/png', ext: 'png' };
-  }
-  if (b.length >= 6 && b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x38 && (b[4] === 0x37 || b[4] === 0x39) && b[5] === 0x61) {
-    return { mime: 'image/gif', ext: 'gif' };
-  }
-  if (
-    b.length >= 12 &&
-    b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 &&
-    b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50
-  ) {
-    return { mime: 'image/webp', ext: 'webp' };
-  }
-  return null;
-}
 
 export async function POST(req: Request) {
   let form: FormData;
@@ -50,17 +28,17 @@ export async function POST(req: Request) {
   const target = FOLDERS[folder];
   if (!target) return json({ ok: false, error: 'Unknown upload folder.' }, 400);
 
-  const gate = await adminGate(req, target.permission);
+  const gate = await adminGate(req, target.permissions);
   if (!gate.ok) return json({ ok: false, error: gate.error }, gate.status);
   const admin = gate.user;
 
   const file = form.get('file');
   if (!(file instanceof File)) return json({ ok: false, error: 'Choose an image file to upload.' }, 400);
-  if (file.size <= 0) return json({ ok: false, error: 'The selected file is empty.' }, 400);
-  if (file.size > MAX_BYTES) return json({ ok: false, error: 'Image is too large. Maximum size is 5 MB.' }, 413);
+  const sizeErr = uploadSizeProblem(file.size);
+  if (sizeErr) return json({ ok: false, error: sizeErr }, file.size > 5 * 1024 * 1024 ? 413 : 400);
 
   const bytes = new Uint8Array(await file.arrayBuffer());
-  if (bytes.byteLength > MAX_BYTES) return json({ ok: false, error: 'Image is too large. Maximum size is 5 MB.' }, 413);
+  if (bytes.byteLength > 5 * 1024 * 1024) return json({ ok: false, error: 'Image is too large. Maximum size is 5 MB.' }, 413);
   const type = sniffImage(bytes);
   if (!type) return json({ ok: false, error: 'Only JPG, PNG, WebP or GIF images can be uploaded.' }, 415);
   if (file.type && file.type.toLowerCase() !== type.mime) {
@@ -78,7 +56,7 @@ export async function POST(req: Request) {
   const objectPath = `${target.prefix}/${month}/${Date.now()}-${randomUUID().slice(0, 8)}.${type.ext}`;
 
   try {
-    const { error } = await supabase.storage.from(BUCKET).upload(objectPath, bytes, {
+    const { error } = await supabase.storage.from(UPLOAD_BUCKET).upload(objectPath, bytes, {
       contentType: type.mime,
       cacheControl: '31536000',
       upsert: false,
@@ -90,7 +68,7 @@ export async function POST(req: Request) {
         : 'Could not upload the image to storage. Please try again.';
       return json({ ok: false, error: msg }, 502);
     }
-    const { data } = supabase.storage.from(BUCKET).getPublicUrl(objectPath);
+    const { data } = supabase.storage.from(UPLOAD_BUCKET).getPublicUrl(objectPath);
     try {
       const sql = getSql();
       await sql`insert into public.audit_logs (actor_id, actor_email, action, entity, entity_id, details)

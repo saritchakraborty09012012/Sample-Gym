@@ -58,9 +58,24 @@ import AdminsTab from './AdminsTab';
 import MembersTab from './MembersTab';
 import OfflinePaymentModal from './OfflinePaymentModal';
 import MechanicTab from './MechanicTab';
+import PublishControl, { publishPillClass } from './PublishControl';
+import ListField from './ListField';
+import PermissionPicker from './PermissionPicker';
 import { uploadImage } from './upload';
 import type { AdminInfo, Row, TabSave } from './shared';
 import type { MechanicDashboardResponse, MechanicRun } from '@/lib/mechanic/types';
+import {
+  isoToLocalInput,
+  localInputToIso,
+  offerPublishState,
+  planPublishState,
+  updatePublishState,
+  PUBLISH_STATE_LABELS,
+  type PublishState,
+} from '@/lib/publish';
+import { ADMIN_PERMISSIONS, DEFAULT_ADMIN_PERMISSIONS, expandAdminPermissions } from '@/lib/admin-permissions';
+import { trainerAccessMode } from '@/lib/trainer-account';
+import { normalizeEmail } from '@/lib/account-rules';
 
 type TabId =
   | 'overview'
@@ -596,7 +611,7 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
     if (me.admin) setAdmin(me.admin);
   }
 
-  async function save(resource: string, body: Record<string, unknown>, successMsg = 'Saved.'): Promise<boolean> {
+  async function save(resource: string, body: Record<string, unknown>, successMsg?: string): Promise<boolean> {
     if (!token) return false;
     setRowBusy(resource);
     setError('');
@@ -614,7 +629,7 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
         const next = await refreshAccessToken();
         if (next) res = await request(next.access_token);
       }
-      const out = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      const out = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; message?: string };
       if (!res.ok || !out.ok) {
         if (res.status === 401) {
           clearSession('Your admin session expired. Please sign in again.');
@@ -623,7 +638,8 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
         setError(out.error || 'Could not save.');
         return false;
       }
-      setMsg(successMsg);
+      // Prefer the server's message (e.g. trainer invite / add-to-admin outcome) unless the tab passes its own.
+      setMsg(successMsg || out.message || 'Saved.');
       if (resource === 'admins') void refreshMe();
       await load(resource);
       return true;
@@ -774,9 +790,18 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
     <div className="space-y-5" data-guide-id="admin-panel">
       <div className="flex flex-wrap items-center justify-between gap-3" data-guide-id="admin-header">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-volt/40 bg-volt/10 text-volt">
-            <ShieldCheck size={17} aria-hidden />
-          </span>
+          {admin.photo_url ? (
+            <img
+              src={admin.photo_url}
+              alt={`${admin.name || 'Admin'} profile photo`}
+              data-guide-id="admin-avatar"
+              className="h-10 w-10 shrink-0 rounded-full border border-volt/40 object-cover"
+            />
+          ) : (
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-volt/40 bg-volt/10 text-volt">
+              <ShieldCheck size={17} aria-hidden />
+            </span>
+          )}
           <div className="min-w-0">
             <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold leading-tight text-paper">
               {admin.name || 'Admin'}
@@ -797,27 +822,6 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
             <LogOut size={15} aria-hidden /> Sign out
           </button>
         </div>
-      </div>
-
-      <div
-        data-guide-id="admin-external-links"
-        className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-ink/40 px-3.5 py-2.5"
-      >
-        <span className="mr-1 text-[0.65rem] font-bold uppercase tracking-wider text-muted">Project dashboards</span>
-        {ADMIN_EXTERNAL_LINKS.map((link) => (
-          <a
-            key={link.key}
-            href={link.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            title={`${link.label}: ${link.url}`}
-            aria-label={`Open ${link.label} (${link.hint}) in a new tab`}
-            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-ink/50 px-3 py-1.5 text-xs font-bold text-paper/85 transition-colors hover:border-volt/60 hover:text-volt"
-          >
-            {link.label}
-            <ExternalLink size={13} aria-hidden />
-          </a>
-        ))}
       </div>
 
       {showMechanicAlert && mechanicAlert ? (
@@ -875,31 +879,59 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
         </div>
       ) : null}
 
-      {visibleTabs.length ? (
-        <div aria-label="Admin sections" data-guide-id="admin-tabs" className="-mx-1 flex flex-wrap gap-1.5 px-1">
-          {visibleTabs.map((t) => {
-            const Icon = t.icon;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                data-guide-id={`admin-tab-${t.id}`}
-                onClick={() => {
-                  setMsg('');
-                  setError('');
-                  setTab(t.id);
-                }}
-                aria-current={effectiveTab === t.id ? 'page' : undefined}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-bold transition-colors ${
-                  effectiveTab === t.id ? 'border-volt bg-volt text-ink' : 'border-line bg-ink/50 text-paper/80 hover:border-volt/50'
-                }`}
+      <nav aria-label="Admin workspace" className="overflow-hidden rounded-2xl border border-line bg-ink/40">
+        <div
+          data-guide-id="admin-external-links"
+          className="flex flex-col gap-2 border-b border-line px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+        >
+          <span className="shrink-0 text-[0.65rem] font-bold uppercase tracking-wider text-muted">Project dashboards</span>
+          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+            {ADMIN_EXTERNAL_LINKS.map((link) => (
+              <a
+                key={link.key}
+                href={link.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={`${link.label}: ${link.url}`}
+                aria-label={`Open ${link.label} (${link.hint}) in a new tab`}
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-ink/50 px-3 text-xs font-bold text-paper/85 transition-colors hover:border-volt/60 hover:text-volt"
               >
-                <Icon size={15} aria-hidden /> {t.label}
-              </button>
-            );
-          })}
+                {link.label}
+                <ExternalLink size={13} aria-hidden />
+              </a>
+            ))}
+          </div>
         </div>
-      ) : null}
+        {visibleTabs.length ? (
+          <div aria-label="Admin sections" data-guide-id="admin-tabs" className="grid grid-cols-2 gap-1.5 p-3 sm:grid-cols-3 lg:grid-cols-5">
+            {visibleTabs.map((t) => {
+              const Icon = t.icon;
+              const current = effectiveTab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  data-guide-id={`admin-tab-${t.id}`}
+                  onClick={() => {
+                    setMsg('');
+                    setError('');
+                    setTab(t.id);
+                  }}
+                  aria-current={current ? 'page' : undefined}
+                  className={`inline-flex h-10 w-full items-center justify-start gap-2 rounded-xl border px-3 text-sm font-bold transition-colors ${
+                    current
+                      ? 'border-volt bg-volt text-ink shadow-[0_0_0_1px_rgba(204,255,0,0.25)]'
+                      : 'border-line bg-ink/50 text-paper/80 hover:border-volt/50 hover:text-paper'
+                  }`}
+                >
+                  <Icon size={15} className="shrink-0" aria-hidden />
+                  <span className="truncate">{t.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+      </nav>
 
       {msg ? (
         <p role="status" className="flex items-center gap-2 rounded-xl border border-volt/30 bg-volt/5 px-4 py-3 text-sm text-paper">
@@ -948,6 +980,7 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
           rows={data.rows || []}
           canManage={can('memberships.manage')}
           canExport={can('exports.download')}
+          token={token}
           onSave={(b, m) => save('members', b, m)}
           busy={rowBusy === 'members'}
         />
@@ -973,7 +1006,16 @@ export default function AdminClient({ supabaseConfigured }: { supabaseConfigured
       {data && effectiveTab === 'plans' ? <PlansTab rows={data.rows || []} canEdit={can('plans.edit')} canExport={can('exports.download')} onSave={(b, m) => save('plans', b, m)} /> : null}
       {data && effectiveTab === 'offers' ? <OffersTab rows={data.rows || []} canEdit={can('offers.edit')} canExport={can('exports.download')} onSave={(b, m) => save('offers', b, m)} /> : null}
       {data && effectiveTab === 'trainers' ? (
-        <TrainersTab rows={data.rows || []} canEdit={can('trainers.edit')} canExport={can('exports.download')} token={token} onSave={(b, m) => save('trainers', b, m)} />
+        <TrainersTab
+          rows={data.rows || []}
+          canEdit={can('trainers.edit')}
+          canExport={can('exports.download')}
+          token={token}
+          onSave={(b, m) => save('trainers', b, m)}
+          canManageAdmins={can('admins.manage')}
+          adminIsSuper={admin.is_super_admin}
+          adminPerms={admin.permissions}
+        />
       ) : null}
       {data && effectiveTab === 'gallery' ? (
         <GalleryTab rows={data.rows || []} canEdit={can('gallery.edit')} canExport={can('exports.download')} token={token} onSave={(b, m) => save('gallery', b, m)} />
@@ -1790,17 +1832,26 @@ function PlansTab({ rows, canEdit, canExport, onSave }: { rows: Row[]; canEdit: 
       {
         key: 'public',
         label: 'Visibility',
-        get: (r) => (r.active && r.terms_status === 'VERIFIED' && r.price_inr !== null && r.duration_months !== null ? 'Public' : 'Hidden'),
-        render: (r) => <StatusPill value={r.active && r.terms_status === 'VERIFIED' && r.price_inr !== null && r.duration_months !== null ? 'Public' : 'Hidden'} />,
+        get: (r) => PUBLISH_STATE_LABELS[planPublishState(r)],
+        exportValue: (r) => PUBLISH_STATE_LABELS[planPublishState(r)],
+        render: (r) => {
+          const st = planPublishState(r);
+          return (
+            <span className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[0.68rem] font-bold uppercase tracking-wide ${publishPillClass(st)}`}>
+              {PUBLISH_STATE_LABELS[st]}
+            </span>
+          );
+        },
       },
       { key: 'terms_status', label: 'Terms' },
+      { key: 'publish_at', label: 'Scheduled for', hideByDefault: true, render: (r) => <span className="whitespace-nowrap text-xs text-muted">{r.publish_at ? fmtWhen(r.publish_at) : '—'}</span> },
       { key: 'seats_sold', label: 'Sold', hideByDefault: true },
       { key: 'seats_total', label: 'Seats', hideByDefault: true },
       { key: 'features', label: 'Features', hideByDefault: true, exportValue: (r) => (Array.isArray(r.features) ? r.features.join('; ') : '') },
     ];
     return (
       <>
-        <DataTable<Row> rows={rows} columns={columns} rowKey={(r) => String(r.id)} title="Membership plans" subtitle="Read-only view. A plan is public only when Active, VERIFIED and priced." empty="No plans found." exportName="plans" canExport={canExport} />
+        <DataTable<Row> rows={rows} columns={columns} rowKey={(r) => String(r.id)} title="Membership plans" subtitle="Read-only view. A plan is public only when the Public switch is ON, terms are VERIFIED, priced, in season and its scheduled release time has passed." empty="No plans found." exportName="plans" canExport={canExport} />
         <ReadOnlyHint what="plans" />
       </>
     );
@@ -1809,7 +1860,9 @@ function PlansTab({ rows, canEdit, canExport, onSave }: { rows: Row[]; canEdit: 
     <div className="space-y-4">
       <div>
         <h2 className="font-display text-lg font-bold uppercase tracking-wide text-paper">Membership plans ({rows.length})</h2>
-        <p className="mt-0.5 text-xs text-muted">A plan is only visible and purchasable publicly when it is Active, the terms are VERIFIED, and a confirmed price and duration are set.</p>
+        <p className="mt-0.5 text-xs text-muted">
+          A plan is public only when the <span className="text-paper">Public</span> switch is ON, the terms are VERIFIED, a confirmed price and duration are set, today is inside the validity dates, and the scheduled release time (if any) has passed. Public OFF hides it from the public site but it stays listed here for admins.
+        </p>
       </div>
       <div className="grid gap-3">
         {rows.map((p) => (
@@ -1828,13 +1881,32 @@ function PlanEditor({ p, onSave }: { p: Row; onSave: TabSave; busy: boolean }) {
   const [price, setPrice] = useState(p.price_inr === null || p.price_inr === undefined ? '' : String(p.price_inr));
   const [joining, setJoining] = useState(p.joining_fee_inr === null || p.joining_fee_inr === undefined ? '' : String(p.joining_fee_inr));
   const [seats, setSeats] = useState(p.seats_total === null || p.seats_total === undefined ? '' : String(p.seats_total));
-  const [features, setFeatures] = useState(Array.isArray(p.features) ? p.features.join('\n') : '');
+  const [features, setFeatures] = useState<string[]>(() => (Array.isArray(p.features) ? p.features.map((f) => String(f)) : []));
   const [pt, setPt] = useState(Boolean(p.pt_included));
   const [autoRenew, setAutoRenew] = useState(Boolean(p.auto_renew));
   const [terms, setTerms] = useState(p.terms_status || 'TERMS_PENDING');
   const [active, setActive] = useState(Boolean(p.active));
+  const [publishAt, setPublishAt] = useState(isoToLocalInput(p.publish_at));
   const [saving, setSaving] = useState(false);
-  const published = active && terms === 'VERIFIED';
+  const publishIso = localInputToIso(publishAt) || null;
+  const priceValue = price === '' ? null : Number(price);
+  const durationValue = duration === '' ? null : Number(duration);
+  const computed = planPublishState({
+    ...p,
+    active,
+    terms_status: terms,
+    price_inr: priceValue,
+    duration_months: durationValue,
+    publish_at: publishIso,
+  });
+  const blockedReason =
+    computed === 'hidden' && active
+      ? terms !== 'VERIFIED'
+        ? 'Public switch is ON, but the plan stays hidden until the terms are VERIFIED.'
+        : priceValue === null || durationValue === null
+          ? 'Public switch is ON, but the plan stays hidden until a confirmed price and duration are set.'
+          : 'Public switch is ON, but today is outside the plan’s validity dates, so it is hidden from the public site.'
+      : undefined;
 
   async function submit() {
     setSaving(true);
@@ -1843,15 +1915,16 @@ function PlanEditor({ p, onSave }: { p: Row; onSave: TabSave; busy: boolean }) {
         slug: p.slug,
         name,
         description,
-        duration_months: duration === '' ? null : Number(duration),
-        price_inr: price === '' ? null : Number(price),
+        duration_months: durationValue,
+        price_inr: priceValue,
         joining_fee_inr: joining === '' ? null : Number(joining),
         seats_total: seats === '' ? null : Number(seats),
-        features: features.split('\n').map((s) => s.trim()).filter(Boolean),
+        features: features.map((s) => s.trim()).filter(Boolean),
         pt_included: pt,
         auto_renew: autoRenew,
         terms_status: terms,
         active,
+        publish_at: publishIso,
       },
       'Plan saved.',
     );
@@ -1863,11 +1936,15 @@ function PlanEditor({ p, onSave }: { p: Row; onSave: TabSave; busy: boolean }) {
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="font-display text-lg font-bold uppercase tracking-wide text-paper">{p.name}</h3>
-          <p className="font-mono text-xs text-muted">
-            slug: {p.slug} · {published ? <span className="text-volt">PUBLIC</span> : <span className="text-orange">HIDDEN from public</span>}
-          </p>
+          <p className="font-mono text-xs text-muted">slug: {p.slug}</p>
         </div>
-        <div className="flex flex-wrap gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span
+            data-publish-state={computed}
+            className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-1 text-[0.68rem] font-bold uppercase tracking-wide ${publishPillClass(computed)}`}
+          >
+            {PUBLISH_STATE_LABELS[computed]}
+          </span>
           <span className="rounded-full border border-line px-2.5 py-1 text-muted">{p.seats_sold} sold</span>
         </div>
       </header>
@@ -1904,14 +1981,33 @@ function PlanEditor({ p, onSave }: { p: Row; onSave: TabSave; busy: boolean }) {
           </select>
         </div>
         <div className="md:col-span-2 lg:col-span-4">
-          <label className="label">Features (one per line)</label>
-          <textarea value={features} onChange={(e) => setFeatures(e.target.value)} rows={2} className={`${inputCls} resize-y`} />
+          <ListField
+            id={`plan-features-${p.id}`}
+            label="Features"
+            items={features}
+            onChange={setFeatures}
+            placeholder="e.g. Full gym floor access"
+            addLabel="Add feature"
+            emptyText="No features listed yet. Add each feature as its own row."
+            max={12}
+            maxLength={160}
+            hint="Each row is one feature shown on the Membership page."
+          />
         </div>
       </div>
+      <div className="mt-4">
+        <PublishControl
+          idPrefix={`plan-${p.id}`}
+          active={active}
+          onActiveChange={setActive}
+          publishAt={publishAt}
+          onPublishAtChange={setPublishAt}
+          state={computed}
+          blockedReason={blockedReason}
+          scheduleHint="Leave blank to make the plan public immediately when Public is ON and the plan is verified & priced. Times use this computer’s time zone."
+        />
+      </div>
       <div className="mt-4 flex flex-wrap items-center gap-4 text-sm">
-        <label className="inline-flex items-center gap-2 text-paper/85">
-          <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} className="h-4 w-4 accent-volt" /> Active
-        </label>
         <label className="inline-flex items-center gap-2 text-paper/85">
           <input type="checkbox" checked={pt} onChange={(e) => setPt(e.target.checked)} className="h-4 w-4 accent-volt" /> PT included
         </label>
@@ -1933,15 +2029,29 @@ function OffersTab({ rows, canEdit, canExport, onSave }: { rows: Row[]; canEdit:
       { key: 'slug', label: 'Slug', hideByDefault: true },
       { key: 'price_inr', label: 'Price', align: 'right', render: (r) => (r.price_inr !== null && r.price_inr !== undefined ? formatINR(r.price_inr) : <span className="text-muted">—</span>) },
       { key: 'duration_months', label: 'Months', align: 'right' },
-      { key: 'public', label: 'Visibility', get: (r) => (r.active && r.terms_status === 'VERIFIED' ? 'Public' : 'Hidden'), render: (r) => <StatusPill value={r.active && r.terms_status === 'VERIFIED' ? 'Public' : 'Hidden'} /> },
+      {
+        key: 'public',
+        label: 'Visibility',
+        get: (r) => PUBLISH_STATE_LABELS[offerPublishState(r)],
+        exportValue: (r) => PUBLISH_STATE_LABELS[offerPublishState(r)],
+        render: (r) => {
+          const st = offerPublishState(r);
+          return (
+            <span className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[0.68rem] font-bold uppercase tracking-wide ${publishPillClass(st)}`}>
+              {PUBLISH_STATE_LABELS[st]}
+            </span>
+          );
+        },
+      },
       { key: 'terms_status', label: 'Terms' },
+      { key: 'publish_at', label: 'Scheduled for', hideByDefault: true, render: (r) => <span className="whitespace-nowrap text-xs text-muted">{r.publish_at ? fmtWhen(r.publish_at) : '—'}</span> },
       { key: 'valid_from', label: 'From', hideByDefault: true },
       { key: 'valid_to', label: 'To', hideByDefault: true },
       { key: 'description', label: 'Description', hideByDefault: true },
     ];
     return (
       <>
-        <DataTable<Row> rows={rows} columns={columns} rowKey={(r) => String(r.id)} title="Offers" subtitle="Read-only view. Offers are public only when Active and VERIFIED." empty="No offers found." exportName="offers" canExport={canExport} />
+        <DataTable<Row> rows={rows} columns={columns} rowKey={(r) => String(r.id)} title="Offers" subtitle="Read-only view. Offers are public only when the Public switch is ON, VERIFIED, priced, in season and their scheduled release time has passed." empty="No offers found." exportName="offers" canExport={canExport} />
         <ReadOnlyHint what="offers" />
       </>
     );
@@ -1950,7 +2060,9 @@ function OffersTab({ rows, canEdit, canExport, onSave }: { rows: Row[]; canEdit:
     <div className="space-y-4">
       <div>
         <h2 className="font-display text-lg font-bold uppercase tracking-wide text-paper">Offers ({rows.length})</h2>
-        <p className="mt-0.5 text-xs text-muted">An offer is public only when Active and its terms are VERIFIED with a confirmed price and duration. Nothing is invented — enter only gym-approved terms.</p>
+        <p className="mt-0.5 text-xs text-muted">
+          An offer is public only when the <span className="text-paper">Public</span> switch is ON, its terms are VERIFIED with a confirmed price and duration, today is inside the validity dates, and the scheduled release time (if any) has passed. Public OFF hides it from the public site but it stays listed here for admins. Nothing is invented — enter only gym-approved terms.
+        </p>
       </div>
       <div className="grid gap-3">
         {rows.map((o) => (
@@ -1967,13 +2079,33 @@ function OfferEditor({ o, onSave }: { o: Row; onSave: TabSave }) {
   const [description, setDescription] = useState(o.description || '');
   const [price, setPrice] = useState(o.price_inr === null || o.price_inr === undefined ? '' : String(o.price_inr));
   const [duration, setDuration] = useState(o.duration_months === null || o.duration_months === undefined ? '' : String(o.duration_months));
-  const [inclusions, setInclusions] = useState(Array.isArray(o.inclusions) ? o.inclusions.join('\n') : '');
+  const [inclusions, setInclusions] = useState<string[]>(() => (Array.isArray(o.inclusions) ? o.inclusions.map((s) => String(s)) : []));
   const [notes, setNotes] = useState(o.terms_notes || '');
   const [validFrom, setValidFrom] = useState(o.valid_from || '');
   const [validTo, setValidTo] = useState(o.valid_to || '');
   const [terms, setTerms] = useState(o.terms_status || 'TERMS_PENDING');
   const [active, setActive] = useState(Boolean(o.active));
+  const [publishAt, setPublishAt] = useState(isoToLocalInput(o.publish_at));
   const [saving, setSaving] = useState(false);
+  const publishIso = localInputToIso(publishAt) || null;
+  const priceValue = price === '' ? null : Number(price);
+  const durationValue = duration === '' ? null : Number(duration);
+  const computed = offerPublishState({
+    ...o,
+    active,
+    terms_status: terms,
+    price_inr: priceValue,
+    duration_months: durationValue,
+    publish_at: publishIso,
+  });
+  const blockedReason =
+    computed === 'hidden' && active
+      ? terms !== 'VERIFIED'
+        ? 'Public switch is ON, but the offer stays hidden until the terms are VERIFIED.'
+        : priceValue === null || durationValue === null
+          ? 'Public switch is ON, but the offer stays hidden until a confirmed price and duration are set.'
+          : 'Public switch is ON, but today is outside the offer’s validity dates, so it is hidden from the public site.'
+      : undefined;
 
   async function submit() {
     setSaving(true);
@@ -1982,14 +2114,15 @@ function OfferEditor({ o, onSave }: { o: Row; onSave: TabSave }) {
         id: o.id,
         title,
         description,
-        price_inr: price === '' ? null : Number(price),
-        duration_months: duration === '' ? null : Number(duration),
-        inclusions: inclusions.split('\n').map((s) => s.trim()).filter(Boolean),
+        price_inr: priceValue,
+        duration_months: durationValue,
+        inclusions: inclusions.map((s) => s.trim()).filter(Boolean),
         terms_notes: notes,
         valid_from: validFrom || null,
         valid_to: validTo || null,
         terms_status: terms,
         active,
+        publish_at: publishIso,
       },
       'Offer saved.',
     );
@@ -1999,9 +2132,15 @@ function OfferEditor({ o, onSave }: { o: Row; onSave: TabSave }) {
   return (
     <section className="card p-4 md:p-5">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-display text-lg font-bold uppercase tracking-wide text-paper">{o.title}</h3>
-        <span className={`text-xs font-bold uppercase tracking-wider ${active && terms === 'VERIFIED' ? 'text-volt' : 'text-orange'}`}>
-          {active && terms === 'VERIFIED' ? 'PUBLIC' : 'HIDDEN from public'}
+        <div>
+          <h3 className="font-display text-lg font-bold uppercase tracking-wide text-paper">{o.title}</h3>
+          <p className="font-mono text-xs text-muted">slug: {o.slug}</p>
+        </div>
+        <span
+          data-publish-state={computed}
+          className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-1 text-[0.68rem] font-bold uppercase tracking-wide ${publishPillClass(computed)}`}
+        >
+          {PUBLISH_STATE_LABELS[computed]}
         </span>
       </header>
       <div className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-4">
@@ -2030,8 +2169,18 @@ function OfferEditor({ o, onSave }: { o: Row; onSave: TabSave }) {
           <input type="date" value={validTo} onChange={(e) => setValidTo(e.target.value)} className={inputCls} />
         </div>
         <div className="md:col-span-2">
-          <label className="label">Inclusions (one per line)</label>
-          <textarea rows={2} value={inclusions} onChange={(e) => setInclusions(e.target.value)} className={`${inputCls} resize-y`} />
+          <ListField
+            id={`offer-inclusions-${o.id}`}
+            label="Inclusions"
+            items={inclusions}
+            onChange={setInclusions}
+            placeholder="e.g. 1 month free personal training"
+            addLabel="Add inclusion"
+            emptyText="No inclusions listed yet. Add each inclusion as its own row."
+            max={12}
+            maxLength={200}
+            hint="Each row is one inclusion shown on the Membership page."
+          />
         </div>
         <div className="md:col-span-2">
           <label className="label">Terms notes</label>
@@ -2044,11 +2193,18 @@ function OfferEditor({ o, onSave }: { o: Row; onSave: TabSave }) {
             <option value="VERIFIED">VERIFIED</option>
           </select>
         </div>
-        <div className="flex items-end">
-          <label className="inline-flex items-center gap-2 pb-2 text-sm text-paper/85">
-            <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} className="h-4 w-4 accent-volt" /> Active
-          </label>
-        </div>
+      </div>
+      <div className="mt-4">
+        <PublishControl
+          idPrefix={`offer-${o.id}`}
+          active={active}
+          onActiveChange={setActive}
+          publishAt={publishAt}
+          onPublishAtChange={setPublishAt}
+          state={computed}
+          blockedReason={blockedReason}
+          scheduleHint="Leave blank to make the offer public immediately when Public is ON and the offer is verified & priced. Times use this computer’s time zone."
+        />
       </div>
       <div className="mt-4 flex justify-end">
         <button type="button" disabled={saving} onClick={() => void submit()} className="btn btn-volt px-4 py-2 text-sm disabled:opacity-60">
@@ -2061,35 +2217,130 @@ function OfferEditor({ o, onSave }: { o: Row; onSave: TabSave }) {
 
 /* ────────────────────────── trainers / gallery ────────────────────────── */
 
-const EMPTY_TRAINER = { id: '', name: '', role_title: '', specializations: '', bio: '', photo_url: '', verified: false, active: false, sort_order: 0 };
+type TrainerForm = {
+  id: string;
+  name: string;
+  role_title: string;
+  specializations: string;
+  bio: string;
+  photo_url: string;
+  verified: boolean;
+  active: boolean;
+  sort_order: number;
+  email: string;
+  add_to_admin: boolean;
+  is_super_admin: boolean;
+  permissions: AdminPermission[];
+};
 
-function TrainersTab({ rows, canEdit, canExport, token, onSave }: { rows: Row[]; canEdit: boolean; canExport: boolean; token: string | null; onSave: TabSave }) {
-  const [form, setForm] = useState({ ...EMPTY_TRAINER });
+const EMPTY_TRAINER: TrainerForm = {
+  id: '',
+  name: '',
+  role_title: '',
+  specializations: '',
+  bio: '',
+  photo_url: '',
+  verified: false,
+  active: false,
+  sort_order: 0,
+  email: '',
+  add_to_admin: false,
+  is_super_admin: false,
+  permissions: [],
+};
+
+/** Read-only access label for a trainer row (public profile only / trainer login / admin). */
+function trainerAccessLabel(r: Row): { label: string; cls: string } {
+  if (r.admin_status) {
+    return {
+      label: r.admin_status === 'active' ? 'Admin — active' : 'Admin — invite pending',
+      cls: 'border-volt/50 bg-volt/10 text-volt',
+    };
+  }
+  if (r.email) {
+    return { label: r.user_id ? 'Trainer login — active' : 'Trainer login — invite pending', cls: 'border-sky-400/50 bg-sky-400/10 text-sky-300' };
+  }
+  return { label: 'No login (profile only)', cls: 'border-line text-muted' };
+}
+
+function TrainersTab({
+  rows,
+  canEdit,
+  canExport,
+  token,
+  onSave,
+  canManageAdmins,
+  adminIsSuper,
+  adminPerms,
+}: {
+  rows: Row[];
+  canEdit: boolean;
+  canExport: boolean;
+  token: string | null;
+  onSave: TabSave;
+  canManageAdmins: boolean;
+  adminIsSuper: boolean;
+  adminPerms: AdminPermission[];
+}) {
+  const grantable = useMemo<AdminPermission[]>(
+    () => (adminIsSuper ? ADMIN_PERMISSIONS.map((p) => p.key) : adminPerms),
+    [adminIsSuper, adminPerms],
+  );
+  const [form, setForm] = useState<TrainerForm>({ ...EMPTY_TRAINER });
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [formError, setFormError] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
 
+  const accessColumns: DataColumn<Row>[] = [
+    {
+      key: 'name',
+      label: 'Trainer',
+      render: (r) => <span className="font-semibold text-paper">{r.name}</span>,
+    },
+    { key: 'role_title', label: 'Role', render: (r) => r.role_title || <span className="text-muted">—</span> },
+    {
+      key: 'email',
+      label: 'Login email',
+      get: (r) => r.email || '',
+      render: (r) => (r.email ? <span className="text-xs text-paper/85">{r.email}</span> : <span className="text-xs text-muted">—</span>),
+    },
+    {
+      key: 'access',
+      label: 'Access',
+      get: (r) => trainerAccessLabel(r).label,
+      exportValue: (r) => trainerAccessLabel(r).label,
+      render: (r) => {
+        const a = trainerAccessLabel(r);
+        return <span className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[0.68rem] font-bold uppercase tracking-wide ${a.cls}`}>{a.label}</span>;
+      },
+    },
+    { key: 'verified', label: 'Verified' },
+    { key: 'active', label: 'Active' },
+    { key: 'specializations', label: 'Specializations', hideByDefault: true, exportValue: (r) => (Array.isArray(r.specializations) ? r.specializations.join(', ') : '') },
+    { key: 'sort_order', label: 'Order', hideByDefault: true },
+    { key: 'bio', label: 'Bio', hideByDefault: true },
+  ];
+
   if (!canEdit) {
-    const columns: DataColumn<Row>[] = [
-      { key: 'name', label: 'Trainer', render: (r) => <span className="font-semibold text-paper">{r.name}</span> },
-      { key: 'role_title', label: 'Role', render: (r) => r.role_title || <span className="text-muted">—</span> },
-      { key: 'specializations', label: 'Specializations', exportValue: (r) => (Array.isArray(r.specializations) ? r.specializations.join(', ') : ''), render: (r) => (Array.isArray(r.specializations) && r.specializations.length ? r.specializations.join(', ') : <span className="text-muted">—</span>) },
-      { key: 'verified', label: 'Verified' },
-      { key: 'active', label: 'Active' },
-      { key: 'bio', label: 'Bio', hideByDefault: true },
-      { key: 'sort_order', label: 'Order', hideByDefault: true },
-    ];
     return (
       <>
-        <DataTable<Row> rows={rows} columns={columns} rowKey={(r) => String(r.id)} title="Trainers" subtitle="Read-only view. Public pages only show verified, active profiles." empty="No trainer profiles yet." exportName="trainers" canExport={canExport} />
+        <DataTable<Row> rows={rows} columns={accessColumns} rowKey={(r) => String(r.id)} title="Trainers" subtitle="Read-only view. Public pages only show verified, active profiles." empty="No trainer profiles yet." exportName="trainers" canExport={canExport} />
         <ReadOnlyHint what="trainers" />
       </>
     );
   }
 
-  const edit = (r: Row) =>
+  const currentRow = form.id ? rows.find((r) => String(r.id) === form.id) : null;
+  const existingAdmin = Boolean(currentRow?.admin_status);
+  const accessMode = trainerAccessMode(form.email, form.add_to_admin);
+
+  const edit = (r: Row) => {
+    setFormError('');
+    const storedPerms = expandAdminPermissions(r.admin_permissions);
+    const defaults = expandAdminPermissions(DEFAULT_ADMIN_PERMISSIONS).filter((p) => grantable.includes(p));
     setForm({
-      id: r.id,
+      id: String(r.id),
       name: r.name || '',
       role_title: r.role_title || '',
       specializations: Array.isArray(r.specializations) ? r.specializations.join(', ') : '',
@@ -2098,26 +2349,71 @@ function TrainersTab({ rows, canEdit, canExport, token, onSave }: { rows: Row[];
       verified: Boolean(r.verified),
       active: Boolean(r.active),
       sort_order: r.sort_order ?? 0,
+      email: r.email || '',
+      add_to_admin: Boolean(r.admin_status),
+      is_super_admin: Boolean(r.admin_is_super),
+      permissions: storedPerms.length ? storedPerms : defaults,
     });
+  };
+
+  function resetForm() {
+    setFormError('');
+    setForm({ ...EMPTY_TRAINER });
+  }
 
   async function submit() {
+    if (saving) return;
+    setFormError('');
+    const email = normalizeEmail(form.email);
+    if (form.add_to_admin && !email) {
+      setFormError('Enter an email address to give this trainer admin access.');
+      return;
+    }
+    const grantingAdmin = Boolean(email) && form.add_to_admin && !existingAdmin;
+    let perms = form.add_to_admin ? expandAdminPermissions(form.permissions) : [];
+    if (grantingAdmin) {
+      if (!canManageAdmins) {
+        setFormError('You need the admin-management permission to give a trainer admin access.');
+        return;
+      }
+      if (form.is_super_admin && !adminIsSuper) {
+        setFormError('Only a super admin can add another super admin.');
+        return;
+      }
+      if (form.is_super_admin) perms = [];
+      else if (!adminIsSuper) {
+        const extra = perms.filter((p) => !adminPerms.includes(p));
+        if (extra.length) {
+          setFormError('You can only grant permissions your own admin account has.');
+          return;
+        }
+      }
+    }
     setSaving(true);
-    const ok = await onSave(
-      {
-        id: form.id || undefined,
-        name: form.name,
-        role_title: form.role_title,
-        specializations: form.specializations.split(',').map((s) => s.trim()).filter(Boolean),
-        bio: form.bio,
-        photo_url: form.photo_url,
-        verified: form.verified,
-        active: form.active,
-        sort_order: Number(form.sort_order) || 0,
-      },
-      'Trainer saved.',
-    );
-    setSaving(false);
-    if (ok) setForm({ ...EMPTY_TRAINER });
+    let ok = false;
+    try {
+      ok = await onSave(
+        {
+          id: form.id || undefined,
+          name: form.name,
+          role_title: form.role_title,
+          specializations: form.specializations.split(',').map((s) => s.trim()).filter(Boolean),
+          bio: form.bio,
+          photo_url: form.photo_url,
+          verified: form.verified,
+          active: form.active,
+          sort_order: Number(form.sort_order) || 0,
+          email,
+          add_to_admin: Boolean(email) && form.add_to_admin,
+          is_super_admin: Boolean(email) && form.add_to_admin && form.is_super_admin,
+          permissions: perms,
+        },
+        undefined,
+      );
+      if (ok && !form.id) setForm({ ...EMPTY_TRAINER });
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function pickPhoto(file: File | undefined) {
@@ -2133,18 +2429,13 @@ function TrainersTab({ rows, canEdit, canExport, token, onSave }: { rows: Row[];
     setForm((f) => ({ ...f, photo_url: out.url }));
   }
 
+  const adminToggleDisabled = !canManageAdmins && !existingAdmin;
+
   return (
     <div className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
       <DataTable<Row>
         rows={rows}
-        columns={[
-          { key: 'name', label: 'Trainer', render: (r) => <span className="font-semibold text-paper">{r.name}</span> },
-          { key: 'role_title', label: 'Role', render: (r) => r.role_title || <span className="text-muted">—</span> },
-          { key: 'verified', label: 'Verified' },
-          { key: 'active', label: 'Active' },
-          { key: 'specializations', label: 'Specializations', hideByDefault: true, exportValue: (r) => (Array.isArray(r.specializations) ? r.specializations.join(', ') : '') },
-          { key: 'sort_order', label: 'Order', hideByDefault: true },
-        ]}
+        columns={accessColumns}
         rowKey={(r) => String(r.id)}
         title="Trainers"
         empty="No trainer profiles yet. Public pages stay hidden until a verified, active profile exists."
@@ -2154,21 +2445,26 @@ function TrainersTab({ rows, canEdit, canExport, token, onSave }: { rows: Row[];
       />
       <Panel title={form.id ? 'Edit trainer' : 'Add trainer'}>
         <div className="grid gap-3">
+          {formError ? (
+            <p role="alert" className="flex items-start gap-2 rounded-xl border border-orange/40 bg-orange/10 px-3 py-2 text-sm text-paper">
+              <AlertTriangle size={15} className="mt-0.5 shrink-0 text-orange" aria-hidden /> {formError}
+            </p>
+          ) : null}
           <div>
-            <label className="label">Name</label>
-            <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputCls} />
+            <label className="label" htmlFor="tr-name">Name</label>
+            <input id="tr-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputCls} />
           </div>
           <div>
-            <label className="label">Role title</label>
-            <input value={form.role_title} onChange={(e) => setForm({ ...form, role_title: e.target.value })} className={inputCls} placeholder="e.g. Strength Coach" />
+            <label className="label" htmlFor="tr-role">Role title</label>
+            <input id="tr-role" value={form.role_title} onChange={(e) => setForm({ ...form, role_title: e.target.value })} className={inputCls} placeholder="e.g. Strength Coach" />
           </div>
           <div>
-            <label className="label">Specializations (comma separated)</label>
-            <input value={form.specializations} onChange={(e) => setForm({ ...form, specializations: e.target.value })} className={inputCls} />
+            <label className="label" htmlFor="tr-specs">Specializations (comma separated)</label>
+            <input id="tr-specs" value={form.specializations} onChange={(e) => setForm({ ...form, specializations: e.target.value })} className={inputCls} />
           </div>
           <div>
-            <label className="label">Bio (verified facts only)</label>
-            <textarea rows={3} value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} className={`${inputCls} resize-y`} />
+            <label className="label" htmlFor="tr-bio">Bio (verified facts only)</label>
+            <textarea id="tr-bio" rows={3} value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} className={`${inputCls} resize-y`} />
           </div>
           <div>
             <label className="label">Photo</label>
@@ -2178,9 +2474,98 @@ function TrainersTab({ rows, canEdit, canExport, token, onSave }: { rows: Row[];
                 <Upload size={13} aria-hidden /> {uploading ? 'Uploading…' : 'Upload photo'}
               </button>
               {form.photo_url ? <img src={form.photo_url} alt="" className="h-12 w-12 rounded-lg border border-line object-cover" /> : null}
+              {form.photo_url ? (
+                <button type="button" onClick={() => setForm({ ...form, photo_url: '' })} className="rounded-full border border-line p-1.5 text-muted hover:border-orange/60 hover:text-orange" aria-label="Remove photo">
+                  <X size={13} aria-hidden />
+                </button>
+              ) : null}
             </div>
             <input value={form.photo_url} onChange={(e) => setForm({ ...form, photo_url: e.target.value })} className={`${inputCls} mt-2`} placeholder="/images/trainers/… or https://…" aria-label="Photo URL" />
           </div>
+
+          <div className="rounded-xl border border-line bg-ink/40 p-3" data-trainer-access>
+            <p className="text-[0.65rem] font-bold uppercase tracking-wider text-muted">Login &amp; access (optional)</p>
+            <div className="mt-2">
+              <label className="label" htmlFor="tr-email">Login email (optional)</label>
+              <input
+                id="tr-email"
+                type="email"
+                autoComplete="off"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: normalizeEmail(e.target.value) })}
+                className={`${inputCls} lowercase`}
+                placeholder="trainer@example.com — leave blank for a profile with no login"
+              />
+              <p className="mt-1 text-[0.7rem] leading-relaxed text-muted">
+                {accessMode === 'none'
+                  ? 'No email = public trainer profile only. No login is created.'
+                  : accessMode === 'admin'
+                    ? 'This email gets the normal admin invite: they create their password at /admin/signup and can open the admin dashboard with the permissions below.'
+                    : 'Trainer-only login: they create their password at /trainer and see only their trainer profile — no admin dashboard, no member billing.'}
+              </p>
+            </div>
+            <label
+              className={`mt-3 flex items-start gap-2.5 text-sm ${
+                accessMode === 'none' || adminToggleDisabled ? 'cursor-not-allowed text-muted' : 'text-paper'
+              }`}
+            >
+              <input
+                id="tr-add-to-admin"
+                type="checkbox"
+                checked={form.add_to_admin && accessMode !== 'none'}
+                disabled={accessMode === 'none' || adminToggleDisabled}
+                onChange={(e) => {
+                  const next = e.target.checked;
+                  setForm((f) => ({
+                    ...f,
+                    add_to_admin: next,
+                    is_super_admin: next ? f.is_super_admin : false,
+                    permissions:
+                      next && f.permissions.length === 0
+                        ? expandAdminPermissions(DEFAULT_ADMIN_PERMISSIONS).filter((p) => grantable.includes(p))
+                        : f.permissions,
+                  }));
+                }}
+                className="mt-0.5 h-4 w-4 accent-volt disabled:opacity-40"
+              />
+              <span>
+                <span className="flex items-center gap-1.5 font-semibold">
+                  <ShieldCheck size={15} className="text-volt" aria-hidden /> Add to admin
+                </span>
+                <span className="mt-0.5 block text-xs leading-relaxed text-muted">
+                  {adminToggleDisabled
+                    ? 'You need the admin-management permission to give a trainer admin access.'
+                    : 'Checked = admin dashboard access with the same permissions and rules as adding an admin. Unchecked = trainer-only login and profile.'}
+                </span>
+              </span>
+            </label>
+            {accessMode === 'admin' && existingAdmin ? (
+              <p className="mt-2 rounded-lg border border-volt/30 bg-volt/5 px-2.5 py-2 text-[0.72rem] leading-relaxed text-paper">
+                {form.email} already has admin access ({currentRow?.admin_status === 'active' ? 'active' : 'invite pending'}). To change their permissions or super-admin status, use the Admins tab. Uncheck “Add to admin” and save to remove admin access while keeping their trainer login.
+              </p>
+            ) : null}
+            {accessMode === 'none' && form.add_to_admin ? null : null}
+            {accessMode === 'admin' && !existingAdmin ? (
+              <div className="mt-3">
+                <PermissionPicker
+                  idPrefix="trainer-perm"
+                  permissions={form.permissions}
+                  onChange={(next) => setForm((f) => ({ ...f, permissions: next }))}
+                  grantable={grantable}
+                  isSuper={form.is_super_admin}
+                  onSuperChange={(next) => setForm((f) => ({ ...f, is_super_admin: next }))}
+                  canGrantSuper={adminIsSuper}
+                />
+              </div>
+            ) : null}
+            {form.add_to_admin && accessMode === 'none' ? (
+              <p className="mt-2 text-[0.72rem] leading-relaxed text-orange">Enter an email address above to give this trainer admin access.</p>
+            ) : null}
+          </div>
+
           <div className="flex flex-wrap gap-4 text-sm">
             <label className="inline-flex items-center gap-2 text-paper/85">
               <input type="checkbox" checked={form.verified} onChange={(e) => setForm({ ...form, verified: e.target.checked })} className="h-4 w-4 accent-volt" /> Verified by gym
@@ -2198,7 +2583,7 @@ function TrainersTab({ rows, canEdit, canExport, token, onSave }: { rows: Row[];
               )}
             </button>
             {form.id ? (
-              <button type="button" onClick={() => setForm({ ...EMPTY_TRAINER })} className="btn btn-ghost px-4 py-2 text-sm">
+              <button type="button" onClick={resetForm} className="btn btn-ghost px-4 py-2 text-sm">
                 New
               </button>
             ) : null}

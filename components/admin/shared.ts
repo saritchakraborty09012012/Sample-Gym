@@ -7,6 +7,7 @@ export type AdminInfo = {
   id: string;
   email: string | null;
   name: string | null;
+  photo_url?: string | null;
   is_super_admin: boolean;
   permissions: AdminPermission[];
 };

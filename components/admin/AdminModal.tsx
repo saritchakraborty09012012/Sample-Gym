@@ -20,12 +20,17 @@ export default function AdminModal({
   wide?: boolean;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
+  // Keep the latest onClose in a ref: callers usually pass an inline arrow function, so depending
+  // on it directly re-ran this effect on every keystroke, re-focusing the panel and stealing focus
+  // from the input after the first character (the "title only accepts one letter" bug).
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') onCloseRef.current();
     };
     window.addEventListener('keydown', onKey);
     panelRef.current?.focus();
@@ -33,7 +38,7 @@ export default function AdminModal({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', onKey);
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <div

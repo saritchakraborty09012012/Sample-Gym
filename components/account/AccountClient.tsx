@@ -1,17 +1,21 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   ArrowRight,
+  BadgeCheck,
   CalendarClock,
+  Camera,
   CheckCircle2,
   CreditCard,
   Dumbbell,
   Loader2,
   LogOut,
   RefreshCw,
+  Trash2,
+  Upload,
   UserRound,
 } from 'lucide-react';
 import { notifyAuthChanged } from '@/lib/admin-session';
@@ -67,8 +71,31 @@ type PlanOption = {
   pt_included: boolean;
   sort_order: number;
 };
+type TrainerInfo = {
+  id: string;
+  name: string;
+  role_title: string | null;
+  specializations: string[];
+  bio: string | null;
+  photo_url: string | null;
+  email: string | null;
+  verified: boolean;
+  active: boolean;
+};
 type MeData = {
-  profile: { id: string; email: string | null; full_name: string | null; phone: string | null; role: string; date_of_birth: string | null };
+  profile: {
+    id: string;
+    email: string | null;
+    full_name: string | null;
+    phone: string | null;
+    role: string;
+    date_of_birth: string | null;
+    photo_url?: string | null;
+  };
+  photo_url?: string | null;
+  account_kind?: string;
+  is_trainer?: boolean;
+  trainer?: TrainerInfo | null;
   memberships: Membership[];
   payments: Payment[];
   plans: PlanOption[];
@@ -118,6 +145,12 @@ export default function AccountClient() {
   const [editPhone, setEditPhone] = useState('');
   const [actionMsg, setActionMsg] = useState('');
   const [actionBusy, setActionBusy] = useState('');
+  // D-061: optional profile photo — members, admins and trainers can upload / remove their own.
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState('');
+  const [photoMsg, setPhotoMsg] = useState('');
+  const photoFileRef = useRef<HTMLInputElement>(null);
 
   const clearToken = useCallback(() => {
     try {
@@ -127,6 +160,7 @@ export default function AccountClient() {
     }
     setToken(null);
     setMe(null);
+    setPhotoUrl(null);
     notifyAuthChanged();
   }, []);
 
@@ -152,6 +186,7 @@ export default function AccountClient() {
           return;
         }
         setMe(data);
+        setPhotoUrl(data.photo_url || data.trainer?.photo_url || data.profile.photo_url || null);
         setEditName(data.profile.full_name || '');
         setEditPhone(data.profile.phone || '');
       } catch {
@@ -228,6 +263,76 @@ export default function AccountClient() {
     }
   }
 
+  async function uploadOwnPhoto(file: File | undefined) {
+    if (!file || !token || photoBusy) return;
+    setPhotoError('');
+    setPhotoMsg('');
+    if (file.size > 5 * 1024 * 1024) {
+      setPhotoError('Image is too large. Maximum size is 5 MB.');
+      if (photoFileRef.current) photoFileRef.current.value = '';
+      return;
+    }
+    setPhotoBusy(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch('/api/account/photo', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: fd,
+      });
+      const out = (await res.json().catch(() => ({}))) as { ok?: boolean; url?: string; error?: string };
+      if (res.status === 401) {
+        clearToken();
+        setError('Your session expired. Please log in again.');
+        return;
+      }
+      if (!res.ok || !out.ok) {
+        setPhotoError(out.error || 'Could not upload your photo. Please try again.');
+        return;
+      }
+      setPhotoUrl(out.url || null);
+      setPhotoMsg('Profile photo updated.');
+      await loadMe(token);
+    } catch {
+      setPhotoError('Network error while uploading your photo.');
+    } finally {
+      if (photoFileRef.current) photoFileRef.current.value = '';
+      setPhotoBusy(false);
+    }
+  }
+
+  async function removeOwnPhoto() {
+    if (!token || photoBusy) return;
+    setPhotoError('');
+    setPhotoMsg('');
+    setPhotoBusy(true);
+    try {
+      const res = await fetch('/api/account/photo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({}),
+      });
+      const out = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (res.status === 401) {
+        clearToken();
+        setError('Your session expired. Please log in again.');
+        return;
+      }
+      if (!res.ok || !out.ok) {
+        setPhotoError(out.error || 'Could not remove your photo. Please try again.');
+        return;
+      }
+      setPhotoUrl(null);
+      setPhotoMsg('Profile photo removed.');
+      await loadMe(token);
+    } catch {
+      setPhotoError('Network error while removing your photo.');
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
+
   const current = useMemo(() => {
     if (!me) return null;
     return me.memberships.find((m) => m.status === 'active' || m.status === 'expiring') || null;
@@ -280,6 +385,17 @@ export default function AccountClient() {
             </Link>
           </div>
         )}
+        <p className="mt-3 text-center text-xs text-muted">
+          Gym trainer?{' '}
+          <Link href="/trainer" className="font-semibold text-volt underline underline-offset-2">
+            Trainer login
+          </Link>{' '}
+          or{' '}
+          <Link href="/trainer/signup" className="font-semibold text-volt underline underline-offset-2">
+            create trainer login
+          </Link>
+          .
+        </p>
         <p className="mt-5 text-xs leading-relaxed text-muted">
           Member accounts are created from the email the gym adds for you. Need help? Call the gym on{' '}
           <a href={SITE.phoneTel} className="text-volt underline underline-offset-2">
@@ -292,17 +408,108 @@ export default function AccountClient() {
   }
 
   /* ── signed in ──────────────────────────────────────────────────── */
+  const isTrainerOnly = Boolean(me && me.account_kind === 'trainer');
+
+  const photoControl = (
+    <div className="rounded-xl border border-line bg-ink/40 p-4" data-testid="account-photo">
+      <p className="kicker flex items-center gap-1.5">
+        <Camera size={14} aria-hidden /> Profile photo
+      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-4">
+        {photoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={photoUrl}
+            alt="Your profile photo"
+            data-testid="account-photo-preview"
+            className="h-20 w-20 shrink-0 rounded-full border border-volt/40 object-cover"
+          />
+        ) : (
+          <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border border-dashed border-line text-muted">
+            <UserRound size={30} aria-hidden />
+          </span>
+        )}
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              ref={photoFileRef}
+              id="pf-photo"
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              className="sr-only"
+              onChange={(e) => void uploadOwnPhoto(e.target.files?.[0])}
+            />
+            <button
+              type="button"
+              onClick={() => photoFileRef.current?.click()}
+              disabled={photoBusy}
+              className="btn btn-volt px-4 py-2 text-sm disabled:opacity-60"
+              data-testid="account-photo-upload"
+            >
+              {photoBusy ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Upload size={14} aria-hidden />}
+              {photoBusy ? 'Uploading…' : photoUrl ? 'Change photo' : 'Upload photo'}
+            </button>
+            {photoUrl ? (
+              <button
+                type="button"
+                onClick={() => void removeOwnPhoto()}
+                disabled={photoBusy}
+                className="btn btn-ghost px-4 py-2 text-sm disabled:opacity-60"
+                data-testid="account-photo-remove"
+              >
+                <Trash2 size={14} aria-hidden /> Remove photo
+              </button>
+            ) : null}
+          </div>
+          <p className="text-xs leading-relaxed text-muted">
+            Optional. JPG, PNG, WebP or GIF up to 5 MB. Your photo appears next to your name in this account, and on the admin dashboard header when you
+            have admin access.
+          </p>
+          {photoMsg ? (
+            <p role="status" className="text-xs font-semibold text-volt">
+              {photoMsg}
+            </p>
+          ) : null}
+          {photoError ? (
+            <p role="alert" className="text-xs text-orange">
+              {photoError}
+            </p>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted">
-          Signed in as <span className="font-semibold text-paper">{me?.profile.email || ''}</span>
-          {me?.profile.role === 'admin' ? (
-            <Link href="/admin" className="ml-2 text-volt underline underline-offset-2">
-              Open admin
-            </Link>
-          ) : null}
-        </p>
+        <div className="flex min-w-0 items-center gap-2.5">
+          {photoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={photoUrl}
+              alt="Your profile photo"
+              className="h-10 w-10 shrink-0 rounded-full border border-volt/40 object-cover"
+            />
+          ) : (
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-ink/50 text-muted">
+              <UserRound size={18} aria-hidden />
+            </span>
+          )}
+          <p className="min-w-0 break-words text-sm text-muted">
+            Signed in as <span className="font-semibold text-paper">{me?.profile.email || ''}</span>
+            {isTrainerOnly ? (
+              <span className="ml-2 inline-block rounded-full border border-sky-400/50 bg-sky-400/10 px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-wider text-sky-300">
+                Trainer
+              </span>
+            ) : null}
+            {me?.profile.role === 'admin' ? (
+              <Link href="/admin" className="ml-2 text-volt underline underline-offset-2">
+                Open admin
+              </Link>
+            ) : null}
+          </p>
+        </div>
         <div className="flex gap-2">
           <button type="button" onClick={() => token && loadMe(token)} disabled={loadingMe} className="btn btn-ghost px-4 py-2 text-sm">
             {loadingMe ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <RefreshCw size={15} aria-hidden />} Refresh
@@ -332,6 +539,8 @@ export default function AccountClient() {
 
       {me ? (
         <>
+          {!isTrainerOnly ? (
+            <>
           {/* Summary */}
           <div className="grid gap-4 md:grid-cols-3">
             <section className="card p-5" data-testid="current-plan" data-guide-id="account-current-plan">
@@ -610,10 +819,70 @@ export default function AccountClient() {
               .
             </p>
           </section>
+            </>
+          ) : (
+            <section className="card p-6" data-testid="trainer-profile" data-guide-id="account-trainer-profile">
+              <p className="kicker flex items-center gap-1.5">
+                <Dumbbell size={14} aria-hidden /> Trainer profile
+              </p>
+              {me.trainer ? (
+                <div className="mt-3 grid gap-5 md:grid-cols-[1fr_1.1fr]">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="display-italic text-2xl text-paper">{me.trainer.name}</h2>
+                      {me.trainer.verified ? (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-volt/50 bg-volt/10 px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-wider text-volt">
+                          <BadgeCheck size={12} aria-hidden /> Verified
+                        </span>
+                      ) : (
+                        <span className="rounded-full border border-line px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-wider text-muted">
+                          Not verified yet
+                        </span>
+                      )}
+                      {!me.trainer.active ? (
+                        <span className="rounded-full border border-orange/50 bg-orange/10 px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-wider text-orange">
+                          Inactive
+                        </span>
+                      ) : null}
+                    </div>
+                    {me.trainer.role_title ? <p className="mt-1.5 text-sm font-semibold text-paper/90">{me.trainer.role_title}</p> : null}
+                    {me.trainer.specializations.length ? (
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        {me.trainer.specializations.map((s) => (
+                          <span key={s} className="rounded-full border border-line bg-ink/50 px-2.5 py-1 text-xs text-paper/85">
+                            {s}
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
+                    {me.trainer.bio ? <p className="mt-3 text-sm leading-relaxed text-muted">{me.trainer.bio}</p> : null}
+                    <p className="mt-4 text-xs leading-relaxed text-muted">
+                      This is your trainer login — it does not have a membership or billing. Your gym admin manages the details on your trainer profile;
+                      contact the gym desk to correct them.{' '}
+                      <Link href="/trainers" className="text-volt underline underline-offset-2">
+                        View trainers page
+                      </Link>
+                    </p>
+                  </div>
+                  <div>{photoControl}</div>
+                </div>
+              ) : (
+                <div className="mt-3 space-y-4">
+                  <p className="text-sm leading-relaxed text-muted">
+                    Your trainer login is active, but no trainer profile is linked to it yet. Ask the gym admin to add{' '}
+                    <span className="font-semibold text-paper">{me.profile.email}</span> to your trainer profile.
+                  </p>
+                  {photoControl}
+                </div>
+              )}
+            </section>
+          )}
 
           {/* Profile */}
+          {!isTrainerOnly ? (
           <section className="card p-6" data-guide-id="account-profile">
             <p className="kicker">Profile</p>
+            <div className="mt-4">{photoControl}</div>
             <form
               className="mt-4 grid gap-4 sm:grid-cols-2"
               onSubmit={(e) => {
@@ -646,17 +915,20 @@ export default function AccountClient() {
               </div>
             </form>
           </section>
+          ) : null}
         </>
       ) : null}
 
-      <div className="flex flex-wrap gap-3">
-        <Link href="/membership" className="btn btn-ghost px-5 py-2.5 text-sm">
-          Membership details <ArrowRight size={15} aria-hidden />
-        </Link>
-        <Link href="/trial" className="btn btn-ghost px-5 py-2.5 text-sm">
-          Book a free trial
-        </Link>
-      </div>
+      {!isTrainerOnly ? (
+        <div className="flex flex-wrap gap-3">
+          <Link href="/membership" className="btn btn-ghost px-5 py-2.5 text-sm">
+            Membership details <ArrowRight size={15} aria-hidden />
+          </Link>
+          <Link href="/trial" className="btn btn-ghost px-5 py-2.5 text-sm">
+            Book a free trial
+          </Link>
+        </div>
+      ) : null}
     </div>
   );
 }

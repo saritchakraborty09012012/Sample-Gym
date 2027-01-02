@@ -14,8 +14,10 @@ import {
   adminLeadUpdateSchema,
   adminMembershipUpdateSchema,
   adminPlanUpdateSchema,
+  adminOfferUpdateSchema,
   adminAddSchema,
   adminUpdateSchema,
+  trainerSchema,
   siteUpdateSchema,
   memberActionSchema,
   offlinePaymentSchema,
@@ -42,36 +44,6 @@ const enquiryUpdateSchema = z.object({
   id: z.string().uuid(),
   status: z.enum(['new', 'in_progress', 'resolved', 'closed']),
 });
-const offerUpdateSchema = z.object({
-  id: z.string().uuid().optional().or(z.literal('')),
-  slug: z
-    .string()
-    .trim()
-    .max(80)
-    .regex(/^$|^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug can use lowercase letters, numbers and hyphens only')
-    .optional(),
-  title: z.string().trim().min(2).max(120),
-  description: z.string().max(1000).optional().or(z.literal('')),
-  price_inr: z.number().int().min(0).max(5000000).nullable().optional(),
-  duration_months: z.number().int().min(1).max(60).nullable().optional(),
-  inclusions: z.array(z.string().max(200)).max(12).optional(),
-  terms_notes: z.string().max(2000).optional().or(z.literal('')),
-  valid_from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional().or(z.literal('')),
-  valid_to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional().or(z.literal('')),
-  active: z.boolean().optional(),
-  terms_status: z.enum(['VERIFIED', 'TERMS_PENDING']).optional(),
-});
-const trainerSchema = z.object({
-  id: z.string().uuid().optional().or(z.literal('')),
-  name: z.string().trim().min(2).max(100),
-  role_title: z.string().trim().max(100).optional().or(z.literal('')),
-  specializations: z.array(z.string().max(80)).max(10).optional(),
-  bio: z.string().max(1200).optional().or(z.literal('')),
-  photo_url: z.string().trim().max(500).optional().or(z.literal('')),
-  verified: z.boolean(),
-  active: z.boolean(),
-  sort_order: z.number().int().min(0).max(999).optional(),
-});
 const gallerySchema = z.object({
   id: z.string().uuid().optional().or(z.literal('')),
   title: z.string().trim().min(2).max(160),
@@ -94,6 +66,7 @@ function adminInfo(user: AdminUser) {
     id: user.id,
     email: user.email,
     name: user.full_name,
+    photo_url: user.photoUrl || null,
     is_super_admin: user.admin.is_super_admin,
     permissions: user.admin.permissions,
   };
@@ -211,14 +184,14 @@ export async function GET(req: Request, ctx: { params: Promise<{ resource: strin
         if (!can(admin, 'plans.view')) return denied();
         return json({
           ok: true,
-          rows: await sql`select id, slug, name, description, duration_months, price_inr, joining_fee_inr, features, pt_included, seats_total, seats_sold, valid_from::text, valid_to::text, auto_renew, active, terms_status, terms_notes, sort_order from public.membership_plans order by sort_order asc, created_at asc`,
+          rows: await sql`select id, slug, name, description, duration_months, price_inr, joining_fee_inr, features, pt_included, seats_total, seats_sold, valid_from::text, valid_to::text, auto_renew, active, terms_status, terms_notes, sort_order, publish_at::text from public.membership_plans order by sort_order asc, created_at asc`,
         });
       }
       case 'offers': {
         if (!can(admin, 'offers.view')) return denied();
         return json({
           ok: true,
-          rows: await sql`select id, slug, title, description, price_inr, duration_months, inclusions, terms_notes, valid_from::text, valid_to::text, active, terms_status, created_at::text from public.offers order by created_at desc`,
+          rows: await sql`select id, slug, title, description, price_inr, duration_months, inclusions, terms_notes, valid_from::text, valid_to::text, active, terms_status, publish_at::text, created_at::text from public.offers order by created_at desc`,
         });
       }
       case 'members': {
@@ -231,7 +204,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ resource: strin
         return json({
           ok: true,
           rows: await sql`
-            select r.id, r.email, r.full_name, r.phone, r.date_of_birth::text, r.status, r.user_id, r.added_by_email,
+            select r.id, r.email, r.full_name, r.phone, r.photo_url, r.date_of_birth::text, r.status, r.user_id, r.added_by_email,
                    r.claimed_at::text, r.removed_at::text, r.removed_by_email, r.restore_until::text, r.created_at::text,
                    lm.plan_name, lm.membership_status, lm.expiry_date::text as expiry_date
             from public.account_registry r
@@ -266,7 +239,13 @@ export async function GET(req: Request, ctx: { params: Promise<{ resource: strin
         if (!can(admin, 'trainers.view')) return denied();
         return json({
           ok: true,
-          rows: await sql`select id, name, role_title, specializations, bio, photo_url, verified, active, sort_order, created_at::text from public.trainers order by sort_order asc, created_at asc`,
+          rows: await sql`
+            select t.id, t.name, t.role_title, t.specializations, t.bio, t.photo_url, t.email, t.user_id,
+                   t.verified, t.active, t.sort_order, t.created_at::text,
+                   ar.status as admin_status, ar.is_super_admin as admin_is_super, ar.permissions as admin_permissions
+            from public.trainers t
+            left join public.account_registry ar on lower(ar.email) = lower(t.email) and ar.kind = 'admin' and ar.status in ('pending', 'active')
+            order by t.sort_order asc, t.created_at asc`,
         });
       }
       case 'gallery': {
@@ -296,9 +275,10 @@ export async function GET(req: Request, ctx: { params: Promise<{ resource: strin
             created_at: string;
             is_super_admin: boolean;
             permissions: unknown;
+            photo_url: string | null;
           }[]
         >`
-          select id, user_id, email, full_name, status, claimed_at::text, created_at::text, is_super_admin, permissions
+          select id, user_id, email, full_name, photo_url, status, claimed_at::text, created_at::text, is_super_admin, permissions
           from public.account_registry
           where kind = 'admin' and status in ('pending', 'active')
           order by is_super_admin desc, created_at asc
@@ -310,6 +290,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ resource: strin
             user_id: r.user_id,
             email: r.email,
             full_name: r.full_name,
+            photo_url: r.photo_url,
             status: r.status,
             created_at: r.created_at,
             claimed_at: r.claimed_at,
@@ -480,13 +461,24 @@ export async function POST(req: Request, ctx: { params: Promise<{ resource: stri
         const parsed = adminPlanUpdateSchema.safeParse(body);
         if (!parsed.success) return json({ ok: false, error: parsed.error.issues[0]?.message || 'Invalid plan' }, 400);
         const d = parsed.data;
-        const existing = await sql<{ id: string; price_inr: number | null; duration_months: number | null; active: boolean; terms_status: string }[]>`
-          select id, price_inr, duration_months, active, terms_status from public.membership_plans where slug = ${d.slug} limit 1`;
+        const existing = await sql<
+          { id: string; price_inr: number | null; duration_months: number | null; active: boolean; terms_status: string; publish_at: Date | null }[]
+        >`
+          select id, price_inr, duration_months, active, terms_status, publish_at from public.membership_plans where slug = ${d.slug} limit 1`;
         const prev = existing[0];
         const nextPrice = d.price_inr === undefined ? (prev ? prev.price_inr : null) : d.price_inr;
         const nextDuration = d.duration_months === undefined ? (prev ? prev.duration_months : null) : d.duration_months;
         const nextActive = d.active === undefined ? (prev ? prev.active : false) : d.active;
         const nextTerms = d.terms_status === undefined ? (prev ? prev.terms_status : 'TERMS_PENDING') : d.terms_status;
+        // D-063: scheduled public release (blank/null = publish as soon as the plan is active).
+        const nextPublish =
+          d.publish_at === undefined
+            ? prev?.publish_at
+              ? new Date(prev.publish_at).toISOString()
+              : null
+            : d.publish_at
+              ? new Date(d.publish_at).toISOString()
+              : null;
         // Integrity: a plan can only be publicly active when its price, duration and terms are confirmed.
         if (nextActive && nextTerms !== 'VERIFIED') {
           return json({ ok: false, error: 'Mark the terms as VERIFIED before making this plan active.' }, 400);
@@ -511,6 +503,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ resource: stri
                 auto_renew = ${d.auto_renew ?? false},
                 active = ${nextActive},
                 terms_status = ${nextTerms},
+                publish_at = ${nextPublish},
                 updated_at = now()
               where slug = ${d.slug}
               returning id, slug, name, active, terms_status, price_inr, duration_months`;
@@ -520,10 +513,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ resource: stri
             }
             rows = await sql`
               insert into public.membership_plans
-                (slug, name, description, duration_months, price_inr, joining_fee_inr, features, pt_included, seats_total, active, terms_status)
+                (slug, name, description, duration_months, price_inr, joining_fee_inr, features, pt_included, seats_total, active, terms_status, publish_at)
               values
                 (${d.slug}, ${d.name}, ${d.description || null}, ${nextDuration}, ${nextPrice}, ${d.joining_fee_inr ?? null},
-                 ${sql.json(features as never)}, ${d.pt_included ?? false}, ${d.seats_total ?? null}, ${nextActive}, ${nextTerms})
+                 ${sql.json(features as never)}, ${d.pt_included ?? false}, ${d.seats_total ?? null}, ${nextActive}, ${nextTerms}, ${nextPublish})
               returning id, slug, name, active, terms_status, price_inr, duration_months`;
           }
         } catch (err) {
@@ -553,6 +546,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ resource: stri
           terms_status: nextTerms,
           price_inr: nextPrice,
           duration_months: nextDuration,
+          publish_at: nextPublish,
           autopay_reset: autopayReset,
         });
         return json({
@@ -566,11 +560,14 @@ export async function POST(req: Request, ctx: { params: Promise<{ resource: stri
       }
       case 'offers': {
         if (!can(admin, 'offers.edit')) return denied();
-        const parsed = offerUpdateSchema.safeParse(body);
+        const parsed = adminOfferUpdateSchema.safeParse(body);
         if (!parsed.success) return json({ ok: false, error: parsed.error.issues[0]?.message || 'Invalid offer' }, 400);
         const d = parsed.data;
         const active = d.active ?? false;
         const terms = d.terms_status ?? 'TERMS_PENDING';
+        // D-063: scheduled public release (blank/null = publish as soon as the offer is active).
+        const publishAt = d.publish_at ? new Date(d.publish_at).toISOString() : null;
+        const cleanedInclusions = (d.inclusions || []).map((s) => s.trim()).filter(Boolean);
         if (active && terms !== 'VERIFIED') {
           return json({ ok: false, error: 'Mark the terms as VERIFIED before publishing an offer.' }, 400);
         }
@@ -586,12 +583,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ resource: stri
                 description = ${d.description || null},
                 price_inr = ${d.price_inr ?? null},
                 duration_months = ${d.duration_months ?? null},
-                inclusions = ${sql.json((d.inclusions || []) as never)},
+                inclusions = ${sql.json(cleanedInclusions as never)},
                 terms_notes = ${d.terms_notes || null},
                 valid_from = ${d.valid_from || null},
                 valid_to = ${d.valid_to || null},
                 active = ${active},
                 terms_status = ${terms},
+                publish_at = ${publishAt},
                 updated_at = now()
               where id = ${d.id} returning id, slug, title, active, terms_status`;
           } else {
@@ -599,10 +597,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ resource: stri
             if (!slug) return json({ ok: false, error: 'Enter a slug for the offer.' }, 400);
             rows = await sql`
               insert into public.offers
-                (slug, title, description, price_inr, duration_months, inclusions, terms_notes, valid_from, valid_to, active, terms_status)
+                (slug, title, description, price_inr, duration_months, inclusions, terms_notes, valid_from, valid_to, active, terms_status, publish_at)
               values
                 (${slug}, ${d.title}, ${d.description || null}, ${d.price_inr ?? null}, ${d.duration_months ?? null},
-                 ${sql.json((d.inclusions || []) as never)}, ${d.terms_notes || null}, ${d.valid_from || null}, ${d.valid_to || null}, ${active}, ${terms})
+                 ${sql.json(cleanedInclusions as never)}, ${d.terms_notes || null}, ${d.valid_from || null}, ${d.valid_to || null}, ${active}, ${terms}, ${publishAt})
               returning id, slug, title, active, terms_status`;
           }
         } catch (err) {
@@ -610,7 +608,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ resource: stri
           throw err;
         }
         if (!rows[0]) return json({ ok: false, error: 'Offer not found' }, 404);
-        await audit(d.id ? 'offer.updated' : 'offer.created', 'offers', rows[0].id, { slug: rows[0].slug, active, terms_status: terms });
+        await audit(d.id ? 'offer.updated' : 'offer.created', 'offers', rows[0].id, { slug: rows[0].slug, active, terms_status: terms, publish_at: publishAt });
         return json({ ok: true, row: rows[0] });
       }
       case 'memberships': {
@@ -868,10 +866,12 @@ export async function POST(req: Request, ctx: { params: Promise<{ resource: stri
           }
           const fullName = (d.full_name || '').trim() || null;
           const phone = (d.phone || '').trim() || null;
+          // D-061: optional profile photo uploaded by the admin (copied to the profile when the member sets up their login).
+          const photoUrl = (d.photo_url || '').trim() || null;
           const rows = await sql<{ id: string }[]>`
-            insert into public.account_registry (email, kind, full_name, phone, status, added_by, added_by_email)
-            values (${email}, 'member', ${fullName}, ${phone}, 'pending', ${admin.id}, ${admin.email}) returning id`;
-          await audit('member.added_to_registry', 'account_registry', rows[0].id, { email, full_name: fullName, phone });
+            insert into public.account_registry (email, kind, full_name, phone, photo_url, status, added_by, added_by_email)
+            values (${email}, 'member', ${fullName}, ${phone}, ${photoUrl}, 'pending', ${admin.id}, ${admin.email}) returning id`;
+          await audit('member.added_to_registry', 'account_registry', rows[0].id, { email, full_name: fullName, phone, has_photo: Boolean(photoUrl) });
           return json({
             ok: true,
             id: rows[0].id,
@@ -887,6 +887,20 @@ export async function POST(req: Request, ctx: { params: Promise<{ resource: stri
           where id = ${d.id} and kind = 'member' limit 1`;
         const target = found[0];
         if (!target) return json({ ok: false, error: 'Member not found.' }, 404);
+
+        if (d.action === 'set_photo') {
+          // D-061: admin sets or removes the optional profile photo of a member.
+          const photoUrl = (d.photo_url || '').trim() || null;
+          await sql`update public.account_registry set photo_url = ${photoUrl}, updated_at = now() where id = ${target.id}`;
+          if (target.user_id) {
+            await sql`update public.profiles set photo_url = ${photoUrl}, updated_at = now() where id = ${target.user_id}`;
+          }
+          await audit(photoUrl ? 'member.photo_updated' : 'member.photo_removed', 'account_registry', target.id, {
+            email: target.email,
+            user_id: target.user_id,
+          });
+          return json({ ok: true, id: target.id, photo_url: photoUrl, message: photoUrl ? 'Profile photo saved.' : 'Profile photo removed.' });
+        }
 
         if (d.action === 'remove') {
           if (target.status === 'removed') return json({ ok: false, error: 'This member is already removed.' }, 409);
@@ -1001,23 +1015,231 @@ export async function POST(req: Request, ctx: { params: Promise<{ resource: stri
         if (!parsed.success) return json({ ok: false, error: parsed.error.issues[0]?.message || 'Invalid trainer' }, 400);
         const d = parsed.data;
         if (d.verified && !d.bio) return json({ ok: false, error: 'Add a short verified bio before verifying a trainer profile.' }, 400);
+
+        // D-061: optional login email + optional "Add to admin" access.
+        //   email blank                -> public trainer profile only (no login)
+        //   email set, Add to admin OFF -> trainer-only login (account_registry.kind = 'trainer')
+        //   email set, Add to admin ON  -> normal admin invite (account_registry.kind = 'admin'), same rules as Admins tab
+        const email = normalizeEmail(d.email || '');
+        const wantAdmin = Boolean(d.add_to_admin) && Boolean(email);
+        if (d.add_to_admin && !email) {
+          return json({ ok: false, error: 'Enter an email address to give this trainer admin access.' }, 400);
+        }
+
+        type TrainerRow = { id: string; email: string | null; user_id: string | null };
+        let prev: TrainerRow | undefined;
         if (d.id) {
-          const rows = await sql`
+          const rows = await sql<TrainerRow[]>`select id, email, user_id from public.trainers where id = ${d.id} limit 1`;
+          prev = rows[0];
+          if (!prev) return json({ ok: false, error: 'Trainer not found' }, 404);
+        }
+        const prevEmail = normalizeEmail(prev?.email || '');
+        if (email) {
+          const dup = await sql<{ id: string }[]>`
+            select id from public.trainers
+            where lower(email) = ${email} and id <> ${prev?.id ?? '00000000-0000-0000-0000-000000000000'}::uuid limit 1`;
+          if (dup[0]) return json({ ok: false, error: 'Another trainer profile already uses this email address.' }, 409);
+        }
+
+        type RegRow = {
+          id: string;
+          email: string;
+          kind: string;
+          status: string;
+          user_id: string | null;
+          is_super_admin: boolean;
+          permissions: unknown;
+          photo_url: string | null;
+          full_name: string | null;
+        };
+        const registryFor = async (addr: string): Promise<RegRow | undefined> => {
+          if (!addr) return undefined;
+          const rows = await sql<RegRow[]>`
+            select id, email, kind, status, user_id, is_super_admin, permissions, photo_url, full_name
+            from public.account_registry where email = ${addr} limit 1`;
+          return rows[0];
+        };
+        const reg = await registryFor(email);
+        const prevReg = prevEmail && prevEmail !== email ? await registryFor(prevEmail) : undefined;
+
+        // Changing / clearing the email of an existing trainer login.
+        if (prevEmail !== email && prevReg) {
+          if (prevReg.status === 'active' || prevReg.user_id) {
+            if (prevReg.kind === 'admin') {
+              return json({ ok: false, error: 'This trainer is linked to an admin account. Change their email from the Admins tab instead.' }, 409);
+            }
+            return json({ ok: false, error: 'This trainer has already created their login. Their sign-in email cannot be changed here.' }, 409);
+          }
+          if (prevReg.status === 'pending') {
+            // Unclaimed invite for the old address: remove it so the old email cannot claim a login.
+            await sql`delete from public.account_registry where id = ${prevReg.id}`;
+            await audit('trainer.invite_moved', 'account_registry', prevReg.id, { old_email: prevReg.email, new_email: email || null, kind: prevReg.kind });
+          }
+        }
+
+        if (reg && reg.status === 'removed') {
+          return json({ ok: false, error: 'This email belongs to a removed account. Use a different email.' }, 409);
+        }
+        if (reg && reg.kind === 'member' && email) {
+          return json({ ok: false, error: 'This email already belongs to a member account. Use a different email for the trainer login.' }, 409);
+        }
+
+        const actorIsSuper = admin.admin.is_super_admin;
+        const actorPerms = admin.admin.permissions;
+        let nextUserId: string | null = reg?.user_id ?? null;
+        let accessMessage = '';
+        let accessMode: 'none' | 'trainer' | 'admin' = email ? 'trainer' : 'none';
+        let createdInvite = false;
+        let upgradedToAdmin = false;
+        let downgradedFromAdmin = false;
+
+        if (email && reg && reg.kind === 'admin' && wantAdmin) {
+          // Already an admin: keep their existing access; permissions are managed in the Admins tab.
+          accessMode = 'admin';
+          accessMessage = `Trainer saved. ${email} already has admin access — manage their permissions in the Admins tab.`;
+        } else if (email && wantAdmin) {
+          // Granting admin access (new invite or trainer -> admin upgrade): mirror the Admins tab "add" rules.
+          if (!can(admin, 'admins.manage')) {
+            return json({ ok: false, error: 'You need the admin-management permission to give a trainer admin access.' }, 403);
+          }
+          const wantSuper = Boolean(d.is_super_admin);
+          if (wantSuper && !actorIsSuper) return json({ ok: false, error: 'Only a super admin can add another super admin.' }, 403);
+          let perms = d.permissions === undefined ? expandAdminPermissions(DEFAULT_ADMIN_PERMISSIONS) : expandAdminPermissions(d.permissions);
+          if (wantSuper) perms = [];
+          if (!wantSuper && !actorIsSuper) {
+            const extra = perms.filter((p) => !actorPerms.includes(p));
+            if (extra.length) return json({ ok: false, error: 'You can only grant permissions your own admin account has.' }, 403);
+          }
+          const fullName = d.name || reg?.full_name || email.split('@')[0];
+          accessMode = 'admin';
+          if (reg) {
+            // trainer account -> admin account (keeps the same login)
+            await sql.begin(async (tx) => {
+              await tx`
+                update public.account_registry
+                set kind = 'admin', is_super_admin = ${wantSuper}, permissions = ${tx.json(perms as never)},
+                    full_name = coalesce(nullif(${fullName}, ''), full_name), email = ${email},
+                    photo_url = coalesce(photo_url, ${d.photo_url || null}), updated_at = now()
+                where id = ${reg.id}`;
+              if (reg.user_id) {
+                await tx`update public.profiles set role = 'admin', updated_at = now() where id = ${reg.user_id}`;
+                await tx`
+                  insert into public.admin_permissions (admin_id, is_super_admin, permissions)
+                  values (${reg.user_id}, ${wantSuper}, ${tx.json(perms as never)})
+                  on conflict (admin_id) do update set is_super_admin = excluded.is_super_admin, permissions = excluded.permissions, updated_at = now()`;
+              }
+            });
+            upgradedToAdmin = true;
+            accessMessage = `Trainer saved. ${email} now has admin access${reg.status === 'active' ? '' : ' — they create their password at /admin/signup'}.`;
+            await audit(wantSuper ? 'admin.invite_super_added' : 'admin.invite_added', 'account_registry', reg.id, {
+              email,
+              is_super_admin: wantSuper,
+              permissions: wantSuper ? ['*'] : perms,
+              via: 'trainer_form',
+              upgraded_from: 'trainer',
+            });
+          } else {
+            const rows = await sql<{ id: string }[]>`
+              insert into public.account_registry
+                (email, kind, full_name, photo_url, is_super_admin, permissions, status, added_by, added_by_email)
+              values
+                (${email}, 'admin', ${fullName}, ${d.photo_url || null}, ${wantSuper}, ${sql.json(perms as never)}, 'pending', ${admin.id}, ${admin.email})
+              returning id`;
+            createdInvite = true;
+            nextUserId = null;
+            accessMessage = `Trainer saved. ${email} added as an admin — they can create their password at /admin/signup using this email.`;
+            await audit(wantSuper ? 'admin.invite_super_added' : 'admin.invite_added', 'account_registry', rows[0].id, {
+              email,
+              is_super_admin: wantSuper,
+              permissions: wantSuper ? ['*'] : perms,
+              via: 'trainer_form',
+            });
+          }
+        } else if (email && reg && reg.kind === 'admin' && !wantAdmin) {
+          // "Add to admin" turned OFF for an existing admin: remove admin access, keep the trainer login.
+          if (reg.user_id && reg.user_id === admin.id) {
+            return json({ ok: false, error: 'You cannot remove your own admin access from the trainer form.' }, 400);
+          }
+          if (reg.is_super_admin) {
+            if (!actorIsSuper) return json({ ok: false, error: 'Only a super admin can remove a super admin.' }, 403);
+            if (reg.status === 'active') {
+              const [{ count }] = await sql<{ count: number }[]>`
+                select count(*)::int as count from public.account_registry
+                where kind = 'admin' and status = 'active' and is_super_admin = true and id <> ${reg.id}`;
+              if (count < 1) return json({ ok: false, error: 'You cannot remove the last super admin.' }, 400);
+            }
+          }
+          await sql.begin(async (tx) => {
+            await tx`
+              update public.account_registry
+              set kind = 'trainer', is_super_admin = false, permissions = '[]'::jsonb, updated_at = now()
+              where id = ${reg.id}`;
+            if (reg.user_id) {
+              await tx`update public.profiles set role = 'trainer', updated_at = now() where id = ${reg.user_id}`;
+              await tx`delete from public.admin_permissions where admin_id = ${reg.user_id}`;
+            }
+          });
+          downgradedFromAdmin = true;
+          accessMode = 'trainer';
+          accessMessage = `Trainer saved. Admin access removed for ${email}; they now have a trainer-only login.`;
+          await audit('admin.removed', 'account_registry', reg.id, { email, via: 'trainer_form', user_id: reg.user_id });
+        } else if (email && !reg) {
+          // New login invite. kind depends on the "Add to admin" checkbox.
+          const rows = await sql<{ id: string }[]>`
+            insert into public.account_registry
+              (email, kind, full_name, photo_url, is_super_admin, permissions, status, added_by, added_by_email)
+            values
+              (${email}, 'trainer', ${d.name}, ${d.photo_url || null}, false, '[]'::jsonb, 'pending', ${admin.id}, ${admin.email})
+            returning id`;
+          createdInvite = true;
+          nextUserId = null;
+          accessMessage = `Trainer saved. ${email} can create a trainer login at /trainer using this email.`;
+          await audit('trainer.invite_added', 'account_registry', rows[0].id, { email, via: 'trainer_form' });
+        } else if (email && reg) {
+          // Existing trainer-only login (pending or active): link it.
+          accessMode = 'trainer';
+          accessMessage =
+            reg.status === 'active'
+              ? `Trainer saved. ${email} can sign in at /trainer.`
+              : `Trainer saved. ${email} can create a trainer login at /trainer using this email.`;
+        }
+
+        if (prev) {
+          const updated = await sql`
             update public.trainers set name = ${d.name}, role_title = ${d.role_title || null},
               specializations = ${sql.json((d.specializations || []) as never)}, bio = ${d.bio || null},
               photo_url = ${d.photo_url || null}, verified = ${d.verified}, active = ${d.active},
-              sort_order = ${d.sort_order ?? 0}, updated_at = now()
-            where id = ${d.id} returning id`;
-          if (!rows[0]) return json({ ok: false, error: 'Trainer not found' }, 404);
-          await audit('trainer.updated', 'trainers', d.id, { verified: d.verified, active: d.active });
-          return json({ ok: true, id: d.id });
+              sort_order = ${d.sort_order ?? 0}, email = ${email || null}, user_id = ${nextUserId}, updated_at = now()
+            where id = ${prev.id} returning id`;
+          if (!updated[0]) return json({ ok: false, error: 'Trainer not found' }, 404);
+          await audit('trainer.updated', 'trainers', prev.id, {
+            verified: d.verified,
+            active: d.active,
+            email: email || null,
+            access: accessMode,
+            upgraded_to_admin: upgradedToAdmin,
+            downgraded_from_admin: downgradedFromAdmin,
+          });
+          return json({
+            ok: true,
+            id: prev.id,
+            access: accessMode,
+            admin_changed: upgradedToAdmin || downgradedFromAdmin || createdInvite,
+            message: accessMessage || 'Trainer saved.',
+          });
         }
         const rows = await sql<{ id: string }[]>`
-          insert into public.trainers (name, role_title, specializations, bio, photo_url, verified, active, sort_order)
+          insert into public.trainers (name, role_title, specializations, bio, photo_url, verified, active, sort_order, email, user_id)
           values (${d.name}, ${d.role_title || null}, ${sql.json((d.specializations || []) as never)}, ${d.bio || null},
-                  ${d.photo_url || null}, ${d.verified}, ${d.active}, ${d.sort_order ?? 0}) returning id`;
-        await audit('trainer.created', 'trainers', rows[0].id, { verified: d.verified, active: d.active });
-        return json({ ok: true, id: rows[0].id });
+                  ${d.photo_url || null}, ${d.verified}, ${d.active}, ${d.sort_order ?? 0}, ${email || null}, ${nextUserId}) returning id`;
+        await audit('trainer.created', 'trainers', rows[0].id, {
+          verified: d.verified,
+          active: d.active,
+          email: email || null,
+          access: accessMode,
+          added_as_admin: wantAdmin,
+        });
+        return json({ ok: true, id: rows[0].id, access: accessMode, message: accessMessage || 'Trainer saved.' });
       }
       case 'gallery': {
         if (!can(admin, 'gallery.edit')) return denied();
@@ -1232,17 +1454,29 @@ export async function POST(req: Request, ctx: { params: Promise<{ resource: stri
             await audit('admin.invite_revoked', 'account_registry', target.id, { email: target.email });
             return json({ ok: true, message: `${target.email} admin invite removed.` });
           }
+          // D-061: an admin who is also a trainer keeps a trainer-only login; everyone else becomes a member.
+          const trainerRows = await sql<{ id: string }[]>`
+            select id from public.trainers
+            where user_id = ${target.user_id} or (user_id is null and lower(email) = lower(${target.email})) limit 1`;
+          const nextKind = trainerRows[0] ? 'trainer' : 'member';
           await sql.begin(async (tx) => {
-            await tx`update public.profiles set role = 'member', updated_at = now() where id = ${target.user_id}`;
+            await tx`update public.profiles set role = ${nextKind}, updated_at = now() where id = ${target.user_id}`;
             await tx`delete from public.admin_permissions where admin_id = ${target.user_id}`;
-            await tx`update public.account_registry set kind = 'member', is_super_admin = false, permissions = '[]'::jsonb, updated_at = now() where id = ${target.id}`;
+            await tx`update public.account_registry set kind = ${nextKind}, is_super_admin = false, permissions = '[]'::jsonb, updated_at = now() where id = ${target.id}`;
+            if (trainerRows[0]) {
+              await tx`update public.trainers set user_id = coalesce(user_id, ${target.user_id}), updated_at = now() where id = ${trainerRows[0].id}`;
+            }
           });
           await audit('admin.removed', 'account_registry', target.id, {
             email: target.email,
             was_super_admin: Boolean(target.is_super_admin),
             user_id: target.user_id,
+            downgraded_to: nextKind,
           });
-          return json({ ok: true, message: `${target.email} admin access removed.` });
+          return json({
+            ok: true,
+            message: trainerRows[0] ? `${target.email} admin access removed. They keep their trainer login at /trainer.` : `${target.email} admin access removed.`,
+          });
         }
 
         if (action === 'send_reset') {

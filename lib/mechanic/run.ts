@@ -829,6 +829,7 @@ export async function runMechanic(opts: { trigger: MechanicTrigger; actorEmail?:
       const plans = await sql<{ slug: string }[]>`
         select slug from public.membership_plans
         where active = true and terms_status = 'VERIFIED' and price_inr is not null and duration_months is not null
+          and (publish_at is null or publish_at <= now())
       `;
       await log('info', 'tool.content.plans', 'Checked verified public membership plans.', { plans: plans.length });
       if (!plans.length) {

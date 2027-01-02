@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import type { TransactionSql } from 'postgres';
 import { getSql } from './db';
 import { cancelRazorpaySubscription, getPaymentsMode, isSubscriptionAlreadyStoppedError } from './payments';
+import { phoneDigits10 } from './account-rules';
 
 export function addMonths(date: Date, months: number): Date {
   const d = new Date(date.getTime());
@@ -76,6 +77,60 @@ type MembershipRow = {
 /** Terminal membership states: a captured charge must never re-activate these (the gym closed/refunded the member). */
 const CLOSED_MEMBERSHIP_STATES = new Set(['cancelled', 'refunded']);
 const STOPPED_MANDATE_STATES = new Set(['cancel_at_cycle_end', 'cancelled', 'completed', 'halted']);
+
+/**
+ * D-064: every paid online purchase automatically adds the buyer to the member list.
+ * A guest checkout already carries the buyer's name, email and mobile number, so once the payment is
+ * captured and the membership activated we create (or refresh) a pending member invite in
+ * account_registry. The buyer only has to open /account/signup (pre-filled) and create a password.
+ * Admin-added registry rows, active accounts, removed accounts and admin/trainer accounts are never
+ * modified here; offline/desk memberships still get their email added by an admin in the Members tab.
+ */
+export async function ensureMemberInviteForPurchaseTx(tx: TransactionSql, membershipId: string): Promise<void> {
+  const rows = await tx<
+    { user_id: string | null; member_email: string | null; member_name: string | null; member_phone: string | null }[]
+  >`
+    select user_id, member_email, member_name, member_phone from public.memberships where id = ${membershipId} limit 1
+  `;
+  const m = rows[0];
+  if (!m || m.user_id) return;
+  const email = (m.member_email || '').trim().toLowerCase();
+  if (!email || email.length > 160 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
+  const fullName = (m.member_name || '').trim().slice(0, 80) || null;
+  const phone = phoneDigits10(m.member_phone || '') || null;
+
+  const existing = await tx<{ id: string; kind: string; status: string }[]>`
+    select id, kind, status from public.account_registry where email = ${email} limit 1 for update
+  `;
+  if (existing[0]) {
+    const e = existing[0];
+    // Keep an admin-added invite or an existing active account untouched; never revive a removed one.
+    if (e.kind !== 'member' || e.status !== 'pending') return;
+    await tx`
+      update public.account_registry
+      set full_name = coalesce(nullif(full_name, ''), ${fullName}),
+          phone = coalesce(nullif(phone, ''), ${phone}),
+          updated_at = now()
+      where id = ${e.id}
+    `;
+    return;
+  }
+
+  const inserted = await tx<{ id: string }[]>`
+    insert into public.account_registry (email, kind, full_name, phone, status, added_by_email)
+    values (${email}, 'member', ${fullName}, ${phone}, 'pending', 'system:online_payment')
+    on conflict (email) do nothing
+    returning id
+  `;
+  if (inserted[0]) {
+    await tx`
+      insert into public.audit_logs (actor_email, action, entity, entity_id, details)
+      values ('system:payments', 'member.auto_added_from_payment', 'account_registry', ${inserted[0].id}, ${
+        tx.json({ email, membership_id: membershipId, source: 'online_payment' } as never)
+      })
+    `;
+  }
+}
 
 /**
  * D-045 - single rule for what a captured payment does to a membership:
@@ -188,6 +243,10 @@ async function applyPaymentToMembership(
       update public.leads set status = 'active', updated_at = now()
       where id = (select lead_id from public.memberships where id = ${membership.id})
     `;
+  }
+  // D-064: a paid guest purchase becomes a pending member invite in the same transaction.
+  if (!membership.user_id) {
+    await ensureMemberInviteForPurchaseTx(tx, membership.id);
   }
   return { applied: true, staleSubscriptionId };
 }

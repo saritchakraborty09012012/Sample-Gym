@@ -338,4 +338,4 @@ npm run whatsapp:start      # production webhook server (needs services/whatsapp
 3. If quality sign-off matters, commission fresh blind judgments for the rebuilt artwork panel and any asset the owner wants raised toward the 86 gate.
 4. On explicit publish approval, deploy and re-run `node qa/tools/mobile-shots.mjs all` against the deployed URL.
 
-_Last updated: 2027-01-02 (D-060 help-offer layout + D-059 Guide screen share + D-058 hydration fix live; prior D-052/D-053 WhatsApp agent activation-ready status retained above)._
+_Last updated: 2027-01-02 (D-061..D-064 profile photos, trainer accounts, dashboard table UX, Public switch/schedule, auto member from online payment live on code af27cd3+; D-060 help-offer layout + D-059 Guide screen share + D-058 hydration fix retained above)._

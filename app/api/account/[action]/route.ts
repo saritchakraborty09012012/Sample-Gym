@@ -53,10 +53,46 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
         `;
       }
       const profiles = await sql<
-        { id: string; email: string | null; full_name: string | null; phone: string | null; role: string; date_of_birth: string | null }[]
+        {
+          id: string;
+          email: string | null;
+          full_name: string | null;
+          phone: string | null;
+          role: string;
+          date_of_birth: string | null;
+          photo_url: string | null;
+        }[]
       >`
-        select id, email, full_name, phone, role, date_of_birth::text from public.profiles where id = ${user.id} limit 1
+        select id, email, full_name, phone, role, date_of_birth::text, photo_url from public.profiles where id = ${user.id} limit 1
       `;
+      // D-061: linked trainer profile (trainer-only logins and trainer + admin accounts).
+      const trainerRows = await sql<
+        {
+          id: string;
+          name: string;
+          role_title: string | null;
+          specializations: unknown;
+          bio: string | null;
+          photo_url: string | null;
+          email: string | null;
+          verified: boolean;
+          active: boolean;
+        }[]
+      >`
+        select id, name, role_title, specializations, bio, photo_url, email, verified, active
+        from public.trainers
+        where user_id = ${user.id}
+           or (user_id is null and ${user.email || ''} <> '' and lower(email) = lower(${user.email || ''}))
+        order by (user_id = ${user.id}) desc
+        limit 1
+      `;
+      const trainer = trainerRows[0]
+        ? {
+            ...trainerRows[0],
+            specializations: Array.isArray(trainerRows[0].specializations) ? (trainerRows[0].specializations as string[]) : [],
+          }
+        : null;
+      const isTrainerOnly = user.accountKind === 'trainer';
       const memberships = await sql`
         select m.id, m.plan_id, m.status, m.start_date::text, m.expiry_date::text, m.auto_renew, m.price_paid_inr,
                (m.razorpay_subscription_id is not null and coalesce(m.subscription_status, '') not in ('cancelled', 'completed', 'halted')) as has_subscription,
@@ -82,14 +118,17 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
            or p.membership_id in (select id from public.memberships where user_id = ${user.id})
         order by coalesce(p.paid_at, p.created_at) desc
       `;
-      const plans = await sql`
-        select id, slug, name, description, duration_months, price_inr, features, pt_included, sort_order
-        from public.membership_plans
-        where active = true and terms_status = 'VERIFIED' and price_inr is not null and duration_months is not null
-          and (valid_from is null or valid_from <= current_date)
-          and (valid_to is null or valid_to >= current_date)
-        order by sort_order asc, created_at asc
-      `;
+      const plans = isTrainerOnly
+        ? []
+        : await sql`
+            select id, slug, name, description, duration_months, price_inr, features, pt_included, sort_order
+            from public.membership_plans
+            where active = true and terms_status = 'VERIFIED' and price_inr is not null and duration_months is not null
+              and (publish_at is null or publish_at <= now())
+              and (valid_from is null or valid_from <= current_date)
+              and (valid_to is null or valid_to >= current_date)
+            order by sort_order asc, created_at asc
+          `;
       return json({
         ok: true,
         profile: profiles[0] || {
@@ -99,9 +138,14 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
           phone: user.phone,
           role: user.role,
           date_of_birth: null,
+          photo_url: user.photoUrl,
         },
-        memberships,
-        payments,
+        photo_url: profiles[0]?.photo_url || user.photoUrl || null,
+        account_kind: user.accountKind,
+        is_trainer: user.isTrainer || Boolean(trainer),
+        trainer,
+        memberships: isTrainerOnly ? [] : memberships,
+        payments: isTrainerOnly ? [] : payments,
         plans,
         payments_mode: getPaymentsMode(),
       });
@@ -116,8 +160,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
       }
       const parsed = profileSchema.safeParse(body);
       if (!parsed.success) return json({ ok: false, error: parsed.error.issues[0]?.message || 'Check your details' }, 400);
+      const roleForProfile = user.accountKind === 'trainer' ? 'trainer' : user.role;
       await sql`insert into public.profiles (id, email, full_name, phone, role)
-                values (${user.id}, ${user.email}, ${parsed.data.full_name}, ${parsed.data.phone}, 'member')
+                values (${user.id}, ${user.email}, ${parsed.data.full_name}, ${parsed.data.phone}, ${roleForProfile})
                 on conflict (id) do update set full_name = excluded.full_name, phone = excluded.phone, updated_at = now()`;
       return json({ ok: true });
     }
@@ -128,6 +173,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
         body = await req.json();
       } catch {
         return json({ ok: false, error: 'Invalid request body' }, 400);
+      }
+      if (user.accountKind === 'trainer') {
+        return json({ ok: false, code: 'not_member', error: 'Trainer logins do not have a membership. Contact the gym desk for membership help.' }, 403);
       }
       const parsed = requestPlanSchema.safeParse(body);
       if (!parsed.success) return json({ ok: false, error: 'Choose a valid plan.' }, 400);
@@ -142,9 +190,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
           terms_status: string;
           valid_from: string | null;
           valid_to: string | null;
+          publish_at: Date | null;
         }[]
       >`
-        select id, slug, name, duration_months, price_inr, active, terms_status, valid_from::text, valid_to::text
+        select id, slug, name, duration_months, price_inr, active, terms_status, valid_from::text, valid_to::text, publish_at
         from public.membership_plans where id = ${parsed.data.plan_id} limit 1`;
       const plan = plans[0];
       const today = istDate(new Date());
@@ -155,7 +204,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
         plan.price_inr !== null &&
         plan.duration_months !== null &&
         (!plan.valid_from || plan.valid_from <= today) &&
-        (!plan.valid_to || plan.valid_to >= today);
+        (!plan.valid_to || plan.valid_to >= today) &&
+        (!plan.publish_at || new Date(plan.publish_at).getTime() <= Date.now());
       if (!plan || !available) {
         return json({ ok: false, code: 'plan_unavailable', error: 'This plan is not open right now. Please call the gym desk.' }, 404);
       }

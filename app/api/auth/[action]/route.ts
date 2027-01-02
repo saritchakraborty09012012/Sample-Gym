@@ -3,7 +3,16 @@ import { getSql } from '@/lib/db';
 import { json } from '@/lib/http';
 import { getServiceSupabase } from '@/lib/supabase-admin';
 import { clientIp, limitedResponse, rateLimit } from '@/lib/rate-limit';
-import { ACCOUNT_KINDS, dobProblem, isValidEmail, normalizeEmail, passwordProblem, phoneDigits10 } from '@/lib/account-rules';
+import {
+  ACCOUNT_KINDS,
+  dobProblem,
+  isValidEmail,
+  normalizeEmail,
+  passwordProblem,
+  phoneDigits10,
+  wrongKindMessage,
+  type AccountKind,
+} from '@/lib/account-rules';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,9 +29,10 @@ const setupSchema = z.object({
 type RegistryRow = {
   id: string;
   email: string;
-  kind: 'admin' | 'member';
+  kind: AccountKind;
   full_name: string | null;
   phone: string | null;
+  photo_url: string | null;
   is_super_admin: boolean;
   permissions: unknown;
   status: 'pending' | 'active' | 'removed';
@@ -68,7 +78,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
       if (!isValidEmail(email)) return json({ ok: false, error: 'Enter a valid email address.' }, 400);
 
       const rows = await sql<RegistryRow[]>`
-        select id, email, kind, full_name, phone, is_super_admin, permissions, status, user_id, restore_until::text
+        select id, email, kind, full_name, phone, photo_url, is_super_admin, permissions, status, user_id, restore_until::text
         from public.account_registry where email = ${email} limit 1`;
       const row = rows[0];
       if (!row) return json({ ok: true, state: 'not_registered' });
@@ -91,21 +101,14 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
     if (pwErr) return json({ ok: false, error: pwErr }, 400);
 
     const rows = await sql<RegistryRow[]>`
-      select id, email, kind, full_name, phone, is_super_admin, permissions, status, user_id, restore_until::text
+      select id, email, kind, full_name, phone, photo_url, is_super_admin, permissions, status, user_id, restore_until::text
       from public.account_registry where email = ${email} limit 1`;
     const row = rows[0];
     if (!row) {
       return json({ ok: false, code: 'not_registered', error: 'This email is not registered yet. Ask the gym admin to add it first.' }, 403);
     }
     if (row.kind !== kind) {
-      return json(
-        {
-          ok: false,
-          code: 'wrong_kind',
-          error: kind === 'admin' ? 'This email is registered as a member account, not an admin.' : 'This email is registered as an admin account. Use the admin login.',
-        },
-        403,
-      );
+      return json({ ok: false, code: 'wrong_kind', error: wrongKindMessage(row.kind, kind) }, 403);
     }
     if (row.status === 'active' || row.user_id) {
       return json({ ok: false, code: 'already_active', error: 'This email already has an account. Please log in instead.' }, 409);
@@ -170,14 +173,15 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
 
         // The on_auth_user_created trigger inserts a member profile; upgrade it to the registered role.
         await tx`
-          insert into public.profiles (id, email, full_name, phone, role, date_of_birth)
-          values (${userId}, ${email}, ${fullName}, ${phoneForProfile}, ${kind}, ${dob})
+          insert into public.profiles (id, email, full_name, phone, role, date_of_birth, photo_url)
+          values (${userId}, ${email}, ${fullName}, ${phoneForProfile}, ${kind}, ${dob}, ${row.photo_url || null})
           on conflict (id) do update set
             email = excluded.email,
             full_name = coalesce(public.profiles.full_name, excluded.full_name),
             phone = coalesce(public.profiles.phone, excluded.phone),
             role = excluded.role,
             date_of_birth = excluded.date_of_birth,
+            photo_url = coalesce(public.profiles.photo_url, excluded.photo_url),
             updated_at = now()`;
 
         if (kind === 'admin') {
@@ -188,9 +192,16 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
             on conflict (admin_id) do update set is_super_admin = excluded.is_super_admin, permissions = excluded.permissions, updated_at = now()`;
         }
 
+        // D-061: link the trainer profile row by email (trainer-only or trainer + admin accounts).
+        await tx`
+          update public.trainers
+          set user_id = ${userId}, photo_url = coalesce(photo_url, ${row.photo_url || null}), updated_at = now()
+          where lower(email) = ${email} and user_id is null`;
+
+        const auditAction = kind === 'admin' ? 'admin.account_created' : kind === 'trainer' ? 'trainer.account_created' : 'member.account_created';
         await tx`
           insert into public.audit_logs (actor_id, actor_email, action, entity, entity_id, details)
-          values (${userId}, ${email}, ${kind === 'admin' ? 'admin.account_created' : 'member.account_created'}, 'account_registry', ${row.id},
+          values (${userId}, ${email}, ${auditAction}, 'account_registry', ${row.id},
                   ${tx.json({ kind, via: 'signup' } as never)})`;
       });
     } catch (err) {
