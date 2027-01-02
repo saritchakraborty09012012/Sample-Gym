@@ -8,7 +8,7 @@
   },
   "session": {
     "started": "2026-12-25",
-    "last_updated": "2027-01-02 (D-066 active-member payment block + D-067 7-day log retention built; typecheck 0, unit 335/335 in 29 files, build 0)",
+    "last_updated": "2027-01-02 (D-066 + D-067 pushed b01b3ee, docs eeb5bba, deployment live: health 200, new /api/cron/log-retention 401 without bearer, checkout guard message in live chunk; tsc 0, unit 335/335 in 29 files, build 0)",
     "current_task": "D-066 + D-067 (2027-01-02): (a) an active member is refused at /api/checkout (409 already_active, matched by email and user id) and any one-time capture for a still-covered member is auto-refunded via the D-056 path (reason membership_active); autopay cycle charges still stack the next term. (b) /api/account/request-plan returns blocked_active instead of a checkout redirect. (c) lib/retention.ts + /api/cron/log-retention (CRON_SECRET bearer, vercel.json 0 3 * * * UTC) delete rows older than 7 days from mechanic_findings, mechanic_logs, mechanic_runs, guide_logs, audit_logs, webhook_events (processed_at); business tables untouched."
   },
   "environment": {
@@ -1122,7 +1122,8 @@
       "fulfillment": "capturePaymentAndActivate -> AutoRefundReason membership_active -> queueAutoRefundTx (refund_pending, audit payment.captured_active_member_refused); autopay recordSubscriptionCharge unaffected",
       "ui": "CheckoutClient blockedActive alert + WhatsApp/Call buttons; AccountClient plan note",
       "verified": "tsc 0, vitest 335/335 in 29 files (payments.test.ts D-066 block, 4 tests), next build 0",
-      "not_verified": "live SQL guard against a real database; live Razorpay capture"
+      "not_verified": "live SQL guard against a real database; live Razorpay capture",
+      "live_check": "2027-01-02T08:25Z: deployed; live /api/checkout probe 400 validation, /checkout 200 and live client chunk contains \"You can buy a new plan once it expires\"; live /api/health 200 ok/db/supabase true paymentsMode razorpay. No live Razorpay capture was executed."
     },
     "log_retention_d067": {
       "retention_days": 7,
@@ -1142,7 +1143,8 @@
         "vercel.json"
       ],
       "verified": "tests/unit/retention.test.ts 6 tests (boundary, table list, auth 503/401, counts, 500 without leak); tsc 0; unit 335/335; build 0",
-      "not_verified": "the real DELETE against the live database and the Vercel Cron schedule (runs after deploy)"
+      "not_verified": "the real DELETE against the live database and the Vercel Cron schedule (runs after deploy)",
+      "live_check": "2027-01-02T08:25Z: deployed; GET https://club-t3-gym.vercel.app/api/cron/log-retention without bearer -> 401 {\"ok\":false,\"error\":\"Unauthorized\"} (route live, CRON_SECRET active); live /api/health 200. Exact-secret run / actual DELETE not executed from this machine."
     }
   },
   "open_blockers": [
