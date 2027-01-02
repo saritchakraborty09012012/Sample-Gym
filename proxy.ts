@@ -36,6 +36,14 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Scheduled GET endpoints can mutate data too, so never expose cron jobs on a preview deployment.
+  if (pathname.startsWith('/api/cron/')) {
+    return new NextResponse('Scheduled jobs are disabled in confidential previews.', {
+      status: 404,
+      headers: { 'Cache-Control': 'no-store' },
+    });
+  }
+
   // The preview is read-only: prevent forms, checkout, account changes, server actions,
   // webhooks and other mutations from touching the live gym backend.
   if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
