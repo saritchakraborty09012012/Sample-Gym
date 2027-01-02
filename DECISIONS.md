@@ -721,3 +721,10 @@ The launch requirements (still blank) are listed in `marketing/META_ADS.md` sect
 - The earlier edit attempt had overwritten the first question and left two untitled multiple-choice questions; fixed in the form editor (user's Chrome): first question set back to cash, both untitled questions turned into Short answer texts.
 - **Final published form (verified from the published form JSON, 7 questions, all Short answer, all required):** Amount Paid in Cash (?), Amount Transferred to account (?), Total Amount Paid (?), Club T3 GYM - Name & Signature, Role at the Gym, Link of the Site, NDE-NoirDemons - Signature (after payment). Editor shows "All changes saved".
 - No repo files changed for the form.
+
+
+## Off-repo - Canva "Club T3 GYM - Sheet of Features" page 4 Access bullet updated (2027-01-02)
+
+- Owner pointed out page 4 (section 5. Member Login & Account) still said the old gate: "Access: The gym adds the member's email from the admin panel. Sign-up is email-gated, so only emails added by the gym can create an account. The member then sets a password and date of birth."
+- Replaced in the Canva editor with: "Access: Paying online automatically adds the buyer to the member list, and sign-up opens with name, email and mobile pre-filled; the member sets a password and date of birth. Only offline memberships are added by the gym admin."
+- Verified: editor cloud button "All changes saved"; old wording no longer present anywhere in the doc; the only remaining Access bullet is the new one.

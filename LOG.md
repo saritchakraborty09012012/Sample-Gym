@@ -489,3 +489,5 @@ _Last updated: 2026-12-26 (after D-029)._
 
 - **D-065:** owner reported button borders not visible; `app/globals.css` (`--color-line`, `.card`, `.card-hover`) and `app/home.css` (`--t3-line`) changed from `#242a32` to `#3a4351`. tsc 0; vitest 325/325 in 28 files; build 0. Commit `0094b7a` pushed to `main`; live CSS chunks verified (`3a4351` present, `242a32` absent); live `/api/health` 200.
 - **Google Form (off-repo):** completed the owner's edits in the open Forms tab - fixed the overwritten first question, converted the two untitled multiple-choice questions to Short answer, added "Role at the Gym" and "Link of the Site" under the Club T3 GYM signature, all 7 questions required; published form JSON verified and "All changes saved".
+
+- **Canva doc (off-repo):** page 4 "5. Member Login & Account" Access bullet updated to match D-064 (online payment auto-adds the buyer, sign-up pre-filled, admin only adds offline members); editor shows "All changes saved"; old "email-gated" wording removed.

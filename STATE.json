@@ -8,7 +8,7 @@
   },
   "session": {
     "started": "2026-12-25",
-    "last_updated": "2027-01-02 (D-065 brighter line colour #3a4351 live on 0094b7a; D-061..D-064 committed 67b4eb8 + docs d8c51ba and pushed; Google Form payment/role/site-link fields finalised; typecheck 0, unit 325/325 in 28 files, build 0)",
+    "last_updated": "2027-01-02 (D-065 brighter line colour #3a4351 live on 0094b7a; D-061..D-064 committed 67b4eb8 + docs d8c51ba and pushed; Google Form payment/role/site-link fields finalised; typecheck 0, unit 325/325 in 28 files, build 0); Canva doc page 4 Access bullet updated for D-064",
     "current_task": "D-065 COMPLETE + LIVE (2027-01-02): --color-line/.card/.card-hover (app/globals.css) and --t3-line (app/home.css) changed #242a32 -> #3a4351 so admin button/tab/table borders and cards are visible on dark panels; commit 0094b7a pushed to main; live CSS chunks contain 3a4351 and no 242a32; live /api/health 200. Off-repo: Google Form (Sale & Support Agreement) finalised with 7 required Short-answer fields: Amount Paid in Cash (?), Amount Transferred to account (?), Total Amount Paid (?), Club T3 GYM - Name & Signature, Role at the Gym, Link of the Site, NDE-NoirDemons - Signature (after payment); verified from published form JSON."
   },
   "environment": {
@@ -1107,6 +1107,13 @@
         "NDE-NoirDemons - Signature (after payment)"
       ],
       "verified": "published form JSON (FB_PUBLIC_LOAD_DATA_) + editor All changes saved"
+    },
+    "canva_doc_2027_01_02": {
+      "doc": "Club T3 GYM - Sheet of Features (Canva)",
+      "page": 4,
+      "section": "5. Member Login & Account",
+      "change": "Access bullet now: Paying online automatically adds the buyer to the member list, and sign-up opens with name, email and mobile pre-filled; the member sets a password and date of birth. Only offline memberships are added by the gym admin.",
+      "verified": "editor cloud button \"All changes saved\"; old email-gated wording absent from doc"
     }
   },
   "open_blockers": [
