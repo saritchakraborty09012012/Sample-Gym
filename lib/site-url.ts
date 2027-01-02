@@ -31,7 +31,7 @@ export function resolveSiteUrl(env: NodeJS.ProcessEnv = process.env): string {
   // A confidential branch preview must canonicalize to its own deployment, never the live gym domain.
   if (env.PREVIEW_MODE === '1') {
     const previewHost = clean(env.VERCEL_URL || env.VERCEL_BRANCH_URL);
-    if (previewHost) return `https://${previewHost.replace(/^https?:\\/\\//i, '')}`;
+    if (previewHost) return previewHost.startsWith('http') ? previewHost : `https://${previewHost}`;
   }
 
   if (explicit && !isLocalHost(explicit)) return explicit;
