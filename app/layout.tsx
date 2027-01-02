@@ -52,7 +52,7 @@ export const metadata: Metadata = {
     description: 'Train. Transform. Thrive. 2nd floor, Shree Mansion, City Centre, Sector 4, Bokaro Steel City.',
     images: ['/images/og-cover.jpg'],
   },
-  robots: { index: true, follow: true },
+  robots: process.env.PREVIEW_MODE === '1' ? { index: false, follow: false, noarchive: true } : { index: true, follow: true },
   alternates: { canonical: '/' },
   icons: { icon: '/favicon.svg' },
 };
@@ -75,10 +75,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         {children}
-        <MetaPixel />
-        <ViewContentTracker />
-        <ConsentBanner />
-        {/* Global T3 Guide mascot + chat. Lives in the root layout so it persists across client navigations. */}
+        {process.env.PREVIEW_MODE !== '1' ? <MetaPixel /> : null}
+        {process.env.PREVIEW_MODE !== '1' ? <ViewContentTracker /> : null}
+        {process.env.PREVIEW_MODE !== '1' ? <ConsentBanner /> : null}
+        {/* T3 Guide remains visible in the client preview; preview chat uses a non-persistent demo responder. */}
         <GuideWidget />
         <noscript>
           {/* Without JavaScript the IntersectionObserver-driven .reveal cards would stay hidden. */}
