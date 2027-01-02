@@ -2,16 +2,18 @@ import { after } from 'next/server';
 import { z } from 'zod';
 import { json } from '@/lib/http';
 import { clientIp, limitedResponse, rateLimit } from '@/lib/rate-limit';
+import { SCREEN_IMAGE_MAX_CHARS, SCREEN_TEXT_MAX_CHARS } from '@/lib/guide/screen';
 import { answerGuideQuestion, persistGuideLog, resolveGuideRole } from '@/lib/guide/service';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
 
-const MAX_BODY_BYTES = 16 * 1024;
+// D-059: allows one downscaled JPEG screenshot (~100-400 KB) plus question/history/page text.
+const MAX_BODY_BYTES = 2 * 1024 * 1024;
 
 const chatSchema = z.object({
   message: z.string().trim().min(1).max(1000),
-  // Path/history are untrusted context only; any role/admin field in the body is ignored by design.
+  // Path/history/screen are untrusted context only; any role/admin field in the body is ignored by design.
   path: z.string().max(120).optional(),
   history: z
     .array(
@@ -22,6 +24,8 @@ const chatSchema = z.object({
     )
     .max(6)
     .optional(),
+  screenImage: z.string().max(SCREEN_IMAGE_MAX_CHARS).optional(),
+  screenText: z.string().max(SCREEN_TEXT_MAX_CHARS).optional(),
 });
 
 export async function POST(req: Request) {
@@ -61,6 +65,8 @@ export async function POST(req: Request) {
       message: parsed.data.message,
       path: parsed.data.path,
       history: parsed.data.history,
+      screenImage: parsed.data.screenImage,
+      screenText: parsed.data.screenText,
     });
     // Log every prompt/response after the response is sent so logging never slows the reply.
     after(() => persistGuideLog(result.log));

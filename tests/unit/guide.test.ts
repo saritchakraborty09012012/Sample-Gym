@@ -41,7 +41,8 @@ import { getModelChain } from '@/lib/guide/llm';
 function systemPromptFromLastCall(): string {
   const last = llmMock.calls[llmMock.calls.length - 1] || [];
   const sys = last.find((m) => m.role === 'system');
-  return sys ? sys.content : '';
+  if (!sys) return '';
+  return typeof sys.content === 'string' ? sys.content : sys.content.map((p) => (p.type === 'text' ? p.text : '')).join(' ');
 }
 
 function fakeUser(over: Partial<AuthUser>): AuthUser {

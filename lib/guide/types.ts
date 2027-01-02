@@ -54,4 +54,8 @@ export type GuideChatRequest = {
   message: string;
   path?: string;
   history?: { role: 'user' | 'assistant'; content: string }[];
+  /** D-059: screenshot captured from the screen the user explicitly chose to share (data URL, never stored). */
+  screenImage?: string;
+  /** D-059: visible page text snapshot sent with or without a screenshot. */
+  screenText?: string;
 };

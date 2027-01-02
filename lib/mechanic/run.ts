@@ -133,6 +133,7 @@ async function maybeAiSummary(
   const lines = issues
     .map((f) => `- [${f.status}/${f.severity}] ${f.title}: ${f.summary} Impact: ${f.impact} Action taken: ${f.action_taken}`)
     .join('\n');
+  const summaryPrompt = `Trigger: ${trigger}. Findings that are not healthy:\n${lines}`;
   const messages: LlmMessage[] = [
     {
       role: 'system',
@@ -141,10 +142,10 @@ async function maybeAiSummary(
     },
     {
       role: 'user',
-      content: `Trigger: ${trigger}. Findings that are not healthy:\n${lines}`,
+      content: summaryPrompt,
     },
   ];
-  await writeLog(sql, runId, { level: 'info', tool: 'ai.summary.prompt', message: messages[1].content.slice(0, 2400), data: { promptChars: messages[1].content.length, issueKeys: issues.map((i) => i.check_key) } }, logMemory);
+  await writeLog(sql, runId, { level: 'info', tool: 'ai.summary.prompt', message: summaryPrompt.slice(0, 2400), data: { promptChars: summaryPrompt.length, issueKeys: issues.map((i) => i.check_key) } }, logMemory);
   const result = await generateWithFallback<{ summary: string }>({
     messages,
     kind: 'mechanic',

@@ -9,8 +9,10 @@ import {
   ChevronRight,
   Copy,
   History as HistoryIcon,
+  MonitorUp,
   Pencil,
   Play,
+  ScreenShareOff,
   SquarePen,
   Trash2,
   Wrench,
@@ -31,6 +33,7 @@ import {
   type GuideHistorySession,
   type StoredGuideMessage,
 } from '@/lib/guide/history';
+import { SCREEN_IMAGE_MAX_CHARS } from '@/lib/guide/screen';
 import type { GuideAction, GuideChatResponse, GuideContextResponse, GuideEmotion, GuideRole, GuideTourStep } from '@/lib/guide/types';
 import Mascot from './Mascot';
 
@@ -67,8 +70,160 @@ const HEADER_NAV: Record<string, { id: string; label: string }> = {
 
 type ChatMsg = StoredGuideMessage;
 type ViewMode = 'chat' | 'history';
+type ScreenState = 'off' | 'requesting' | 'live' | 'denied' | 'unavailable';
 type TourState = { index: number; total: number };
 type HighlightBox = { x: number; y: number; w: number; h: number; label: string; annotation?: boolean; labelBelow?: boolean };
+
+/** D-059: screenshot captured from the screen the user chose to share. Never stored or logged. */
+const SCREEN_CAPTURE_MAX_WIDTH = 1280;
+const SCREEN_CAPTURE_MAX_CHARS = 1_350_000;
+const PAGE_TEXT_MAX_CHARS = 3000;
+const SCREEN_CAPTURE_TIMEOUT_MS = 4500;
+
+function stopMediaStream(stream: MediaStream | null): void {
+  if (!stream) return;
+  for (const track of stream.getTracks()) {
+    try {
+      track.stop();
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+/**
+ * D-059: compact snapshot of what is visibly on the current page, excluding the Guide panel itself.
+ * Only rendered text/labels are read - input values, passwords and hidden fields are never included.
+ */
+function collectVisiblePageText(): string {
+  if (typeof document === 'undefined' || typeof window === 'undefined' || !document.body) return '';
+  const parts: string[] = [];
+  let used = 0;
+  const push = (raw: string) => {
+    const clean = raw.replace(/\s+/g, ' ').trim();
+    if (clean.length < 2) return;
+    const clipped = clean.length > 260 ? `${clean.slice(0, 257)}...` : clean;
+    if (used + clipped.length > PAGE_TEXT_MAX_CHARS) return;
+    parts.push(clipped);
+    used += clipped.length + 1;
+  };
+  const heading = document.querySelector('h1');
+  if (heading) push(`Heading: ${heading.textContent || ''}`);
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let node = walker.nextNode();
+  let guard = 0;
+  while (node && used < PAGE_TEXT_MAX_CHARS && guard < 4500) {
+    guard += 1;
+    const text = node.nodeValue || '';
+    const parent = node.parentElement;
+    node = walker.nextNode();
+    if (!parent || !text.trim()) continue;
+    const tag = parent.tagName.toLowerCase();
+    if (tag === 'script' || tag === 'style' || tag === 'noscript' || tag === 'template' || tag === 'svg') continue;
+    if (parent.closest('.t3g-root')) continue;
+    if (parent.closest('[aria-hidden="true"]')) continue;
+    const check = (parent as Element & { checkVisibility?: (opts?: Record<string, boolean>) => boolean }).checkVisibility;
+    if (typeof check === 'function') {
+      if (!check.call(parent, { checkOpacity: true, checkVisibilityCSS: true })) continue;
+    } else {
+      const style = window.getComputedStyle(parent);
+      if (style.display === 'none' || style.visibility === 'hidden') continue;
+    }
+    push(text);
+  }
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && active !== document.body && !active.closest('.t3g-root')) {
+    const label = active.getAttribute('aria-label') || active.getAttribute('placeholder') || active.getAttribute('name') || '';
+    if (label) push(`Focused control: ${label}`);
+  }
+  const scrollMax = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+  const scrollPct = Math.round(Math.min(100, Math.max(0, (window.scrollY / scrollMax) * 100)));
+  const header = `Page ${window.location.pathname}${window.location.search} | viewport ${window.innerWidth}x${window.innerHeight} | scrolled ${scrollPct}%`;
+  return `${header}\n${parts.join(' | ')}`.slice(0, PAGE_TEXT_MAX_CHARS);
+}
+
+/** Grabs one downscaled JPEG frame from the active shared screen stream. */
+async function captureScreenFrame(stream: MediaStream): Promise<string | null> {
+  const track = stream.getVideoTracks()[0];
+  if (!track || track.readyState !== 'live') return null;
+  const video = document.createElement('video');
+  video.muted = true;
+  video.playsInline = true;
+  video.setAttribute('playsinline', '');
+  video.srcObject = stream;
+  try {
+    await new Promise<void>((resolve, reject) => {
+      let settled = false;
+      const cleanup = () => {
+        window.clearTimeout(timer);
+        window.clearInterval(poll);
+        video.removeEventListener('loadeddata', onReady);
+        video.removeEventListener('resize', onReady);
+      };
+      const finish = (ok: boolean) => {
+        if (settled) return;
+        if (!ok) {
+          settled = true;
+          cleanup();
+          reject(new Error('screen frame timeout'));
+          return;
+        }
+        settled = true;
+        cleanup();
+        resolve();
+      };
+      const onReady = () => {
+        if (video.videoWidth > 0 && video.videoHeight > 0 && video.readyState >= 2) finish(true);
+      };
+      const timer = window.setTimeout(() => finish(false), SCREEN_CAPTURE_TIMEOUT_MS);
+      const poll = window.setInterval(onReady, 80);
+      video.addEventListener('loadeddata', onReady);
+      video.addEventListener('resize', onReady);
+      try {
+        void video.play().catch(() => {});
+      } catch {
+        /* ignore */
+      }
+      onReady();
+    });
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+    if (!vw || !vh) return null;
+    const scale = Math.min(1, SCREEN_CAPTURE_MAX_WIDTH / vw);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(vw * scale));
+    canvas.height = Math.max(1, Math.round(vh * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    let quality = 0.72;
+    let out = canvas.toDataURL('image/jpeg', quality);
+    while (out.length > SCREEN_CAPTURE_MAX_CHARS && quality > 0.34) {
+      quality -= 0.1;
+      out = canvas.toDataURL('image/jpeg', quality);
+    }
+    if (out.length > SCREEN_CAPTURE_MAX_CHARS) {
+      const shrink = Math.sqrt(SCREEN_CAPTURE_MAX_CHARS / out.length) * 0.92;
+      const smaller = document.createElement('canvas');
+      smaller.width = Math.max(320, Math.round(canvas.width * shrink));
+      smaller.height = Math.max(180, Math.round(canvas.height * shrink));
+      const smallCtx = smaller.getContext('2d');
+      if (!smallCtx) return null;
+      smallCtx.drawImage(canvas, 0, 0, smaller.width, smaller.height);
+      out = smaller.toDataURL('image/jpeg', 0.55);
+    }
+    return out.startsWith('data:image/jpeg;base64,') && out.length <= SCREEN_IMAGE_MAX_CHARS ? out : null;
+  } catch {
+    return null;
+  } finally {
+    try {
+      video.pause();
+      video.srcObject = null;
+    } catch {
+      /* ignore */
+    }
+  }
+}
 
 function clamp(v: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, v));
@@ -302,6 +457,7 @@ export default function GuideWidget() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editText, setEditText] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [screenState, setScreenState] = useState<ScreenState>('off');
 
   const pathnameRef = useRef(pathname);
   const roleRef = useRef<GuideRole>('guest');
@@ -333,6 +489,12 @@ export default function GuideWidget() {
   const openRef = useRef(false);
   const nudgeIdxRef = useRef(0);
   const viewRef = useRef<ViewMode>('chat');
+  const screenStreamRef = useRef<MediaStream | null>(null);
+  const screenStateRef = useRef<ScreenState>('off');
+  const screenPromptedRef = useRef(false);
+  const screenRequestRef = useRef<Promise<boolean> | null>(null);
+  const screenShareTokenRef = useRef(0);
+  const unmountedRef = useRef(false);
 
   useEffect(() => {
     pathnameRef.current = pathname;
@@ -371,6 +533,85 @@ export default function GuideWidget() {
       emotionTimerRef.current = null;
     }
   }, []);
+
+  const setScreenStateSafe = useCallback((next: ScreenState) => {
+    screenStateRef.current = next;
+    setScreenState(next);
+  }, []);
+
+  /**
+   * D-059: stops the active screen share (or cancels a pending picker) immediately.
+   * Called on panel close, Stop button, track ended by the browser bar, and unmount.
+   */
+  const stopScreenShare = useCallback(
+    (nextState: ScreenState = 'off') => {
+      screenShareTokenRef.current += 1;
+      const stream = screenStreamRef.current;
+      screenStreamRef.current = null;
+      screenRequestRef.current = null;
+      stopMediaStream(stream);
+      setScreenStateSafe(nextState);
+    },
+    [setScreenStateSafe],
+  );
+
+  /**
+   * D-059: asks the browser for screen share. MUST be invoked synchronously from a user gesture
+   * (submit / button click) because getDisplayMedia only works with transient user activation.
+   */
+  const requestScreenShare = useCallback((): Promise<boolean> => {
+    if (screenStreamRef.current) return Promise.resolve(true);
+    if (screenRequestRef.current) return screenRequestRef.current;
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== 'function') {
+      setScreenStateSafe('unavailable');
+      return Promise.resolve(false);
+    }
+    screenPromptedRef.current = true;
+    screenShareTokenRef.current += 1;
+    const token = screenShareTokenRef.current;
+    setScreenStateSafe('requesting');
+    let request: Promise<MediaStream>;
+    try {
+      request = navigator.mediaDevices.getDisplayMedia({
+        video: { frameRate: { ideal: 8, max: 15 } },
+        audio: false,
+      });
+    } catch {
+      setScreenStateSafe('unavailable');
+      return Promise.resolve(false);
+    }
+    const wrapped = request
+      .then((stream) => {
+        if (unmountedRef.current || token !== screenShareTokenRef.current) {
+          stopMediaStream(stream);
+          return false;
+        }
+        screenStreamRef.current = stream;
+        for (const track of stream.getTracks()) {
+          track.addEventListener('ended', () => {
+            if (screenStreamRef.current !== stream) return;
+            screenStreamRef.current = null;
+            screenRequestRef.current = null;
+            setScreenStateSafe('off');
+          });
+        }
+        setScreenStateSafe('live');
+        return true;
+      })
+      .catch((err: unknown) => {
+        if (token !== screenShareTokenRef.current) return false;
+        const name = err && typeof err === 'object' && 'name' in err ? String((err as { name?: unknown }).name || '') : '';
+        if (name === 'NotAllowedError' || name === 'AbortError') setScreenStateSafe('denied');
+        else if (name === 'NotFoundError' || name === 'NotSupportedError' || name === 'TypeError') setScreenStateSafe('unavailable');
+        else setScreenStateSafe('off');
+        return false;
+      })
+      .finally(() => {
+        if (token === screenShareTokenRef.current) screenRequestRef.current = null;
+      });
+    screenRequestRef.current = wrapped;
+    return wrapped;
+  }, [setScreenStateSafe]);
 
   const setRoleSafe = useCallback((next: GuideRole) => {
     roleRef.current = next;
@@ -531,11 +772,18 @@ export default function GuideWidget() {
   }, [pathname, goIdle, setEmotion]);
 
   useEffect(() => {
+    unmountedRef.current = false;
     return () => {
+      unmountedRef.current = true;
       if (emotionTimerRef.current !== null) window.clearTimeout(emotionTimerRef.current);
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
       if (confirmDeleteTimerRef.current !== null) window.clearTimeout(confirmDeleteTimerRef.current);
       runSeqRef.current += 1;
+      // D-059: never leave a screen share running after the widget unmounts.
+      screenShareTokenRef.current += 1;
+      stopMediaStream(screenStreamRef.current);
+      screenStreamRef.current = null;
+      screenRequestRef.current = null;
     };
   }, []);
 
@@ -962,7 +1210,6 @@ export default function GuideWidget() {
       if (!text || busyRef.current) return;
       if (tourActiveRef.current) stopTour(false);
 
-      setView('chat');
       // D-051: editing a prompt keeps the messages before it, swaps in the edited prompt and asks again. Its old
       // reply and any later turns are dropped (the edit box warns about this before saving). A normal send appends.
       const editId = typeof opts?.editId === 'number' ? opts.editId : null;
@@ -971,6 +1218,22 @@ export default function GuideWidget() {
         editIndex = messagesRef.current.findIndex((m) => m.id === editId && m.role === 'user');
         if (editIndex < 0) return;
       }
+
+      // D-059: on the first question after opening, ask (from this user gesture) to see the screen like a
+      // screen share. If the browser/user declines, the question still goes through with the page text snapshot.
+      let sharePromise: Promise<boolean> | null = null;
+      if (
+        !screenPromptedRef.current &&
+        !screenStreamRef.current &&
+        typeof navigator !== 'undefined' &&
+        navigator.mediaDevices &&
+        typeof navigator.mediaDevices.getDisplayMedia === 'function'
+      ) {
+        const activation = navigator.userActivation;
+        if (!activation || activation.isActive) sharePromise = requestScreenShare();
+      }
+
+      setView('chat');
       const base = editId !== null ? messagesRef.current.slice(0, editIndex) : messagesRef.current;
       const history = base
         .filter((m) => !m.error)
@@ -1001,10 +1264,24 @@ export default function GuideWidget() {
 
       try {
         const token = getAuthToken();
+        // D-059: capture one screenshot from the shared screen (if permitted) plus a text snapshot of this page.
+        let screenImage: string | undefined;
+        if (sharePromise) await sharePromise;
+        if (screenStreamRef.current) {
+          const shot = await captureScreenFrame(screenStreamRef.current);
+          if (shot) screenImage = shot;
+        }
+        const screenText = collectVisiblePageText();
         const res = await fetch('/api/guide/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-          body: JSON.stringify({ message: text, path: pathnameRef.current, history }),
+          body: JSON.stringify({
+            message: text,
+            path: pathnameRef.current,
+            history,
+            ...(screenImage ? { screenImage } : {}),
+            ...(screenText ? { screenText } : {}),
+          }),
         });
         const out = (await res.json().catch(() => ({}))) as Partial<GuideChatResponse> & { error?: string };
         if (!res.ok || !out.ok || typeof out.reply !== 'string') {
@@ -1068,7 +1345,7 @@ export default function GuideWidget() {
         setBusy(false);
       }
     },
-    [cancelPendingActions, clearEmotionTimer, goIdle, performActions, refreshContext, saveCurrent, setEmotion, setMessagesSync, setRoleSafe, startTour, stopTour],
+    [cancelPendingActions, clearEmotionTimer, goIdle, performActions, refreshContext, requestScreenShare, saveCurrent, setEmotion, setMessagesSync, setRoleSafe, startTour, stopTour],
   );
 
   // Stable ref so the custom-event listener can call the latest sendMessage without re-subscribing.
@@ -1271,8 +1548,11 @@ export default function GuideWidget() {
 
   const closePanel = useCallback(() => {
     if (tourActiveRef.current) stopTour(false);
+    stopScreenShare();
+    // The next time the panel is opened, the first question asks to share the screen again.
+    screenPromptedRef.current = false;
     setOpen(false);
-  }, [stopTour]);
+  }, [stopScreenShare, stopTour]);
 
   // Allow other UI (for example a page CTA) to open the guide with an optional question.
   useEffect(() => {
@@ -1410,6 +1690,39 @@ export default function GuideWidget() {
     </div>
   ) : null;
 
+  // D-059: visible screen-share status/control, right where the user asks their question.
+  const screenBar =
+    screenState === 'live' ? (
+      <div className="t3g-screen-bar" data-live="true" data-testid="guide-screen-bar" data-screen-state="live">
+        <span className="t3g-screen-status" data-testid="guide-screen-status">
+          <span className="t3g-screen-dot" aria-hidden="true" />
+          Screen visible to Guide
+        </span>
+        <button type="button" className="t3g-screen-action" data-testid="guide-screen-stop" onClick={() => stopScreenShare()}>
+          <ScreenShareOff size={12} aria-hidden /> Stop
+        </button>
+      </div>
+    ) : (
+      <div className="t3g-screen-bar" data-live="false" data-testid="guide-screen-bar" data-screen-state={screenState}>
+        <button
+          type="button"
+          className="t3g-screen-action t3g-screen-action-soft"
+          data-testid="guide-screen-share"
+          disabled={screenState === 'requesting'}
+          onClick={() => void requestScreenShare()}
+        >
+          <MonitorUp size={12} aria-hidden /> {screenState === 'requesting' ? 'Waiting for screen...' : 'Share screen'}
+        </button>
+        <span className="t3g-screen-note" data-testid="guide-screen-note">
+          {screenState === 'unavailable'
+            ? "Screen share isn't available in this browser - I can still read this page."
+            : screenState === 'denied'
+              ? 'Screen not shared - I can still read this page.'
+              : 'Optional: let me see your screen, like a screen share.'}
+        </span>
+      </div>
+    );
+
   const composer = (
     <form
       className="t3g-form"
@@ -1431,7 +1744,7 @@ export default function GuideWidget() {
           }
         }}
         rows={1}
-        placeholder={role === 'admin' ? 'Ask about the admin panel or Mechanic…' : 'Ask about plans, timings, trials…'}
+        placeholder={role === 'admin' ? 'Ask about the admin panel, Mechanic or this screen…' : 'Ask about plans, trials, or what is on your screen…'}
         maxLength={1000}
         autoComplete="off"
         enterKeyHint="send"
@@ -1563,6 +1876,7 @@ export default function GuideWidget() {
                 )}
               </div>
             )}
+            {screenState === 'live' || (!tourActive && view === 'chat') ? screenBar : null}
             {composer}
           </div>
         </section>
@@ -1641,6 +1955,8 @@ export default function GuideWidget() {
               </button>
             </div>
           </header>
+
+          {screenState === 'live' || (!tourActive && view === 'chat') ? screenBar : null}
 
           {view === 'history' ? (
             <div className="t3g-history" data-testid="guide-history-view">
