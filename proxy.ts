@@ -32,7 +32,12 @@ export function proxy(request: NextRequest) {
   if (process.env.PREVIEW_MODE !== '1') return NextResponse.next();
 
   const { pathname } = request.nextUrl;
-  if (isPublicAsset(pathname) || isInvitationPage(pathname) || pathname === '/api/preview/redeem') {
+  if (
+    isPublicAsset(pathname) ||
+    isInvitationPage(pathname) ||
+    pathname === '/api/preview/redeem' ||
+    (pathname === '/api/guide/chat' && request.method === 'POST')
+  ) {
     return NextResponse.next();
   }
 
