@@ -1,8 +1,12 @@
 import crypto from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  activeMembershipMessage,
   autopayPeriodForMonths,
   checkoutPurpose,
+  formatMembershipDate,
+  isActiveMembership,
+  shouldRefundActiveMemberPayment,
   getPaymentsMode,
   hmacHex,
   isSubscriptionAlreadyStoppedError,
@@ -166,6 +170,77 @@ describe('checkoutPurpose', () => {
     expect(checkoutPurpose(false, true)).toBe('new');
     expect(checkoutPurpose(true, true)).toBe('renewal');
     expect(checkoutPurpose(true, false)).toBe('switch');
+  });
+});
+
+describe('D-066 active-member guard helpers', () => {
+  const today = '2027-01-02';
+
+  it('treats active/expiring memberships as active until the expiry date (inclusive)', () => {
+    expect(isActiveMembership({ status: 'active', expiry_date: '2027-01-02' }, today)).toBe(true);
+    expect(isActiveMembership({ status: 'expiring', expiry_date: '2027-01-02' }, today)).toBe(true);
+    expect(isActiveMembership({ status: 'active', expiry_date: '2027-03-01' }, today)).toBe(true);
+    // Active row with no expiry date is treated as active so a second payment is never accepted.
+    expect(isActiveMembership({ status: 'active', expiry_date: null }, today)).toBe(true);
+  });
+
+  it('allows a new purchase once the membership has expired', () => {
+    expect(isActiveMembership({ status: 'active', expiry_date: '2027-01-01' }, today)).toBe(false);
+    expect(isActiveMembership({ status: 'expiring', expiry_date: '2026-12-31' }, today)).toBe(false);
+    expect(isActiveMembership({ status: 'expired', expiry_date: '2027-06-01' }, today)).toBe(false);
+    expect(isActiveMembership({ status: 'cancelled', expiry_date: null }, today)).toBe(false);
+    expect(isActiveMembership({ status: 'refunded', expiry_date: '2027-06-01' }, today)).toBe(false);
+    expect(isActiveMembership({ status: 'pending_payment', expiry_date: null }, today)).toBe(false);
+    expect(isActiveMembership(null, today)).toBe(false);
+  });
+
+  it('formats the refusal message with the expiry date', () => {
+    expect(formatMembershipDate('2027-03-01')).toBe('1 Mar 2027');
+    expect(formatMembershipDate(null)).toBe('');
+    const msg = activeMembershipMessage('2027-03-01');
+    expect(msg).toContain('already has an active membership');
+    expect(msg).toContain('valid until 1 Mar 2027');
+    expect(msg).toContain('once it expires');
+    expect(activeMembershipMessage(null)).not.toContain('valid until');
+  });
+
+  it('refuses a one-time capture while the member is still covered, but allows expired or pending', () => {
+    // Pending first purchase: normal activation.
+    expect(
+      shouldRefundActiveMemberPayment({
+        targetStatus: 'pending_payment',
+        targetExpiry: null,
+        anotherActiveMembership: false,
+        todayIso: today,
+      }),
+    ).toBe(false);
+    // Expired membership: renewal / switch is allowed after expiry.
+    expect(
+      shouldRefundActiveMemberPayment({
+        targetStatus: 'expired',
+        targetExpiry: '2026-12-20',
+        anotherActiveMembership: false,
+        todayIso: today,
+      }),
+    ).toBe(false);
+    // Same membership row still active: refuse (e.g. an old renewal checkout paid again).
+    expect(
+      shouldRefundActiveMemberPayment({
+        targetStatus: 'active',
+        targetExpiry: '2027-02-01',
+        anotherActiveMembership: false,
+        todayIso: today,
+      }),
+    ).toBe(true);
+    // Pending row for a guest whose email already has a different active membership: refuse.
+    expect(
+      shouldRefundActiveMemberPayment({
+        targetStatus: 'pending_payment',
+        targetExpiry: null,
+        anotherActiveMembership: true,
+        todayIso: today,
+      }),
+    ).toBe(true);
   });
 });
 

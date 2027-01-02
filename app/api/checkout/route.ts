@@ -4,15 +4,17 @@ import { json } from '@/lib/http';
 import { checkoutSchema, firstIssue } from '@/lib/validation';
 import { clientIp, limitedResponse, rateLimit } from '@/lib/rate-limit';
 import {
+  activeMembershipMessage,
   autopayPeriodForMonths,
   checkoutPurpose,
   createRazorpayOrder,
   createRazorpaySubscription,
   getPaymentsMode,
+  isActiveMembership,
   mockPaymentSignature,
   razorpayKeyMode,
 } from '@/lib/payments';
-import { newMockId } from '@/lib/fulfillment';
+import { istDate, newMockId } from '@/lib/fulfillment';
 import { getUserFromRequest, type AuthUser } from '@/lib/auth';
 import { sendMetaCapiEvent } from '@/lib/meta';
 
@@ -116,6 +118,40 @@ export async function POST(req: Request) {
     }
     if (plan.seats_total !== null && plan.seats_sold >= plan.seats_total) {
       return json({ ok: false, code: 'sold_out', error: 'This plan is currently full. Please contact the gym.' }, 409);
+    }
+
+    // D-066: an existing member whose membership is still active cannot pay again - not for a
+    // one-time plan and not for a new autopay mandate. The member is identified by email
+    // (case-insensitive) and, when signed in, by their account id. A new purchase is accepted only
+    // once the current membership has expired (status expired, or expiry date before today IST).
+    const emailLower = d.email.trim().toLowerCase();
+    const todayIso = istDate(new Date());
+    const activeRows = user
+      ? await sql<{ id: string; status: string; expiry_date: string | null }[]>`
+          select id, status, expiry_date::text as expiry_date from public.memberships
+          where status in ('active', 'expiring')
+            and (expiry_date is null or expiry_date >= ${todayIso})
+            and (lower(btrim(coalesce(member_email, ''))) = ${emailLower} or user_id = ${user.id})
+          order by expiry_date desc nulls first limit 1
+        `
+      : await sql<{ id: string; status: string; expiry_date: string | null }[]>`
+          select id, status, expiry_date::text as expiry_date from public.memberships
+          where status in ('active', 'expiring')
+            and (expiry_date is null or expiry_date >= ${todayIso})
+            and lower(btrim(coalesce(member_email, ''))) = ${emailLower}
+          order by expiry_date desc nulls first limit 1
+        `;
+    const activeMembership = activeRows[0] ?? null;
+    if (activeMembership && isActiveMembership(activeMembership, todayIso)) {
+      return json(
+        {
+          ok: false,
+          code: 'already_active',
+          error: activeMembershipMessage(activeMembership.expiry_date),
+          active_until: activeMembership.expiry_date ?? undefined,
+        },
+        409,
+      );
     }
 
     const currentRows = user

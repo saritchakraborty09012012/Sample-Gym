@@ -6,6 +6,10 @@
     {
       "path": "/api/cron/mechanic",
       "schedule": "0 2 * * *"
+    },
+    {
+      "path": "/api/cron/log-retention",
+      "schedule": "0 3 * * *"
     }
   ]
 }

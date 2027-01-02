@@ -615,7 +615,7 @@ export default function AccountClient() {
                       ? 'Auto-pay is on for this membership - the next cycle is charged automatically to your saved payment method.'
                       : current.subscription_status === 'cancel_at_cycle_end' || current.subscription_status === 'cancelled'
                         ? 'Auto-pay is cancelled - no further payments will be taken.'
-                        : 'No automatic charge is set up - this is your next renewal date. Pay online, or at the gym desk.'}
+                        : 'No automatic charge is set up. You can buy a new plan online once this membership expires, or pay at the gym desk.'}
                   </p>
                   {upcoming.autoRenew && current.has_subscription ? (
                     <div className="mt-3">
@@ -668,7 +668,9 @@ export default function AccountClient() {
             <p className="mt-1.5 text-sm leading-relaxed text-muted">
               {me.payments_mode === 'disabled'
                 ? 'Online payment is not enabled yet. Request a plan or plan change here and pay at the gym desk (cash / UPI / card) — the team records the payment and activates it.'
-                : 'Choose a plan to continue to checkout.'}
+                : current
+                  ? 'Your membership is active - a new plan can be bought online once it expires. For any change before then, contact the gym desk.'
+                  : 'Choose a plan to continue to checkout.'}
             </p>
             {me.plans.length === 0 ? (
               <p className="mt-4 text-sm text-muted">

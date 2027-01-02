@@ -39,6 +39,55 @@ export function checkoutPurpose(hasActiveMembership: boolean, samePlan: boolean)
   return samePlan ? 'renewal' : 'switch';
 }
 
+/**
+ * D-066: an existing member whose membership still has time left cannot pay again.
+ * A membership is "active" when its status is active/expiring and its expiry date is today or later
+ * (IST calendar date, like every other membership date - D-045). An active row without an expiry date
+ * is treated as active, so a second payment is never accepted on incomplete data.
+ */
+export function isActiveMembership(
+  m: { status?: string | null; expiry_date?: string | null } | null | undefined,
+  todayIso: string,
+): boolean {
+  if (!m) return false;
+  const status = (m.status || '').toLowerCase();
+  if (status !== 'active' && status !== 'expiring') return false;
+  if (!m.expiry_date) return true;
+  return m.expiry_date.slice(0, 10) >= todayIso;
+}
+
+/** Friendly English date for membership messages (e.g. "1 Mar 2027"); the calendar date is kept as-is. */
+export function formatMembershipDate(dateIso: string | null | undefined): string {
+  if (!dateIso) return '';
+  const [y, m, d] = dateIso.slice(0, 10).split('-').map(Number);
+  if (!y || !m || !d || m < 1 || m > 12) return '';
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return `${d} ${months[m - 1]} ${y}`;
+}
+
+/** D-066: the message shown when checkout is refused because the email already has an active membership. */
+export function activeMembershipMessage(expiryDate: string | null | undefined): string {
+  const until = formatMembershipDate(expiryDate);
+  const when = until ? ` Your current membership is valid until ${until}.` : '';
+  return `This email already has an active membership, so a second payment is not accepted.${when} You can buy a new plan once it expires. For any change before then, please contact the gym desk.`;
+}
+
+/**
+ * D-066: should a one-time captured order payment be refused and auto-refunded because the member
+ * is still covered? True when the payment's own membership is still active OR another active
+ * membership exists for the same email / account. Autopay cycle charges never use this rule -
+ * they legitimately stack the next term on top of the current one.
+ */
+export function shouldRefundActiveMemberPayment(args: {
+  targetStatus: string | null | undefined;
+  targetExpiry: string | null | undefined;
+  anotherActiveMembership: boolean;
+  todayIso: string;
+}): boolean {
+  if (args.anotherActiveMembership) return true;
+  return isActiveMembership({ status: args.targetStatus, expiry_date: args.targetExpiry }, args.todayIso);
+}
+
 /** Razorpay checkout signature: HMAC_SHA256(order_id + "|" + payment_id, key_secret). */
 export function verifyRazorpayPaymentSignature(orderId: string, paymentId: string, signature: string, keySecret: string) {
   return timingSafeEqual(hmacHex(keySecret, `${orderId}|${paymentId}`), signature);

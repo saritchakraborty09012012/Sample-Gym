@@ -2,7 +2,13 @@ import { z } from 'zod';
 import { getSql } from '@/lib/db';
 import { json } from '@/lib/http';
 import { requireUser } from '@/lib/auth';
-import { cancelRazorpaySubscription, getPaymentsMode, isSubscriptionAlreadyStoppedError } from '@/lib/payments';
+import {
+  activeMembershipMessage,
+  cancelRazorpaySubscription,
+  getPaymentsMode,
+  isActiveMembership,
+  isSubscriptionAlreadyStoppedError,
+} from '@/lib/payments';
 import { istDate } from '@/lib/fulfillment';
 import { clientIp, limitedResponse, rateLimit } from '@/lib/rate-limit';
 
@@ -210,6 +216,22 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
         return json({ ok: false, code: 'plan_unavailable', error: 'This plan is not open right now. Please call the gym desk.' }, 404);
       }
       if (getPaymentsMode() !== 'disabled') {
+        // D-066: an active member cannot start a second online purchase. A new plan / renewal can be
+        // bought online only after the current membership expires; until then the gym desk handles changes.
+        const activeRows = await sql<{ id: string; status: string; expiry_date: string | null }[]>`
+          select id, status, expiry_date::text as expiry_date from public.memberships
+          where user_id = ${user.id} and status in ('active', 'expiring')
+            and (expiry_date is null or expiry_date >= ${today})
+          order by expiry_date desc nulls first limit 1`;
+        const active = activeRows[0] ?? null;
+        if (active && isActiveMembership(active, today)) {
+          return json({
+            ok: true,
+            blocked_active: true,
+            active_until: active.expiry_date ?? undefined,
+            message: activeMembershipMessage(active.expiry_date),
+          });
+        }
         return json({ ok: true, redirect: `/checkout?plan=${encodeURIComponent(plan.slug)}` });
       }
       const current = await sql<{ id: string }[]>`

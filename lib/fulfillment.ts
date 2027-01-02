@@ -1,7 +1,12 @@
 import crypto from 'node:crypto';
 import type { TransactionSql } from 'postgres';
 import { getSql } from './db';
-import { cancelRazorpaySubscription, getPaymentsMode, isSubscriptionAlreadyStoppedError } from './payments';
+import {
+  cancelRazorpaySubscription,
+  getPaymentsMode,
+  isSubscriptionAlreadyStoppedError,
+  shouldRefundActiveMemberPayment,
+} from './payments';
 import { phoneDigits10 } from './account-rules';
 
 export function addMonths(date: Date, months: number): Date {
@@ -49,6 +54,7 @@ export type PaymentPurpose = 'new' | 'renewal' | 'switch' | 'subscription';
 export type AutoRefundReason =
   | 'membership_closed'
   | 'membership_missing'
+  | 'membership_active'
   | 'plan_missing'
   | 'amount_mismatch'
   | 'unknown_subscription'
@@ -67,6 +73,7 @@ type MembershipRow = {
   id: string;
   user_id: string | null;
   plan_id: string | null;
+  member_email: string | null;
   status: string;
   start_date: string | null;
   expiry_date: string | null;
@@ -403,13 +410,42 @@ export async function capturePaymentAndActivate(input: {
       stuckReason = 'membership_missing';
     } else {
       const mRows = await tx<MembershipRow[]>`
-        select id, user_id, plan_id, status, start_date::text, expiry_date::text, razorpay_subscription_id, subscription_status
+        select id, user_id, plan_id, member_email, status, start_date::text, expiry_date::text, razorpay_subscription_id, subscription_status
         from public.memberships where id = ${membershipId} for update
       `;
       membership = mRows[0] ?? null;
       if (!membership) stuckReason = 'membership_missing';
       else if (CLOSED_MEMBERSHIP_STATES.has((membership.status || '').toLowerCase())) stuckReason = 'membership_closed';
       else if (!(payment.plan_id || membership.plan_id)) stuckReason = 'plan_missing';
+      if (membership && !stuckReason) {
+        // D-066: a one-time payment for a member who is still covered (this membership or another
+        // active membership under the same email / account) is never applied - the money is queued
+        // for an automatic refund instead. Autopay cycle charges are handled separately and still
+        // stack the next term on top of the current one.
+        const todayIso = istDate(new Date());
+        const emailLower = (membership.member_email || '').trim().toLowerCase();
+        const otherActive = await tx<{ id: string }[]>`
+          select o.id from public.memberships o
+          where o.id <> ${membership.id}
+            and o.status in ('active', 'expiring')
+            and (o.expiry_date is null or o.expiry_date >= ${todayIso})
+            and (
+              (${membership.user_id}::uuid is not null and o.user_id = ${membership.user_id}::uuid)
+              or (${emailLower} <> '' and lower(btrim(coalesce(o.member_email, ''))) = ${emailLower})
+            )
+          limit 1
+        `;
+        if (
+          shouldRefundActiveMemberPayment({
+            targetStatus: membership.status,
+            targetExpiry: membership.expiry_date,
+            anotherActiveMembership: Boolean(otherActive[0]),
+            todayIso,
+          })
+        ) {
+          stuckReason = 'membership_active';
+        }
+      }
     }
 
     if (stuckReason) {
@@ -429,6 +465,14 @@ export async function capturePaymentAndActivate(input: {
           insert into public.audit_logs (actor_email, action, entity, entity_id, details)
           values ('system:payments', 'payment.captured_closed_membership', 'payments', ${payment.id}, ${
             tx.json({ order_id: input.razorpayOrderId, payment_id: input.razorpayPaymentId, membership_id: membership.id, membership_status: membership.status } as never)
+          })
+        `;
+      }
+      if (stuckReason === 'membership_active' && membership) {
+        await tx`
+          insert into public.audit_logs (actor_email, action, entity, entity_id, details)
+          values ('system:payments', 'payment.captured_active_member_refused', 'payments', ${payment.id}, ${
+            tx.json({ order_id: input.razorpayOrderId, payment_id: input.razorpayPaymentId, membership_id: membership.id, membership_status: membership.status, expiry_date: membership.expiry_date } as never)
           })
         `;
       }
@@ -558,7 +602,7 @@ export async function recordSubscriptionCharge(input: {
     let membership: MembershipRow | null = null;
     if (membershipId) {
       const mRows = await tx<MembershipRow[]>`
-        select id, user_id, plan_id, status, start_date::text, expiry_date::text, razorpay_subscription_id, subscription_status
+        select id, user_id, plan_id, member_email, status, start_date::text, expiry_date::text, razorpay_subscription_id, subscription_status
         from public.memberships where id = ${membershipId} for update
       `;
       membership = mRows[0] ?? null;

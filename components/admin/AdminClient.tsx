@@ -1752,6 +1752,7 @@ function PaymentsTab({
         const reasons: Record<string, string> = {
           membership_closed: 'Membership was already closed',
           membership_missing: 'Membership record missing',
+          membership_active: 'Member already had an active membership',
           plan_missing: 'Plan missing',
           amount_mismatch: 'Paid amount did not match',
           unknown_subscription: 'Unknown autopay subscription',

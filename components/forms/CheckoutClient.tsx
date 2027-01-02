@@ -83,6 +83,7 @@ export default function CheckoutClient({ plans, autopayPlans = [] }: { plans: Pa
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [blockedActive, setBlockedActive] = useState(false);
 
   useEffect(() => {
     captureAttribution();
@@ -181,6 +182,7 @@ export default function CheckoutClient({ plans, autopayPlans = [] }: { plans: Pa
     if (busy || !plan) return;
     setError('');
     setNotice('');
+    setBlockedActive(false);
     if (!consent) {
       setError('Please accept the terms and privacy consent to continue.');
       return;
@@ -205,7 +207,14 @@ export default function CheckoutClient({ plans, autopayPlans = [] }: { plans: Pa
       const data = (await res.json().catch(() => ({}))) as CheckoutResponse;
       if (!res.ok || !data.ok || (!data.order_id && !data.subscription_id)) {
         if (data.code === 'autopay_unavailable' || data.code === 'login_required') setAutopay(false);
-        setError(data.error || 'Could not start checkout. Please call or WhatsApp the gym.');
+        // D-066: the email already has an active membership - no second payment is accepted.
+        setBlockedActive(data.code === 'already_active');
+        setError(
+          data.error ||
+            (data.code === 'already_active'
+              ? 'This email already has an active membership. You can buy a new plan once it expires.'
+              : 'Could not start checkout. Please call or WhatsApp the gym.'),
+        );
         setBusy(false);
         return;
       }
@@ -365,8 +374,8 @@ export default function CheckoutClient({ plans, autopayPlans = [] }: { plans: Pa
           <p className="kicker">2 - Your details</p>
           {memberEmail ? (
             <p className="mt-3 rounded-xl border border-volt/30 bg-volt/5 px-4 py-2.5 text-xs leading-relaxed text-paper" data-testid="member-checkout-note">
-              Paying as <span className="font-semibold">{memberEmail}</span> - this payment is linked to your member account and will
-              renew or switch your current membership automatically once verified.
+              Paying as <span className="font-semibold">{memberEmail}</span> - this payment will be linked to your member account once
+              verified. If your membership is still active, checkout will ask you to wait until it expires.
             </p>
           ) : null}
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -480,6 +489,16 @@ export default function CheckoutClient({ plans, autopayPlans = [] }: { plans: Pa
           <p role="alert" className="mt-4 rounded-xl border border-orange/40 bg-orange/10 px-4 py-3 text-sm text-paper">
             {error}
           </p>
+        ) : null}
+        {blockedActive ? (
+          <div className="mt-3 flex flex-wrap gap-2">
+            <a href={SITE.whatsappUrl} target="_blank" rel="noopener noreferrer" className="btn btn-ghost px-4 py-2 text-xs">
+              <MessageCircle size={14} aria-hidden /> WhatsApp the gym
+            </a>
+            <a href={SITE.phoneTel} className="btn btn-ghost px-4 py-2 text-xs">
+              <Phone size={14} aria-hidden /> Call {SITE.phoneDisplay}
+            </a>
+          </div>
         ) : null}
         {notice ? (
           <p role="status" className="mt-4 rounded-xl border border-volt/30 bg-volt/5 px-4 py-3 text-sm text-paper">
